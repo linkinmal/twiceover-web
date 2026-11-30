@@ -35,6 +35,7 @@ import {
   badgeCreditFailures,
   contentSlugFailures,
   crossPageFailures,
+  dataCreditFailures,
   disallowedInAppHrefs,
   markedTitleCount,
   normalize,
@@ -130,6 +131,7 @@ if (homePage && postTitles.length && markedTitleCount(homePage.html) === 0) {
 }
 failures.push(...crossPageFailures(built, postSlugs));
 failures.push(...badgeCreditFailures(built));
+failures.push(...dataCreditFailures(built));
 
 if (failures.length) {
   console.error("CONTENT CHECK FAILED:\n");

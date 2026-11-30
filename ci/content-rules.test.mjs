@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { STORE_BADGE_CREDIT } from "../src/app-launch.mjs";
+import { DATA_CREDIT, DATA_CREDIT_URL } from "../src/data-credit.mjs";
 import {
   BLOG_SCRIPTS,
   BLOG_SCRIPT_PATTERN,
@@ -17,7 +18,9 @@ import {
   badgeCreditFailures,
   contentSlugFailures,
   crossPageFailures,
+  dataCreditFailures,
   deriveBlogScripts,
+  disallowedInAppHrefs,
   markedTitleCount,
   pageKind,
   postHeading,
@@ -477,6 +480,63 @@ describe("deriveBlogScripts: the list is read from src/playables/*/client.mjs (A
     expect.soft(Object.isFrozen(BLOG_SCRIPTS)).toBe(true);
     expect.soft(BLOG_SCRIPTS.length).toBeGreaterThan(0);
     for (const u of BLOG_SCRIPTS) expect.soft(BLOG_SCRIPT_PATTERN.test(u), u).toBe(true);
+  });
+});
+
+// DATA CREDIT (stock-analyst-platform#4675).
+
+describe("dataCreditFailures", () => {
+  const linked = `<a href="${DATA_CREDIT_URL}" rel="noopener noreferrer">${DATA_CREDIT}</a>`;
+  const full = (body) => ({ rel: "terms/index.html", html: `<main><p>${body}</p></main>` });
+  const inApp = (body) => ({ rel: "in-app/terms/index.html", html: `<main><p>${body}</p></main>` });
+
+  it("passes the line linked on both Terms pages", () => {
+    expect(dataCreditFailures([full(linked), inApp(linked)])).toEqual([]);
+  });
+
+  it("fails either page without the line, or with it twice", () => {
+    expect.soft(dataCreditFailures([full("Other text."), inApp(linked)]).join()).toMatch(/^\[DATA-CREDIT\] terms\/index\.html.* 0 times/);
+    expect.soft(dataCreditFailures([full(linked), inApp("Other text.")]).join()).toMatch(/in-app\/terms\/index\.html.* 0 times/);
+    expect.soft(dataCreditFailures([full(`${linked} ${linked}`), inApp(linked)]).join()).toMatch(/ 2 times/);
+  });
+
+  it("fails either page when the line is unlinked or links elsewhere", () => {
+    const elsewhere = `<a href="https://example.com">${DATA_CREDIT}</a>`;
+    for (const bad of [DATA_CREDIT, elsewhere]) {
+      expect.soft(dataCreditFailures([full(bad), inApp(linked)]).join()).toMatch(/^\[DATA-CREDIT\] terms\/index\.html.* is not linked/);
+      expect.soft(dataCreditFailures([full(linked), inApp(bad)]).join()).toMatch(/^\[DATA-CREDIT\] in-app\/terms\/index\.html.* is not linked/);
+    }
+  });
+
+  it("fails closed when a Terms page was not built", () => {
+    expect.soft(dataCreditFailures([full(linked)]).join()).toMatch(/in-app\/terms\/index\.html/);
+    expect.soft(dataCreditFailures([inApp(linked)]).join()).toMatch(/\[DATA-CREDIT\] terms\/index\.html/);
+  });
+});
+
+// The one outside address an in-app page may link to (stock-analyst-platform#4675).
+
+describe("disallowedInAppHrefs and the data credit", () => {
+  const a = (href) => `<a href="${href}">x</a>`;
+
+  it("passes the exact credit address on an in-app page", () => {
+    expect(disallowedInAppHrefs(a(DATA_CREDIT_URL))).toEqual([]);
+    expect(scan({ rel: "in-app/terms/index.html", html: html(a(DATA_CREDIT_URL), { head: '<meta name="robots" content="noindex">' }) })).toEqual([]);
+  });
+
+  it("refuses every other absolute address, however close", () => {
+    const refused = [
+      `${DATA_CREDIT_URL}/`,
+      `${DATA_CREDIT_URL}/pricing`,
+      `${DATA_CREDIT_URL}?ref=1`,
+      `${DATA_CREDIT_URL}.example.com`,
+      "https://tiingo.com",
+      "http://www.tiingo.com",
+      "//www.tiingo.com",
+      "https://example.com",
+      "https://app.twiceover.io",
+    ];
+    for (const href of refused) expect.soft(disallowedInAppHrefs(a(href)), href).toEqual([href]);
   });
 });
 
