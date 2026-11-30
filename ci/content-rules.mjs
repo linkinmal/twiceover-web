@@ -25,6 +25,7 @@ import { JSDOM } from "jsdom";
 import { isValidSlug } from "../src/blog/publish.mjs";
 import { isRootRelative } from "../src/blog/url.mjs";
 import { BADGE_MARKER, STORE_BADGE_CREDIT } from "../src/app-launch.mjs";
+import { DATA_CREDIT, DATA_CREDIT_URL } from "../src/data-credit.mjs";
 
 // ---------------------------------------------------------------------------------------------
 // Compliance rules (unchanged from the pre-blog gate)
@@ -498,6 +499,28 @@ export function sitemapLocs(xml) {
 export function removedAddresses(previous, current) {
   const now = new Set(current);
   return previous.filter((u) => /^https?:\/\/[^/]+\/blog(?:\/|$)/.test(u) && !now.has(u));
+}
+
+// ---------------------------------------------------------------------------------------------
+// DATA CREDIT — the built Terms page carries the market-data credit exactly once (stock-analyst-platform#4675):
+// linked on the full page, as text on the in-app copy, which links nowhere outside /in-app/*.
+// ---------------------------------------------------------------------------------------------
+
+export function dataCreditFailures(pages) {
+  const failures = [];
+  for (const rel of ["terms/index.html", "in-app/terms/index.html"]) {
+    const page = pages.find((p) => p.rel === rel);
+    const count = page ? textOf(page.html).split(DATA_CREDIT).length - 1 : 0;
+    if (count !== 1) {
+      failures.push(`[DATA-CREDIT] ${rel}: carries "${DATA_CREDIT}" ${count} times, not once`);
+    } else if (rel === "terms/index.html") {
+      const links = [...parse(page.html).querySelectorAll(`a[href="${DATA_CREDIT_URL}"]`)];
+      if (!links.some((a) => normalize(a.textContent) === DATA_CREDIT)) {
+        failures.push(`[DATA-CREDIT] ${rel}: "${DATA_CREDIT}" is not linked to ${DATA_CREDIT_URL}`);
+      }
+    }
+  }
+  return failures;
 }
 
 // ---------------------------------------------------------------------------------------------

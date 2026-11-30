@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { STORE_BADGE_CREDIT } from "../src/app-launch.mjs";
+import { DATA_CREDIT, DATA_CREDIT_URL } from "../src/data-credit.mjs";
 import {
   BLOG_SCRIPTS,
   BLOG_SCRIPT_PATTERN,
@@ -17,6 +18,7 @@ import {
   badgeCreditFailures,
   contentSlugFailures,
   crossPageFailures,
+  dataCreditFailures,
   deriveBlogScripts,
   markedTitleCount,
   pageKind,
@@ -477,6 +479,35 @@ describe("deriveBlogScripts: the list is read from src/playables/*/client.mjs (A
     expect.soft(Object.isFrozen(BLOG_SCRIPTS)).toBe(true);
     expect.soft(BLOG_SCRIPTS.length).toBeGreaterThan(0);
     for (const u of BLOG_SCRIPTS) expect.soft(BLOG_SCRIPT_PATTERN.test(u), u).toBe(true);
+  });
+});
+
+// DATA CREDIT (stock-analyst-platform#4675).
+
+describe("dataCreditFailures", () => {
+  const linked = `<a href="${DATA_CREDIT_URL}" rel="noopener noreferrer">${DATA_CREDIT}</a>`;
+  const full = (body) => ({ rel: "terms/index.html", html: `<main><p>${body}</p></main>` });
+  const inApp = (body) => ({ rel: "in-app/terms/index.html", html: `<main><p>${body}</p></main>` });
+
+  it("passes the line linked on the full Terms page and as text on the in-app copy", () => {
+    expect(dataCreditFailures([full(linked), inApp(DATA_CREDIT)])).toEqual([]);
+  });
+
+  it("fails either page without the line, or with it twice", () => {
+    expect.soft(dataCreditFailures([full("Other text."), inApp(DATA_CREDIT)]).join()).toMatch(/^\[DATA-CREDIT\] terms\/index\.html.* 0 times/);
+    expect.soft(dataCreditFailures([full(linked), inApp("Other text.")]).join()).toMatch(/in-app\/terms\/index\.html.* 0 times/);
+    expect.soft(dataCreditFailures([full(`${linked} ${linked}`), inApp(DATA_CREDIT)]).join()).toMatch(/ 2 times/);
+  });
+
+  it("fails the full page when the line is unlinked or links elsewhere", () => {
+    expect.soft(dataCreditFailures([full(DATA_CREDIT), inApp(DATA_CREDIT)]).join()).toMatch(/is not linked/);
+    const elsewhere = `<a href="https://example.com">${DATA_CREDIT}</a>`;
+    expect.soft(dataCreditFailures([full(elsewhere), inApp(DATA_CREDIT)]).join()).toMatch(/is not linked/);
+  });
+
+  it("fails closed when a Terms page was not built", () => {
+    expect.soft(dataCreditFailures([full(linked)]).join()).toMatch(/in-app\/terms\/index\.html/);
+    expect.soft(dataCreditFailures([inApp(DATA_CREDIT)]).join()).toMatch(/\[DATA-CREDIT\] terms\/index\.html/);
   });
 });
 
