@@ -18,8 +18,8 @@
 // day that change merges (#4597): re-date it in the merge commit, never the day the branch was cut.
 // TOS_VERSION unchanged, a credit changes no right or duty.
 // Market-data credit (founder ruling 2026-11-30, stock-analyst-platform#4675), same section and same
-// date and version rules. The full page links it; the in-app copy prints it unlinked, because an
-// in-app page links nowhere outside /in-app/* (ci/content-rules.mjs).
+// date and version rules. Linked on the full page and the in-app copy alike; its address is the one
+// outside link an in-app page may carry (ci/content-rules.mjs).
 import Policy from "../layouts/Policy.astro";
 import { STORE_BADGE_CREDIT } from "../app-launch.mjs";
 import { DATA_CREDIT, DATA_CREDIT_URL } from "../data-credit.mjs";
@@ -75,7 +75,7 @@ const { chrome = "full" } = Astro.props;
   <h2 class="type-heading-2">Intellectual Property</h2>
   <p>The intellectual property in the materials contained in this website are owned by or licensed to Halit Okumuş and are protected by applicable copyright and trademark law. We grant our users permission to download one copy of the materials for personal, non-commercial transitory use.</p>
   <p>This constitutes the grant of a license, not a transfer of title. This license shall automatically terminate if you violate any of these restrictions or the Terms of Service, and may be terminated by Halit Okumuş at any time.</p>
-  <p>{chrome === "none" ? DATA_CREDIT : <a href={DATA_CREDIT_URL} rel="noopener noreferrer">{DATA_CREDIT}</a>}</p>
+  <p><a href={DATA_CREDIT_URL} rel="noopener noreferrer">{DATA_CREDIT}</a></p>
   <p>{STORE_BADGE_CREDIT}</p>
 
   <h2 class="type-heading-2">Liability</h2>

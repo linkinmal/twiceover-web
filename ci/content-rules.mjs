@@ -38,7 +38,8 @@ export const IN_APP_PAGES = [
 ];
 
 // The closed set an in-app page may link to. Everything else — "/", "/pricing", "/go/*",
-// "/refunds", any absolute URL — fails.
+// "/refunds", any other absolute URL — fails. The one outside address is the data credit's,
+// matched whole (stock-analyst-platform#4675): it leads to none of our plans or sign-up.
 const IN_APP_HREF_ALLOWED = /^(?:#[\w-]*|mailto:[^"\s]+|\/in-app\/(?:terms|privacy|cookies)(?:#[\w-]*)?)$/;
 
 export function hrefsOf(html) {
@@ -46,7 +47,7 @@ export function hrefsOf(html) {
 }
 
 export function disallowedInAppHrefs(html) {
-  return hrefsOf(html).filter((href) => !IN_APP_HREF_ALLOWED.test(href));
+  return hrefsOf(html).filter((href) => href !== DATA_CREDIT_URL && !IN_APP_HREF_ALLOWED.test(href));
 }
 
 export const BANNED = [
@@ -417,7 +418,7 @@ export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = 
 
   if (IN_APP_PAGES.includes(rel)) {
     for (const href of disallowedInAppHrefs(html)) {
-      failures.push(`[IN-APP] ${rel}: links to "${href}" — only its own anchors, mailto: and /in-app/* pages`);
+      failures.push(`[IN-APP] ${rel}: links to "${href}" — only its own anchors, mailto:, /in-app/* pages and the data credit`);
     }
     if (!/<meta name="robots" content="noindex"/.test(html)) {
       failures.push(`[IN-APP] ${rel}: missing <meta name="robots" content="noindex">`);
@@ -502,8 +503,8 @@ export function removedAddresses(previous, current) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// DATA CREDIT — the built Terms page carries the market-data credit exactly once (stock-analyst-platform#4675):
-// linked on the full page, as text on the in-app copy, which links nowhere outside /in-app/*.
+// DATA CREDIT — each built Terms page, the full one and the in-app copy, carries the market-data credit
+// exactly once, linked (stock-analyst-platform#4675).
 // ---------------------------------------------------------------------------------------------
 
 export function dataCreditFailures(pages) {
@@ -513,7 +514,7 @@ export function dataCreditFailures(pages) {
     const count = page ? textOf(page.html).split(DATA_CREDIT).length - 1 : 0;
     if (count !== 1) {
       failures.push(`[DATA-CREDIT] ${rel}: carries "${DATA_CREDIT}" ${count} times, not once`);
-    } else if (rel === "terms/index.html") {
+    } else {
       const links = [...parse(page.html).querySelectorAll(`a[href="${DATA_CREDIT_URL}"]`)];
       if (!links.some((a) => normalize(a.textContent) === DATA_CREDIT)) {
         failures.push(`[DATA-CREDIT] ${rel}: "${DATA_CREDIT}" is not linked to ${DATA_CREDIT_URL}`);
