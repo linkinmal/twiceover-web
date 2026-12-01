@@ -1,6 +1,6 @@
 ---
 title: "Summit (SMMT) almost doubled with the survival data still missing"
-description: "Summit Therapeutics rose 92% on Monday after its lung cancer drug beat Keytruda in a trial. Two weeks earlier the FDA had refused the drug for another group of patients. Monday’s result answers much of that letter, but Summit still cannot show that its patients live longer."
+description: "Summit Therapeutics rose 92% on Monday after its lung cancer drug beat Keytruda in a trial. Two weeks earlier the FDA had refused the drug for another group of patients. Monday’s result is stronger on several points in that letter, and Summit still cannot show that its patients live longer."
 publishAt: "2026-12-02T07:00:00-05:00"
 topic: "reading-the-document"
 lens: "actuality"
@@ -72,6 +72,6 @@ The survival number has a rough date. The quarterly report, filed on 4 November,
 
 One big buyer’s price is on file. AstraZeneca agreed in September to put $2.0 billion into Summit stock that converts to ordinary shares at $18.36 each. At Monday’s close those shares were worth 11% more than AstraZeneca paid.
 
-Our reading is that Monday’s trial gives good answers on where the patients were and how big the gain was. At this price the market is also counting on a survival win. The stock sits 44% above its last close before the refusal came out. The next survival number is the one to watch, and the last plan on file puts it before July 2027.
+Our reading is that Monday’s trial gives good answers on where the patients were and how big the gain was. We think $20.41 also counts on a survival win. The stock sits 44% above its last close before the refusal came out. The next survival number is the one to watch, and the last plan on file puts it before July 2027.
 
 If you follow a stock into a dated result through options, our post on [a call that loses money when the stock rises](/blog/iv-crush-call-before-earnings) works the math of the morning after. [The Nvidia post](/blog/nvidia-huang-back-investigation-open) reads two company releases side by side, to see what the second one added.
