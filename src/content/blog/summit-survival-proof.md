@@ -1,6 +1,6 @@
 ---
 title: "Summit (SMMT) almost doubled with the survival data still missing"
-description: "Summit Therapeutics rose 92% on Monday after its lung cancer drug beat Keytruda in a trial. Two weeks earlier the FDA had refused the drug for another group of patients. Monday’s result is stronger on several points in that letter, and Summit still cannot show that its patients live longer."
+description: "Summit Therapeutics rose 92% on Monday after its lung cancer drug beat Keytruda in a trial. Two weeks earlier the FDA had refused the drug for another group of patients. Monday’s result is stronger on several of the FDA’s points, and Summit still cannot show that its patients live longer."
 publishAt: "2026-12-02T07:00:00-05:00"
 topic: "reading-the-document"
 lens: "actuality"
