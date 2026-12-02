@@ -1,8 +1,10 @@
 // Thin Worker in front of the static site (twiceover-web's first-ever Worker code).
 // Realizes ADR 0136 Option D — cookieless, first-party site measurement written to the
-// SITE_METRICS Analytics Engine dataset. Two call sites:
+// SITE_METRICS Analytics Engine dataset. Three call sites:
 //   1. a page-view record on every HTML page served (MQ1, MQ3-referrer/UTM, MQ4);
-//   2. a click-event record on every redirect route (MQ2), each a same-origin redirect
+//   2. a stylesheet-load record on every /_astro/*.css answered 200, which counts
+//      browsers apart from bots that fetch only the HTML (stock-analyst-platform#4704);
+//   3. a click-event record on every redirect route (MQ2), each a same-origin redirect
 //      to app.twiceover.io forwarding ONLY a named, bounded set of keys — the three UTM
 //      keys, plus `ticker` on /go/try and the support form's `category`/`ref` (#3237).
 //      "every /go/* route" until stock-analyst-platform#3266: `/contact` joined the same
@@ -189,6 +191,36 @@ export function isHtmlPageView(request, response) {
   );
 }
 
+/**
+ * A browser stylesheet load (stock-analyst-platform#4704, Security option B): a GET
+ * answered 200 for one of the site's bundled stylesheets under /_astro/. Simple bots fetch
+ * the HTML and skip the stylesheet; browsers fetch it, so these rows beside the page views
+ * estimate browsers. A 304 revalidation is not counted: the file is served with
+ * `max-age=0, must-revalidate`, so a browser that already holds it answers from its cache
+ * after a 304, and the count is first loads per browser cache, not page loads.
+ */
+const ASTRO_CSS = /^\/_astro\/[^/]+\.css$/;
+
+export function isStylesheetLoad(request, response, pathname) {
+  return (
+    request.method === "GET" &&
+    response.status === 200 &&
+    ASTRO_CSS.test(pathname) &&
+    (response.headers.get("content-type") || "").toLowerCase().includes("text/css")
+  );
+}
+
+/**
+ * The stylesheet's path with Astro's 8-character content hash removed, so one bundle keeps
+ * one `path` value across builds: "/_astro/cookies.DNSRbHxL.css" -> "/_astro/cookies.css".
+ * The name before the hash is Astro's chunk name (the site layout's bundle, the blog
+ * layout's "_rest_" bundle, and per-page extras), and each is the same file for every
+ * visitor. A path without that hash shape is kept as it is.
+ */
+export function stylesheetMetricPath(pathname) {
+  return pathname.replace(/^(\/_astro\/[^/]+?)\.[A-Za-z0-9_-]{8}\.css$/, "$1.css");
+}
+
 /** The bounded ticker pattern — identical to twiceover-app's admission-client.ts. */
 export const TICKER_PATTERN = /^[A-Z]{1,6}$/;
 
@@ -322,6 +354,22 @@ export default {
         writeSiteMetric(env, { path: url.pathname, referrer, ...readUtm(url.searchParams), country });
       } catch {
         // Serving the page takes priority over recording the metric.
+      }
+    } else if (isStylesheetLoad(request, response, url.pathname)) {
+      // The same six fields, told apart by `path` alone (no flag field). The stylesheet's
+      // own query is never read, so its UTM fields are always empty, and its referrer is
+      // nearly always our own page, which refererOrigin already reduces to "".
+      try {
+        writeSiteMetric(env, {
+          path: stylesheetMetricPath(url.pathname),
+          referrer: refererOrigin(request.headers.get("referer"), url.origin),
+          utm_source: "",
+          utm_medium: "",
+          utm_campaign: "",
+          country,
+        });
+      } catch {
+        // Serving the stylesheet takes priority over recording the metric.
       }
     }
     return withCsp(response);
