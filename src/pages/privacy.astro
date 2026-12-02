@@ -54,8 +54,11 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
 
   {/* Site analytics disclosure — ADR 0136 (#556), the cookieless first-party measurement
       that must be live before the #557 measurement Worker ships. Copy is verbatim from
-      ai-team/pm/site-copy-twiceover.md (PM #41 — do not reword). Names the exact six-field
-      set worker/index.js emits, no third-party processor, no new jurisdiction. */}
+      ai-team/pm/site-copy-legal.md (PM-authored, PM #41 — do not reword). Names the exact
+      six-field set worker/index.js emits, no third-party processor, no new jurisdiction.
+      The second paragraph (stock-analyst-platform#4704) discloses that we read Cloudflare's
+      own zone totals by browser family, network operator and automated class. Security
+      cleared that read on this condition; it must be live before the first read is used. */}
   <section class="site-analytics" aria-labelledby="site-analytics">
     <h2 class="type-heading-2" id="site-analytics">Site analytics</h2>
     <p>To understand how our website is used, we collect a small, fixed set of aggregate, non-identifying measurements about the pages you visit and the links you follow on our site:</p>
@@ -66,6 +69,7 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
       <li>the <strong>country</strong> a visit came from, at country level only, derived from our network's own edge classification.</li>
     </ul>
     <p>That is the complete list. We set <strong>no cookies</strong>, and we do <strong>not</strong> collect or store your IP address — not even a shortened or hashed version — nor any device or browser fingerprint or other identifier. Nothing in this data can be traced back to you, your device, or a single visit; we use it only in aggregate, to see which pages and channels are working. These measurements are recorded on the same infrastructure that already serves this website, operated by us from Türkiye — no third-party analytics provider receives your data, and no new country of processing is introduced.</p>
+    <p>We also read totals that our hosting provider, Cloudflare, already computes for the traffic it serves to this website. These are counts of requests by <strong>browser family</strong> (for example Chrome or Safari), by <strong>network operator</strong> (the internet provider or cloud company a request came through), and by whether Cloudflare classes a request as <strong>automated</strong>. We see only these totals. We never see an IP address or a single request, and we store nothing per visit. A network with only a few requests is counted under "other networks", so no single company or school stands out.</p>
   </section>
 
   {/* Support and contact — PM-authored product clause realizing support-surface-spec.md
@@ -98,7 +102,7 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
   <p>Personal information is any information about you which can be used to identify you. This includes information about you as a person (such as name, address, and date of birth), your devices, payment details, and even information about how you use a website or online service.</p>
   <p>In the event our site contains links to third-party sites and services, please be aware that those sites and services have their own privacy policies. After following a link to any third-party content, you should read their posted privacy policy information about how they collect and use personal information. This Privacy Policy does not apply to any of your activities after you leave our site.</p>
   <p>This policy is effective as of June 11, 2026</p>
-  <p>Last updated: November 7, 2026</p>
+  <p>Last updated: December 2, 2026</p>
 
   <h2 class="type-heading-2" id="information-we-collect">Information We Collect</h2>
   <p>Information we collect falls into one of two categories: "voluntarily provided" information and "automatically collected" information.</p>
