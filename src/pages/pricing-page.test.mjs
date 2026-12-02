@@ -10,7 +10,7 @@
  * src/data/sections.test.mjs.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GO_DESTINATIONS } from "../../worker/index.js";
@@ -88,12 +88,31 @@ describe("the three plan cards", () => {
 
     expect.soft(disclosure("Free")).toEqual([]);
     expect.soft(disclosure("Core")).toEqual([
-      "Free for 14 days. Then $39/month, charged automatically to the card you save at checkout.",
+      "Free for 14 days. Then $39/month, plus any applicable sales tax, charged automatically to the card you save at checkout.",
       "Cancel any time before the trial ends — one click in Settings, no charge. We email you three days before.",
     ]);
     expect.soft(disclosure("Premium")).toEqual(disclosure("Core").map((l) => l.replace("$39", "$59")));
     expect.soft(afterCta("Core"), "Core's disclosure follows its button").toBe(true);
     expect.soft(afterCta("Premium"), "Premium's disclosure follows its button").toBe(true);
+  });
+
+  it("never states a charge as a bare monthly price on any page that states one", () => {
+    // ADR 0453: prices are tax-exclusive, so a "$N/month" charge sentence must carry "plus any
+    // applicable sales tax" (the homepage already did; /pricing did not). Swept over every page
+    // so a new one cannot reintroduce the bare figure. Guarded against matching nothing.
+    const pagesDir = root;
+    const pages = readdirSync(pagesDir).filter((f) => f.endsWith(".astro"));
+    const bare = [];
+    let charges = 0;
+    for (const f of pages) {
+      const text = readFileSync(join(pagesDir, f), "utf8");
+      for (const m of text.matchAll(/\$\d+(?:\.\d\d)?\/month/g)) {
+        charges++;
+        if (!/^,?\s*plus any applicable sales tax/.test(text.slice(m.index + m[0].length))) bare.push(`${f}: ${m[0]}`);
+      }
+    }
+    expect.soft(charges, "the sweep found the charge sentences").toBeGreaterThanOrEqual(2);
+    expect.soft(bare).toEqual([]);
   });
 
   it("advertises in structured data exactly the offers the cards redeem", () => {
