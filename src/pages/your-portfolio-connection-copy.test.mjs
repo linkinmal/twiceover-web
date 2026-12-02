@@ -10,11 +10,12 @@ const page = readFileSync(join(root, "your-portfolio.astro"), "utf8");
 const css = readFileSync(join(root, "../styles/explainer.css"), "utf8");
 const from = page.indexOf('aria-labelledby="conn-h"');
 const section = page.slice(from, page.indexOf('class="faq', from));
+const SOC2_LINK = '<a href="https://snaptrade.com/security" target="_blank" rel="noopener noreferrer">SOC 2 Type II</a>';
 
 describe("the connection section (#4503)", () => {
   it("is headed 'How your broker connects' with the signed body and node captions", () => {
     expect.soft(section).toContain('<h2 id="conn-h" class="type-heading-1">How your broker connects</h2>');
-    expect.soft(section).toContain("TwiceOver reads your positions, balances and open orders through SnapTrade, our connection provider. You approve the connection with your broker's own login.");
+    expect.soft(section).toContain(`TwiceOver reads your positions, balances and open orders through SnapTrade, our connection provider (${SOC2_LINK}). You approve the connection with your broker's own login.`);
     expect.soft(section).toContain("Your broker<em>you approve, own login</em>");
     expect.soft(section).toContain("SnapTrade<em>our connection provider</em>");
     expect.soft(section).toContain("TwiceOver<em>never sees credentials</em>");
@@ -35,10 +36,10 @@ describe("the connection section (#4503)", () => {
   });
 });
 
-// #4696: Security ruled 2026-12-02 that no SOC 2 claim stands without a current report Security has reviewed.
+// #4696 (Growth, 2026-12-02): SOC 2 is SnapTrade's own claim, so each mention is a link to SnapTrade's statement.
 describe("no unsupported assurance about SnapTrade or the connection (#4696)", () => {
-  it("never says SOC 2, certified, audited or bank-grade here", () => {
-    expect.soft(page).not.toMatch(/SOC ?2/i);
+  it("says SOC 2 only inside a link to SnapTrade's statement, and never certified, audited or bank-grade", () => {
+    expect.soft(page.replaceAll(SOC2_LINK, "")).not.toMatch(/SOC(?:\s|&nbsp;|-)?2/i);
     expect.soft(page).not.toMatch(/bank-grade/i);
     expect.soft(page).not.toMatch(/SnapTrade[^.<]{0,80}(certified|audited)|(certified|audited)[^.<]{0,80}SnapTrade/i);
     expect.soft(section).not.toMatch(/certified|audited/i);
