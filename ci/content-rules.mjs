@@ -17,6 +17,8 @@
  *     only the pinned keys, and `<form>` only the pinned door on a post.
  *
  * The phrase floor is a floor, not the check: Growth's rails read is the check (ADR 1090 Decision 9).
+ *
+ *   - Charge sentences: a built page that states what a plan charges says sales tax may be added (ADR 0453).
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -549,6 +551,96 @@ export function badgeCreditFailures(pages, credit = STORE_BADGE_CREDIT) {
     failures.push(`[BADGE-CREDIT] ${badgePages.join(", ")} show a store badge, and no built Terms page carries the credit`);
   } else if (!textOf(terms.html).includes(normalize(credit))) {
     failures.push(`[BADGE-CREDIT] ${badgePages.join(", ")} show a store badge, and terms/index.html lacks the trademark credit`);
+  }
+  return failures;
+}
+
+// ---------------------------------------------------------------------------------------------
+// CHARGE — no bare plan charge on any built page (ADR 0453; stock-analyst-platform#3122). Prices are
+// tax-exclusive, so a sentence stating what a plan charges says "plus any applicable sales tax".
+// Read off the BUILT pages, so it holds whatever file, folder or component the words came from.
+//
+//   Which sentences: outside /blog, any that names a plan price, or any non-zero dollar figure by the
+//   month (so a stale price is caught too). Under /blog, where $39 is usually somebody's share price,
+//   only a plan price by the month, or a plan price in a sentence that names TwiceOver.
+//   A bare price tag ("$39/mo" on a card, "Core $39 a month") is not a sentence (ADR 0453 item 3).
+//   The prices are the pricing page's own Offer data, so a price change needs no edit here.
+// ---------------------------------------------------------------------------------------------
+
+const TAX_QUALIFIER = /\bplus (?:any )?applicable sales tax\b/i;
+// A dollar figure ("$39", "USD 39", "39 dollars"); "$39.8M" and "$39 billion" are not prices of ours.
+const DOLLARS = /(?:\$|\bUSD)\s?(\d+(?:,\d{3})*(?:\.\d+)?)(?![\d,]*\d)(?!\.\d)(?!\s?(?:[KMBT]\b|thousand|million|billion|trillion))|\b(\d+(?:\.\d\d)?)\s+dollars\b/gi;
+// What may follow it to make it a monthly figure: "/mo", "/ month", " a month", " per month", "-a-month", " monthly".
+const BY_THE_MONTH = /^(?:\s*USD)?(?:\s*\/\s*mo(?:nth)?|(?:\s+|-)(?:a|per|each|every)(?:\s+|-)month|\s+monthly)\b/i;
+// What a price tag may hold beside its figures: a plan's name and punctuation, no other word.
+const TAG_FILLER = /TwiceOver|Free|Core|Premium|USD|[^\p{L}]/gu;
+const BLOCK_EDGE = "\u0001";
+
+const jsonLdOf = (doc) => [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
+const stringsIn = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(stringsIn) : []);
+
+/** The prices above zero in the pricing page's Offer structured data. */
+export function planPrices(pricingHtml) {
+  return jsonLdOf(parse(pricingHtml)).flatMap((d) => d.offers ?? []).map((o) => Number(o.price)).filter((n) => n > 0);
+}
+
+/** Every sentence a reader, a screen reader or a search result can meet on a page; none crosses a block. */
+function sentencesOf(html) {
+  const doc = parse(html);
+  const parts = jsonLdOf(doc).flatMap(stringsIn);
+  for (const el of doc.querySelectorAll("script, style")) el.remove();
+  for (const el of doc.querySelectorAll("*")) {
+    for (const a of TEXT_ATTRS) if (el.hasAttribute(a)) parts.push(el.getAttribute(a));
+    const tag = el.tagName.toLowerCase();
+    if (BLOCK.has(tag) || tag === "text") {
+      el.before(BLOCK_EDGE);
+      el.after(BLOCK_EDGE);
+    }
+  }
+  for (const m of doc.querySelectorAll("meta[content]")) parts.push(m.getAttribute("content"));
+  parts.push(doc.documentElement.textContent);
+  return parts
+    .flatMap((p) => p.replace(INVISIBLE, "").split(BLOCK_EDGE))
+    .flatMap((block) => normalize(block).split(/(?<=[.!?]["')\]]?)\s+/))
+    .filter(Boolean);
+}
+
+/** True when the sentence states a charge in words, so it owes the tax qualifier. */
+function statesCharge(sentence, prices, inBlog) {
+  let owes = false;
+  let words = "";
+  let from = 0;
+  for (const m of sentence.matchAll(DOLLARS)) {
+    const amount = Number((m[1] ?? m[2]).replace(/,/g, ""));
+    const end = m.index + m[0].length;
+    const month = BY_THE_MONTH.exec(sentence.slice(end))?.[0] ?? "";
+    const ours = prices.includes(amount);
+    if (inBlog ? ours && (month !== "" || /twiceover/i.test(sentence)) : ours || (amount > 0 && month !== "")) owes = true;
+    words += sentence.slice(from, m.index);
+    from = end + month.length;
+  }
+  words += sentence.slice(from);
+  return owes && words.replace(TAG_FILLER, "") !== "";
+}
+
+/** @param {{rel:string, html:string}[]} pages every built page */
+export function chargeFailures(pages) {
+  const pricing = pages.find((p) => p.rel === "pricing/index.html");
+  const prices = pricing ? planPrices(pricing.html) : [];
+  if (prices.length === 0) return ["[CHARGE] control: no plan price in the Offer data of pricing/index.html — the check is blind"];
+  const failures = [];
+  const pricingSentences = sentencesOf(pricing.html);
+  for (const price of prices) {
+    if (!pricingSentences.some((s) => statesCharge(s, [price], false))) {
+      failures.push(`[CHARGE] control: pricing/index.html has no sentence charging $${price} — the check is blind`);
+    }
+  }
+  for (const { rel, html } of pages) {
+    for (const s of new Set(sentencesOf(html))) {
+      if (statesCharge(s, prices, rel.startsWith("blog/")) && !TAX_QUALIFIER.test(s)) {
+        failures.push(`[CHARGE] ${rel}: a charge without "plus any applicable sales tax" — "${s.slice(0, 160)}"`);
+      }
+    }
   }
   return failures;
 }
