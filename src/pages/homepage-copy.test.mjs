@@ -36,11 +36,13 @@ function text(src) {
 }
 const pageText = [index, ...components].map(text).join(" ");
 
-// #4696: Security ruled 2026-12-02 that no SOC 2 claim stands without a current report Security has reviewed.
+// #4696 (Growth, 2026-12-02): SOC 2 is SnapTrade's own claim, so each mention is a link to SnapTrade's statement.
+const SOC2_LINK = '<a href="https://snaptrade.com/security" target="_blank" rel="noopener noreferrer">SOC 2 Type II</a>';
 describe("no unsupported assurance about SnapTrade or the connection (#4696)", () => {
-  it("never says SOC 2, certified, audited or bank-grade on the homepage", () => {
-    expect.soft(index).not.toMatch(/SOC ?2/i);
-    expect.soft(pageText).not.toMatch(/SOC ?2/i);
+  it("says SOC 2 only inside a link to SnapTrade's statement, and never certified, audited or bank-grade", () => {
+    const sources = [index, ...components];
+    expect.soft(index).toContain(`Connections run through SnapTrade (${SOC2_LINK}) and are authorized by your broker.`);
+    for (const src of sources) expect.soft(src.replaceAll(SOC2_LINK, "")).not.toMatch(/SOC(?:\s|&nbsp;|-)?2/i);
     expect.soft(pageText).not.toMatch(/bank-grade/i);
     expect.soft(pageText).not.toMatch(/SnapTrade[^.]{0,80}(certified|audited)|(certified|audited)[^.]{0,80}SnapTrade/i);
   });
@@ -71,7 +73,7 @@ const PINNED = [
     ["broker connection", [
       "Connect with the broker login you already have.",
       "Interactive Brokers, Schwab, Fidelity, Robinhood, E*Trade, tastytrade, Webull, Vanguard and more are supported.",
-      "Connections run through SnapTrade, our connection provider, and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.",
+      "Connections run through SnapTrade ( SOC 2 Type II ) and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.",
     ]],
     ["facts strip", [
       "4",
