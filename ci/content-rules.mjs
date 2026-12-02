@@ -557,23 +557,26 @@ export function badgeCreditFailures(pages, credit = STORE_BADGE_CREDIT) {
 
 // ---------------------------------------------------------------------------------------------
 // CHARGE — no bare plan charge on any built page (ADR 0453; stock-analyst-platform#3122). Prices are
-// tax-exclusive, so a sentence stating what a plan charges says "plus any applicable sales tax".
+// tax-exclusive, so a sentence stating what a plan charges says applicable tax may be added.
 // Read off the BUILT pages, so it holds whatever file, folder or component the words came from.
 //
-//   Which sentences: outside /blog, any that names a plan price, or any non-zero dollar figure by the
-//   month (so a stale price is caught too). Under /blog, where $39 is usually somebody's share price,
-//   only a plan price by the month, or a plan price in a sentence that names TwiceOver.
-//   A bare price tag ("$39/mo" on a card, "Core $39 a month") is not a sentence (ADR 0453 item 3).
+//   Which sentences (ADR 0453 Amendment 1): one that says what a trader will be charged — charged,
+//   billed, renews, or "then $X". A sentence that only states a price ("Core is $39 a month") is a
+//   price tag in prose and owes nothing (item 3).
+//   Which figures: outside /blog, a plan price, or any non-zero dollar figure by the month (so a stale
+//   price is caught too). Under /blog, where $39 is usually somebody's share price, only a plan price
+//   by the month, or a plan price in a sentence that names TwiceOver.
 //   The prices are the pricing page's own Offer data, so a price change needs no edit here.
 // ---------------------------------------------------------------------------------------------
 
-const TAX_QUALIFIER = /\bplus (?:any )?applicable sales tax\b/i;
+// "applicable ... tax", not one phrase: ADR 0453 Amendment 1 moves "sales tax" to "tax" on the first non-US checkout.
+const TAX_QUALIFIER = /\bapplicable\s+(?:[\w-]+\s+)?tax(?:es)?\b/i;
 // A dollar figure ("$39", "USD 39", "39 dollars"); "$39.8M" and "$39 billion" are not prices of ours.
 const DOLLARS = /(?:\$|\bUSD)\s?(\d+(?:,\d{3})*(?:\.\d+)?)(?![\d,]*\d)(?!\.\d)(?!\s?(?:[KMBT]\b|thousand|million|billion|trillion))|\b(\d+(?:\.\d\d)?)\s+dollars\b/gi;
 // What may follow it to make it a monthly figure: "/mo", "/ month", " a month", " per month", "-a-month", " monthly".
 const BY_THE_MONTH = /^(?:\s*USD)?(?:\s*\/\s*mo(?:nth)?|(?:\s+|-)(?:a|per|each|every)(?:\s+|-)month|\s+monthly)\b/i;
-// What a price tag may hold beside its figures: a plan's name and punctuation, no other word.
-const TAG_FILLER = /TwiceOver|Free|Core|Premium|USD|[^\p{L}]/gu;
+// The words that make a sentence a charge, not a price tag.
+const CHARGE_WORDS = /\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)|renew(?:s|ed|al|als|ing)?)\b|\bthen[,:]?\s+(?:(?:just|only)\s+)?(?:\$|USD\b)/i;
 const BLOCK_EDGE = "\u0001";
 
 const jsonLdOf = (doc) => [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
@@ -605,22 +608,15 @@ function sentencesOf(html) {
     .filter(Boolean);
 }
 
-/** True when the sentence states a charge in words, so it owes the tax qualifier. */
+/** True when the sentence says what a trader will be charged, so it owes the tax qualifier. */
 function statesCharge(sentence, prices, inBlog) {
-  let owes = false;
-  let words = "";
-  let from = 0;
-  for (const m of sentence.matchAll(DOLLARS)) {
+  if (!CHARGE_WORDS.test(sentence)) return false;
+  return [...sentence.matchAll(DOLLARS)].some((m) => {
     const amount = Number((m[1] ?? m[2]).replace(/,/g, ""));
-    const end = m.index + m[0].length;
-    const month = BY_THE_MONTH.exec(sentence.slice(end))?.[0] ?? "";
+    const byTheMonth = BY_THE_MONTH.test(sentence.slice(m.index + m[0].length));
     const ours = prices.includes(amount);
-    if (inBlog ? ours && (month !== "" || /twiceover/i.test(sentence)) : ours || (amount > 0 && month !== "")) owes = true;
-    words += sentence.slice(from, m.index);
-    from = end + month.length;
-  }
-  words += sentence.slice(from);
-  return owes && words.replace(TAG_FILLER, "") !== "";
+    return inBlog ? ours && (byTheMonth || /twiceover/i.test(sentence)) : ours || (amount > 0 && byTheMonth);
+  });
 }
 
 /** @param {{rel:string, html:string}[]} pages every built page */
@@ -638,7 +634,7 @@ export function chargeFailures(pages) {
   for (const { rel, html } of pages) {
     for (const s of new Set(sentencesOf(html))) {
       if (statesCharge(s, prices, rel.startsWith("blog/")) && !TAX_QUALIFIER.test(s)) {
-        failures.push(`[CHARGE] ${rel}: a charge without "plus any applicable sales tax" — "${s.slice(0, 160)}"`);
+        failures.push(`[CHARGE] ${rel}: a charge that does not say applicable tax may be added — "${s.slice(0, 160)}"`);
       }
     }
   }

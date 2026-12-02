@@ -799,14 +799,15 @@ describe("the gates over the built fixture site", () => {
     expect.soft(r.status).toBe(1);
     expect.soft(r.stderr).toContain("inline script");
   });
-  it("fails the content gate when a page in a subfolder states a bare monthly price (known positive)", () => {
+  it("fails the content gate when a page in a subfolder states a charge without the tax wording, not a price alone", () => {
     const copy = mkdtempSync(join(tmpdir(), "blog-charge-"));
     cpSync(dist, copy, { recursive: true });
     const p = "in-app/terms/index.html";
-    writeFileSync(join(copy, p), read(copy, p).replace("</main>", "<p>Core is $39 a month.</p></main>"));
+    writeFileSync(join(copy, p), read(copy, p).replace("</main>", "<p>Core is $39 a month.</p><p>Your card is charged $39 on day 15.</p></main>"));
     const r = node("ci/check-content.mjs", "--dist", copy, "--content", join(root, "test-fixtures/blog"));
     expect.soft(r.status).toBe(1);
-    expect.soft(r.stderr).toContain('[CHARGE] in-app/terms/index.html: a charge without "plus any applicable sales tax"');
+    expect.soft(r.stderr).toContain('[CHARGE] in-app/terms/index.html: a charge that does not say applicable tax may be added — "Your card is charged $39 on day 15."');
+    expect.soft(r.stderr, "a price stated without a charge owes nothing").not.toContain("Core is $39 a month.");
   });
 });
 

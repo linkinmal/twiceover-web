@@ -583,39 +583,44 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
     expect.soft(chargeFailures([pricing])).toEqual([]);
   });
 
-  it("refuses a charge in any wording that does not say sales tax may be added", () => {
+  it("refuses a charge sentence that does not say applicable tax may be added", () => {
     for (const body of [
-      "<p>Core is $39 a month.</p>",
-      "<p>Core costs $39 per month after the trial.</p>",
+      "<p>14 days free, then $39 a month.</p>",
+      "<p>Then just $59.</p>",
       "<p>Then $39/mo, charged to your card.</p>",
       "<p>Billed at $59 monthly.</p>",
-      "<p>A $39-a-month plan.</p>",
+      "<p>It renews at $39.</p>",
       "<p>Then <strong>$39</strong> <span>/ month</span> is charged.</p>",
       "<p>Your card is charged $39 on day 15.</p>",
       "<p>Your card is charged USD 59.00 on day 15.</p>",
-      "<p>It is 39 dollars each month.</p>",
+      "<p>We charge 39 dollars each month.</p>",
       "<p>An old line: $49/month, charged automatically.</p>",
-      "<ul><li>Plus any applicable sales tax.</li><li>Then $39/month is charged.</li></ul>",
-      "<p>Prices are shown plus any applicable sales tax. Then $39/month is charged.</p>",
-      '<img src="/x.png" alt="Core is $39 a month">',
-      "<svg><text>Core is $39 a month</text></svg>",
+      "<ul><li>Plus any applicable sales tax.</li><li>Your card is charged $39.</li></ul>",
+      "<p>Prices are shown plus any applicable sales tax. Your card is charged $39.</p>",
+      '<img src="/x.png" alt="Billed $39 a month">',
+      "<svg><text>Billed $39 a month</text></svg>",
     ]) {
       expect.soft(failsOn(body), body).toHaveLength(1);
     }
-    expect.soft(failsOn("<p>x</p>", "a/index.html", { head: '<meta name="description" content="Core is $39 a month.">' }), "search result").toHaveLength(1);
-    const faq = `<script type="application/ld+json">${JSON.stringify({ acceptedAnswer: { text: "Core is $39 a month." } })}</script>`;
+    expect.soft(failsOn("<p>x</p>", "a/index.html", { head: '<meta name="description" content="Billed $39 a month.">' }), "search result").toHaveLength(1);
+    const faq = `<script type="application/ld+json">${JSON.stringify({ acceptedAnswer: { text: "Your card is charged $39." } })}</script>`;
     expect.soft(failsOn("<p>x</p>", "b/index.html", { head: faq }), "structured data").toHaveLength(1);
   });
 
-  it("passes a qualified charge, a bare price tag, and figures that are not our price", () => {
+  it("passes a qualified charge, a price stated without a charge, and figures that are not our price", () => {
     for (const body of [
       "<p>Then $39/month, plus any applicable sales tax, charged to your card.</p>",
       "<p>You pay $39 for Core or $59 for Premium, plus any applicable sales tax.</p>",
       "<p>$39 (plus applicable sales tax) on day 15.</p>",
+      "<p>Then $39/month, plus any applicable tax, charged to your card.</p>",
+      "<p>Then $39/month, plus applicable taxes.</p>",
       "<p>$39<span>/mo</span></p>",
       "<table><tr><th>Core<span>$39/mo</span></th><th>Premium <span>$59 a month</span></th></tr></table>",
-      "<p>Free is $0 a month, with 10 analyses a month.</p>",
-      "<p>The stock traded from $39.60 to $39.8M of shares.</p>",
+      "<p>Core is $39 a month.</p>",
+      "<p>Core costs $39 per month after the trial.</p>",
+      "<p>Free is $0 a month and is never charged.</p>",
+      "<p>No charge today.</p>",
+      "<p>You are charged nothing while the stock moves from $39.60 to $39.8M of shares.</p>",
     ]) {
       expect.soft(failsOn(body), body).toEqual([]);
     }
@@ -623,11 +628,12 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
 
   it("under /blog, reads a plan amount as ours only by the month or beside our name", () => {
     const rel = "blog/some-post/index.html";
-    expect.soft(failsOn("<p>The shares closed at $39 on Monday.</p>", rel)).toEqual([]);
-    expect.soft(failsOn("<p>The service raised its plan to $20 a month.</p>", rel)).toEqual([]);
-    expect.soft(failsOn("<p>Core is $39 a month.</p>", rel)).toHaveLength(1);
-    expect.soft(failsOn("<p>TwiceOver costs $59.</p>", rel)).toHaveLength(1);
-    expect.soft(failsOn("<p>TwiceOver Core is $39 a month, plus any applicable sales tax.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>The broker charged $39 on the trade.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>The service charges $20 a month.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>Core is $39 a month.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>Core is billed at $39 a month.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver charges $59.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver bills $39 a month, plus any applicable sales tax.</p>", rel)).toEqual([]);
   });
 
   it("fails closed when it can no longer see the prices or the pricing page's own charges", () => {
