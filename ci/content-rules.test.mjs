@@ -589,6 +589,11 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
       "<p>Then just $59.</p>",
       "<p>Then $39/mo, charged to your card.</p>",
       "<p>Billed at $59 monthly.</p>",
+      "<p>We bill $39 a month.</p>",
+      "<p>We will bill your card $39 on day 15.</p>",
+      "<p>Your card is charged $39, including any applicable sales tax.</p>",
+      "<p>You are billed $39 a month, applicable taxes included.</p>",
+      "<p>It renews at $59 with no applicable tax.</p>",
       "<p>It renews at $39.</p>",
       "<p>You pay $39 on day 15.</p>",
       "<p>You’ll pay $59 after the trial.</p>",
@@ -614,7 +619,7 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
     for (const body of [
       "<p>Then $39/month, plus any applicable sales tax, charged to your card.</p>",
       "<p>You pay $39 for Core or $59 for Premium, plus any applicable sales tax.</p>",
-      "<p>$39 (plus applicable sales tax) on day 15.</p>",
+      "<p>Your card is charged $39 (plus applicable sales tax) on day 15.</p>",
       "<p>Then $39/month, plus any applicable tax, charged to your card.</p>",
       "<p>Then $39/month, plus applicable taxes.</p>",
       "<p>$39<span>/mo</span></p>",
@@ -636,6 +641,7 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
     expect.soft(failsOn("<p>Core is $39 a month.</p>", rel)).toEqual([]);
     expect.soft(failsOn("<p>Core is billed at $39 a month.</p>", rel)).toHaveLength(1);
     expect.soft(failsOn("<p>TwiceOver charges $59.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver will bill you $39.</p>", rel)).toHaveLength(1);
     expect.soft(failsOn("<p>TwiceOver bills $39 a month, plus any applicable sales tax.</p>", rel)).toEqual([]);
   });
 

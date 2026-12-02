@@ -557,7 +557,7 @@ export function badgeCreditFailures(pages, credit = STORE_BADGE_CREDIT) {
 
 // ---------------------------------------------------------------------------------------------
 // CHARGE — no bare plan charge on any built page (ADR 0453; stock-analyst-platform#3122). Prices are
-// tax-exclusive, so a sentence stating what a plan charges says applicable tax may be added.
+// tax-exclusive, so a sentence stating what a plan charges says "plus (any) applicable (sales) tax".
 // Read off the BUILT pages, so it holds whatever file, folder or component the words came from.
 //
 //   Which sentences (ADR 0453 Amendment 1): one that says what a trader will be charged — charged,
@@ -569,14 +569,15 @@ export function badgeCreditFailures(pages, credit = STORE_BADGE_CREDIT) {
 //   The prices are the pricing page's own Offer data, so a price change needs no edit here.
 // ---------------------------------------------------------------------------------------------
 
-// "applicable ... tax", not one phrase: ADR 0453 Amendment 1 moves "sales tax" to "tax" on the first non-US checkout.
-const TAX_QUALIFIER = /\bapplicable\s+(?:[\w-]+\s+)?tax(?:es)?\b/i;
+// "plus": the tax comes on top ("including applicable tax" would call the figure final). "sales" is optional:
+// ADR 0453 Amendment 1 moves to "plus any applicable tax" on the first non-US checkout.
+const TAX_QUALIFIER = /\bplus\s+(?:any\s+)?applicable\s+(?:sales\s+)?tax(?:es)?\b/i;
 // A dollar figure ("$39", "USD 39", "39 dollars"); "$39.8M" and "$39 billion" are not prices of ours.
 const DOLLARS = /(?:\$|\bUSD)\s?(\d+(?:,\d{3})*(?:\.\d+)?)(?![\d,]*\d)(?!\.\d)(?!\s?(?:[KMBT]\b|thousand|million|billion|trillion))|\b(\d+(?:\.\d\d)?)\s+dollars\b/gi;
 // What may follow it to make it a monthly figure: "/mo", "/ month", " a month", " per month", "-a-month", " monthly".
 const BY_THE_MONTH = /^(?:\s*USD)?(?:\s*\/\s*mo(?:nth)?|(?:\s+|-)(?:a|per|each|every)(?:\s+|-)month|\s+monthly)\b/i;
 // The words that make a sentence a charge, not a price tag.
-const CHARGE_WORDS = /\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)|renew(?:s|ed|al|als|ing)?)\b|\b(?:then[,:]?|you(?:'ll|\s+will)?\s+pay)\s+(?:(?:just|only)\s+)?(?:\$|USD\b)/i;
+const CHARGE_WORDS = /\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)?|renew(?:s|ed|al|als|ing)?)\b|\b(?:then[,:]?|you(?:'ll|\s+will)?\s+pay)\s+(?:(?:just|only)\s+)?(?:\$|USD\b)/i;
 const BLOCK_EDGE = "\u0001";
 
 const jsonLdOf = (doc) => [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
