@@ -14,6 +14,8 @@
  *         is a purchase path outside Apple's IAP (ADR 1018 Decision 4).
  *   STRIP — the home page's "From the blog" titles leave the banned-term scan, by a marker honored on index.html only
  *         and only for a title that is a post's own heading; the phrase floor still reads them (ADR 1090 Amendment 3).
+ *   CHARGE — no built page states a charge without "plus any applicable sales tax" (ADR 0453,
+ *         stock-analyst-platform#3122).
  *   BADGE-CREDIT — any built page showing a store badge (its `data-store-badge` attribute, BADGE_MARKER) needs the trademark credit on the built Terms
  *         page (stock-analyst-platform#4597).
  *   BLOG — posts under blog/<slug> leave the banned-word scan for a phrase floor; the blog index and
@@ -33,6 +35,7 @@ import { fileURLToPath } from "node:url";
 import {
   IN_APP_PAGES,
   badgeCreditFailures,
+  chargeFailures,
   contentSlugFailures,
   crossPageFailures,
   dataCreditFailures,
@@ -132,6 +135,7 @@ if (homePage && postTitles.length && markedTitleCount(homePage.html) === 0) {
 failures.push(...crossPageFailures(built, postSlugs));
 failures.push(...badgeCreditFailures(built));
 failures.push(...dataCreditFailures(built));
+failures.push(...chargeFailures(built));
 
 if (failures.length) {
   console.error("CONTENT CHECK FAILED:\n");

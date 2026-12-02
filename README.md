@@ -1,8 +1,7 @@
 # twiceover-web
 
-Pre-launch **compliance site** for TwiceOver at [twiceover.io](https://twiceover.io) — the
-prerequisite the Merchant-of-Record onboarding (Paddle + FastSpring) gates on. **Astro**
-static site on **Cloudflare Workers Static Assets**, per ADR 0002; design per #48
+Pre-launch **compliance site** for TwiceOver at [twiceover.io](https://twiceover.io).
+**Astro** static site on **Cloudflare Workers Static Assets**, per ADR 0002; design per #48
 (design-in-code, ADR 0004); copy per #41.
 
 This is **not** the product application — static content only: no auth, no broker
@@ -23,7 +22,7 @@ scripts/build-tokens.mjs       prebuild: tokens.json -> src/styles/tokens.css (g
                                gitignored) — semantic-only custom props + typography classes.
 src/content/disclaimer.txt     THE shared disclaimer (AC4) — single source, rendered by
                                src/components/Disclaimer.astro on every page. Do not reword.
-src/config.mjs                 [MoR]=Paddle (placeholder pending #31), entity, email, date.
+src/config.mjs                 entity, email, date.
 src/layouts/                   Base (global chrome) · Policy (the four policy instances)
 src/pages/                     index · pricing · terms · privacy · cookies · refunds · 404
 ci/check-content.mjs           AC3/AC4 gate over built HTML (banned terms + disclaimer)

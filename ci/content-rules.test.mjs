@@ -16,6 +16,8 @@ import {
   PLAYABLE_SLUG,
   PHRASE_FLOOR,
   badgeCreditFailures,
+  chargeFailures,
+  planPrices,
   contentSlugFailures,
   crossPageFailures,
   dataCreditFailures,
@@ -565,5 +567,88 @@ describe("badgeCreditFailures", () => {
     const unmarked = { rel: "index.html", html: '<img src="/badges/google-play.svg">' };
     expect.soft(badgeCreditFailures([unmarked, termsWith]).join()).toMatch(/cannot read it/);
     expect.soft(badgeCreditFailures([badge]).join()).toMatch(/no built Terms page/);
+  });
+});
+
+describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platform#3122)", () => {
+  const offers = (...prices) =>
+    `<script type="application/ld+json">${JSON.stringify({ offers: prices.map((price) => ({ price })) })}</script>`;
+  const TAXED = (n) => `<p>Free for 14 days. Then $${n}/month, plus any applicable sales tax, charged to your card.</p>`;
+  const pricing = { rel: "pricing/index.html", html: html(`<p>$39<span>/mo</span></p>${TAXED(39)}${TAXED(59)}`, { head: offers("0", "39", "59") }) };
+  const failsOn = (body, rel = "faq/deep/index.html", opts) =>
+    chargeFailures([pricing, { rel, html: html(body, opts) }]).filter((f) => f.startsWith(`[CHARGE] ${rel}`));
+
+  it("reads the prices above zero off the pricing page's Offer data", () => {
+    expect.soft(planPrices(pricing.html)).toEqual([39, 59]);
+    expect.soft(chargeFailures([pricing])).toEqual([]);
+  });
+
+  it('refuses a charge sentence without "plus any applicable (sales) tax"', () => {
+    for (const body of [
+      "<p>14 days free, then $39 a month.</p>",
+      "<p>Then just $59.</p>",
+      "<p>Then $39/mo, charged to your card.</p>",
+      "<p>Billed at $59 monthly.</p>",
+      "<p>We bill $39 a month.</p>",
+      "<p>We will bill your card $39 on day 15.</p>",
+      "<p>Your card is charged $39, including any applicable sales tax.</p>",
+      "<p>You are billed $39 a month, applicable taxes included.</p>",
+      "<p>It renews at $59 with no applicable tax.</p>",
+      "<p>It renews at $39.</p>",
+      "<p>You pay $39 on day 15.</p>",
+      "<p>You’ll pay $59 after the trial.</p>",
+      "<p>You will pay just $39.</p>",
+      "<p>Then <strong>$39</strong> <span>/ month</span> is charged.</p>",
+      "<p>Your card is charged $39 on day 15.</p>",
+      "<p>Your card is charged USD 59.00 on day 15.</p>",
+      "<p>We charge 39 dollars each month.</p>",
+      "<p>An old line: $49/month, charged automatically.</p>",
+      "<ul><li>Plus any applicable sales tax.</li><li>Your card is charged $39.</li></ul>",
+      "<p>Prices are shown plus any applicable sales tax. Your card is charged $39.</p>",
+      '<img src="/x.png" alt="Billed $39 a month">',
+      "<svg><text>Billed $39 a month</text></svg>",
+    ]) {
+      expect.soft(failsOn(body), body).toHaveLength(1);
+    }
+    expect.soft(failsOn("<p>x</p>", "a/index.html", { head: '<meta name="description" content="Billed $39 a month.">' }), "search result").toHaveLength(1);
+    const faq = `<script type="application/ld+json">${JSON.stringify({ acceptedAnswer: { text: "Your card is charged $39." } })}</script>`;
+    expect.soft(failsOn("<p>x</p>", "b/index.html", { head: faq }), "structured data").toHaveLength(1);
+  });
+
+  it("passes a qualified charge, a price stated without a charge, and figures that are not our price", () => {
+    for (const body of [
+      "<p>Then $39/month, plus any applicable sales tax, charged to your card.</p>",
+      "<p>You pay $39 for Core or $59 for Premium, plus any applicable sales tax.</p>",
+      "<p>Your card is charged $39 (plus applicable sales tax) on day 15.</p>",
+      "<p>Then $39/month, plus any applicable tax, charged to your card.</p>",
+      "<p>Then $39/month, plus applicable taxes.</p>",
+      "<p>$39<span>/mo</span></p>",
+      "<table><tr><th>Core<span>$39/mo</span></th><th>Premium <span>$59 a month</span></th></tr></table>",
+      "<p>Core is $39 a month.</p>",
+      "<p>Core costs $39 per month after the trial.</p>",
+      "<p>Free is $0 a month and is never charged.</p>",
+      "<p>No charge today.</p>",
+      "<p>You are charged nothing while the stock moves from $39.60 to $39.8M of shares.</p>",
+    ]) {
+      expect.soft(failsOn(body), body).toEqual([]);
+    }
+  });
+
+  it("under /blog, reads a plan amount as ours only by the month or beside our name", () => {
+    const rel = "blog/some-post/index.html";
+    expect.soft(failsOn("<p>The broker charged $39 on the trade.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>The service charges $20 a month.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>Core is $39 a month.</p>", rel)).toEqual([]);
+    expect.soft(failsOn("<p>Core is billed at $39 a month.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver charges $59.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver will bill you $39.</p>", rel)).toHaveLength(1);
+    expect.soft(failsOn("<p>TwiceOver bills $39 a month, plus any applicable sales tax.</p>", rel)).toEqual([]);
+  });
+
+  it("fails closed when it can no longer see the prices or the pricing page's own charges", () => {
+    expect.soft(chargeFailures([]).join()).toMatch(/check is blind/);
+    expect.soft(chargeFailures([{ rel: "pricing/index.html", html: html("<p>Plans.</p>") }]).join()).toMatch(/check is blind/);
+    const tagsOnly = { rel: "pricing/index.html", html: html("<p>$39/mo</p>", { head: offers("39") }) };
+    expect.soft(chargeFailures([tagsOnly]).join()).toMatch(/no sentence charging \$39/);
   });
 });
