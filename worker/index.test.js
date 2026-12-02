@@ -3,6 +3,8 @@ import {
   readUtm,
   refererOrigin,
   isHtmlPageView,
+  isStylesheetLoad,
+  stylesheetMetricPath,
   buildAppRedirect,
   readTicker,
   readSupportCategory,
@@ -56,6 +58,139 @@ describe("isHtmlPageView", () => {
     expect(isHtmlPageView({ method: "GET" }, res(404, "text/html"))).toBe(false);
     expect(isHtmlPageView({ method: "GET" }, res(200, "image/svg+xml"))).toBe(false);
     expect(isHtmlPageView({ method: "GET" }, res(200, null))).toBe(false);
+  });
+});
+
+// stock-analyst-platform#4704, Security option B: a browser count beside the page count.
+describe("isStylesheetLoad", () => {
+  const res = (status, contentType) =>
+    new Response(null, { status, headers: contentType ? { "content-type": contentType } : {} });
+  const css = "/_astro/cookies.DNSRbHxL.css";
+
+  it("is true for a GET answered 200 with CSS for a bundled /_astro/ stylesheet", () => {
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/css"), css)).toBe(true);
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/css"), "/_astro/_rest_.CJSkwSwB.css")).toBe(true);
+  });
+
+  it("is false for a revalidation (304), a 404, a HEAD, or a non-CSS response", () => {
+    expect(isStylesheetLoad({ method: "GET" }, res(304, null), css)).toBe(false);
+    expect(isStylesheetLoad({ method: "GET" }, res(404, "text/html"), css)).toBe(false);
+    expect(isStylesheetLoad({ method: "HEAD" }, res(200, "text/css"), css)).toBe(false);
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/html"), css)).toBe(false);
+  });
+
+  it("is false for CSS outside /_astro/, a nested path, and other /_astro/ files", () => {
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/css"), "/styles/site.css")).toBe(false);
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/css"), "/_astro/x/y.css")).toBe(false);
+    expect(isStylesheetLoad({ method: "GET" }, res(200, "text/css"), "/_astro/symbol-index.DH7GWYA7.js")).toBe(false);
+  });
+});
+
+describe("stylesheetMetricPath", () => {
+  it("drops Astro's 8-character content hash so one bundle keeps one path across builds", () => {
+    expect(stylesheetMetricPath("/_astro/cookies.DNSRbHxL.css")).toBe("/_astro/cookies.css");
+    expect(stylesheetMetricPath("/_astro/_rest_.CJSkwSwB.css")).toBe("/_astro/_rest_.css");
+    expect(stylesheetMetricPath("/_astro/how-our-analysis-works.9D5k81z6.css")).toBe(
+      "/_astro/how-our-analysis-works.css",
+    );
+    expect(stylesheetMetricPath("/_astro/how-our-analysis-works.DKrNw-qj.css")).toBe(
+      "/_astro/how-our-analysis-works.css",
+    );
+  });
+
+  it("keeps a path that has no hash of that shape as it is", () => {
+    expect(stylesheetMetricPath("/_astro/plain.css")).toBe("/_astro/plain.css");
+  });
+});
+
+describe("fetch — stylesheet loads (browser count, #4704)", () => {
+  function fakeEnv(response) {
+    return {
+      SITE_METRICS: { writeDataPoint: vi.fn() },
+      ASSETS: { fetch: vi.fn().mockResolvedValue(response) },
+    };
+  }
+  const cssResponse = (status = 200) =>
+    new Response(status === 200 ? "body{}" : null, {
+      status,
+      headers: status === 200 ? { "content-type": "text/css" } : {},
+    });
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("records the six fields with the hash-free path, empty UTM and origin-only referrer", async () => {
+    const env = fakeEnv(cssResponse());
+    const request = new Request(
+      "https://twiceover.io/_astro/cookies.DNSRbHxL.css?utm_source=ph&utm_medium=x&utm_campaign=y",
+      { headers: { referer: "https://twiceover.io/pricing?utm_source=ph" } },
+    );
+    request.cf = { country: "US" };
+    const response = await worker.fetch(request, env);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("body{}");
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
+    // The stylesheet's own query is never read: UTM stays empty even when one is present.
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({
+      blobs: ["/_astro/cookies.css", "", "", "", "", "US"],
+      indexes: ["/_astro/cookies.css"],
+    });
+  });
+
+  it("keeps an external referrer to its origin only", async () => {
+    const env = fakeEnv(cssResponse());
+    const request = new Request("https://twiceover.io/_astro/_rest_.CJSkwSwB.css", {
+      headers: { referer: "https://example.com/some/page?q=1" },
+    });
+    await worker.fetch(request, env);
+    expect(env.SITE_METRICS.writeDataPoint.mock.calls[0][0].blobs).toEqual([
+      "/_astro/_rest_.css",
+      "https://example.com",
+      "",
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("records nothing on a 304 revalidation or a 404", async () => {
+    for (const status of [304, 404]) {
+      const env = fakeEnv(cssResponse(status));
+      const response = await worker.fetch(new Request("https://twiceover.io/_astro/cookies.DNSRbHxL.css"), env);
+      expect(response.status).toBe(status);
+      expect(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
+    }
+  });
+
+  it("records nothing for other assets (script, font, image)", async () => {
+    for (const [path, type] of [
+      ["/_astro/symbol-index.DH7GWYA7.js", "text/javascript"],
+      ["/fonts/archivo.woff2", "font/woff2"],
+      ["/favicon.svg", "image/svg+xml"],
+    ]) {
+      const env = fakeEnv(new Response("x", { status: 200, headers: { "content-type": type } }));
+      await worker.fetch(new Request(`https://twiceover.io${path}`), env);
+      expect(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
+    }
+  });
+
+  it("returns the stylesheet unchanged, with the CSP, even when the metrics write throws", async () => {
+    const env = fakeEnv(cssResponse());
+    env.SITE_METRICS.writeDataPoint.mockImplementation(() => {
+      throw new Error("AE quota exceeded");
+    });
+    const response = await worker.fetch(new Request("https://twiceover.io/_astro/cookies.DNSRbHxL.css"), env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/css");
+    expect(response.headers.get("content-security-policy")).toBeTruthy();
+    expect(await response.text()).toBe("body{}");
+  });
+
+  it("still records an HTML page as a page view and not as a stylesheet load", async () => {
+    const env = fakeEnv(new Response("<p>hi</p>", { status: 200, headers: { "content-type": "text/html" } }));
+    await worker.fetch(new Request("https://twiceover.io/pricing"), env);
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
+    expect(env.SITE_METRICS.writeDataPoint.mock.calls[0][0].blobs[0]).toBe("/pricing");
   });
 });
 
