@@ -561,7 +561,7 @@ export function badgeCreditFailures(pages, credit = STORE_BADGE_CREDIT) {
 // Read off the BUILT pages, so it holds whatever file, folder or component the words came from.
 //
 //   Which sentences (ADR 0453 Amendment 1): one that says what a trader will be charged — charged,
-//   billed, renews, or "then $X". A sentence that only states a price ("Core is $39 a month") is a
+//   billed, renews, "you pay $X" or "then $X". A sentence that only states a price ("Core is $39 a month") is a
 //   price tag in prose and owes nothing (item 3).
 //   Which figures: outside /blog, a plan price, or any non-zero dollar figure by the month (so a stale
 //   price is caught too). Under /blog, where $39 is usually somebody's share price, only a plan price
@@ -576,7 +576,7 @@ const DOLLARS = /(?:\$|\bUSD)\s?(\d+(?:,\d{3})*(?:\.\d+)?)(?![\d,]*\d)(?!\.\d)(?
 // What may follow it to make it a monthly figure: "/mo", "/ month", " a month", " per month", "-a-month", " monthly".
 const BY_THE_MONTH = /^(?:\s*USD)?(?:\s*\/\s*mo(?:nth)?|(?:\s+|-)(?:a|per|each|every)(?:\s+|-)month|\s+monthly)\b/i;
 // The words that make a sentence a charge, not a price tag.
-const CHARGE_WORDS = /\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)|renew(?:s|ed|al|als|ing)?)\b|\bthen[,:]?\s+(?:(?:just|only)\s+)?(?:\$|USD\b)/i;
+const CHARGE_WORDS = /\b(?:charg(?:e|es|ed|ing)|bill(?:s|ed|ing)|renew(?:s|ed|al|als|ing)?)\b|\b(?:then[,:]?|you(?:'ll|\s+will)?\s+pay)\s+(?:(?:just|only)\s+)?(?:\$|USD\b)/i;
 const BLOCK_EDGE = "\u0001";
 
 const jsonLdOf = (doc) => [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
