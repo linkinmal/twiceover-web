@@ -18,7 +18,7 @@
  *
  * The phrase floor is a floor, not the check: Growth's rails read is the check (ADR 1090 Decision 9).
  *
- *   - Charge sentences: a built page that states what a plan charges says sales tax may be added (ADR 0453).
+ *   - Charge sentences: a built page that states what a plan charges says "plus any applicable sales tax" (ADR 0453).
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -635,7 +635,7 @@ export function chargeFailures(pages) {
   for (const { rel, html } of pages) {
     for (const s of new Set(sentencesOf(html))) {
       if (statesCharge(s, prices, rel.startsWith("blog/")) && !TAX_QUALIFIER.test(s)) {
-        failures.push(`[CHARGE] ${rel}: a charge that does not say applicable tax may be added — "${s.slice(0, 160)}"`);
+        failures.push(`[CHARGE] ${rel}: a charge without "plus any applicable sales tax" — "${s.slice(0, 160)}"`);
       }
     }
   }

@@ -583,7 +583,7 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
     expect.soft(chargeFailures([pricing])).toEqual([]);
   });
 
-  it("refuses a charge sentence that does not say applicable tax may be added", () => {
+  it('refuses a charge sentence without "plus any applicable (sales) tax"', () => {
     for (const body of [
       "<p>14 days free, then $39 a month.</p>",
       "<p>Then just $59.</p>",
