@@ -14,9 +14,9 @@ const section = page.slice(from, page.indexOf('class="faq', from));
 describe("the connection section (#4503)", () => {
   it("is headed 'How your broker connects' with the signed body and node captions", () => {
     expect.soft(section).toContain('<h2 id="conn-h" class="type-heading-1">How your broker connects</h2>');
-    expect.soft(section).toContain("TwiceOver reads your positions, balances and open orders through SnapTrade (SOC 2 Type II). You approve the connection with your broker's own login.");
+    expect.soft(section).toContain("TwiceOver reads your positions, balances and open orders through SnapTrade, our connection provider. You approve the connection with your broker's own login.");
     expect.soft(section).toContain("Your broker<em>you approve, own login</em>");
-    expect.soft(section).toContain("SnapTrade<em>SOC 2 Type II</em>");
+    expect.soft(section).toContain("SnapTrade<em>our connection provider</em>");
     expect.soft(section).toContain("TwiceOver<em>never sees credentials</em>");
     expect.soft(section).toContain("Illustrative diagram.");
     expect.soft(section).toContain('aria-label="Your broker connects through SnapTrade to TwiceOver. You approve the connection with your broker\'s own login, and TwiceOver never sees your credentials."');
@@ -32,6 +32,16 @@ describe("the connection section (#4503)", () => {
     expect.soft(section).not.toContain("xp-caps");
     expect.soft(css).not.toContain(".xp-caps");
     expect.soft(css).not.toContain(".xp-conn__foot");
+  });
+});
+
+// #4696: Security ruled 2026-12-02 that no SOC 2 claim stands without a current report Security has reviewed.
+describe("no unsupported assurance about SnapTrade or the connection (#4696)", () => {
+  it("never says SOC 2, certified, audited or bank-grade here", () => {
+    expect.soft(page).not.toMatch(/SOC ?2/i);
+    expect.soft(page).not.toMatch(/bank-grade/i);
+    expect.soft(page).not.toMatch(/SnapTrade[^.<]{0,80}(certified|audited)|(certified|audited)[^.<]{0,80}SnapTrade/i);
+    expect.soft(section).not.toMatch(/certified|audited/i);
   });
 });
 
