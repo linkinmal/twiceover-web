@@ -157,3 +157,18 @@ describe(".github/workflows/lane.yml", () => {
     expect(body).toContain("HEAD_SHA: ${{ github.event.pull_request.head.sha }}");
   });
 });
+
+describe("a book pull request, end to end against a fake API", () => {
+  it("is found by its one file, read from the head tree, and reported as mergeable on green checks", async () => {
+    const data = JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: ["2026-12-03"], rows: [{ date: "2026-12-02", t: "MP" }] });
+    const { api } = fakeApi({
+      files: [{ filename: "src/data/book.json", status: "modified" }],
+      tree: [entry("src/data/book.json", SHA("4"), data.length)],
+      blobs: { [SHA("4")]: data },
+    });
+    const r = await check(ctx, api, Date.parse("2026-12-16T17:00:00Z"));
+    expect(r.problems).toEqual([]);
+    expect(r.kind).toBe("book");
+    expect(report(r)).toContain("book data pull request");
+  });
+});

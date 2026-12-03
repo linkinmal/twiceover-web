@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { BOOK_DATA, BOOK_DELAY, BOOK_KEYS, bookDataProblems } from "./lane.mjs";
+import { BookSchema, DELAY_TRADING_DAYS } from "../book/record.mjs";
 import { FIXTURE_DIR, GENERATOR_DIR, GENERATOR_EXTENSIONS, GENERATOR_MAX_DIRS, LIMITS, REGEN_EXACT, REGEN_GROUPS, evaluateLane, kindOf, magicKind, regenKind, show } from "./lane.mjs";
 
 const NOW = Date.parse("2026-10-12T12:00:00Z");
@@ -368,5 +370,64 @@ describe("the replay of twiceover-web PR 177", () => {
   it("fails with the workflow named once .github/workflows/lane.yml is added", async () => {
     const r = await lane({ files: [...FILES, { filename: ".github/workflows/lane.yml", status: "modified" }], head });
     expect(r.problems.join("\n")).toContain('".github/workflows/lane.yml" is not an allowed path');
+  });
+});
+
+describe("a book pull request (ADR 1090 Amendment 5)", () => {
+  // 16 Dec 2026, 12:00 New York: rows filled on 2 Dec are due, rows filled on 3 Dec are not.
+  const DEC16 = Date.parse("2026-12-16T17:00:00Z");
+  const file = (o) => enc(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [], ...o }));
+  const mod = { filename: BOOK_DATA, status: "modified" };
+  const book = (o = {}, extra = [], now = DEC16) => lane({ files: [mod, ...extra.map(add)], head: { [BOOK_DATA]: file(o), ...Object.fromEntries(extra.map((p) => [p, enc("x")])) }, now });
+
+  it("passes the data file alone, with rows that are due, and names its kind", async () => {
+    const r = await book({ rows: [{ date: "2026-12-02", t: "MP" }], waiting: ["2026-12-03"] });
+    expect(r.kind).toBe("book");
+    clean(r);
+  });
+
+  it("fails a row filled nine trading days before today, and passes it the next day", async () => {
+    const early = await book({ rows: [{ date: "2026-12-03", t: "OKTA" }] });
+    expect(early.problems.join("\n")).toContain("filled 2026-12-03 is public only from 2026-12-17; today is 2026-12-16");
+    clean(await book({ rows: [{ date: "2026-12-03", t: "OKTA" }], asOf: "2026-12-17" }, [], Date.parse("2026-12-17T17:00:00Z")));
+  });
+
+  it("reads today in New York: at 23:00 New York on the 15th, a row due on the 16th is still early", async () => {
+    const r = await book({ rows: [{ date: "2026-12-02" }], asOf: "2026-12-15" }, [], Date.parse("2026-12-16T04:00:00Z"));
+    expect(r.problems.join("\n")).toContain("today is 2026-12-15");
+  });
+
+  it.each([["a page", "src/pages/book.astro"], ["the schema", "src/book/record.mjs"], ["a test", "src/book/record.test.mjs"], ["a workflow", ".github/workflows/lane.yml"], ["a post", "src/content/blog/a.md"]])(
+    "sends it back to the normal lane when it also touches %s",
+    async (_n, path) => {
+      const r = await book({}, [path]);
+      expect(r.kind).toBe("book");
+      expect(r.problems.join("\n")).toContain(`${show(path)} is not allowed beside`);
+    },
+  );
+
+  it("fails a removal, a rename, an added file, a symlink and a file over the cap", async () => {
+    const one = async (f, modes = {}, sizes = {}) => (await lane({ files: [f], head: { [BOOK_DATA]: file({}) }, modes, sizes, now: DEC16 })).problems.join("\n");
+    expect(await one({ filename: BOOK_DATA, status: "removed" })).toContain("only modifies it");
+    expect(await one({ filename: "src/data/x.json", previous_filename: BOOK_DATA, status: "renamed" })).toContain("not allowed beside");
+    expect(await one({ filename: BOOK_DATA, status: "added" })).toContain("only modifies it");
+    expect(await one(mod, { [BOOK_DATA]: "120000" })).toContain("not a plain file");
+    expect(await one(mod, {}, { [BOOK_DATA]: 600_000 })).toContain("the cap is 500000");
+  });
+
+  it("fails what is not the contract's shape, and an asOf after today", () => {
+    const p = (b) => bookDataProblems(enc(b), DEC16).join("\n");
+    expect(p("not json")).toContain("is not JSON");
+    expect(p("[]")).toContain("not a JSON object");
+    expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [], qty: 3 }))).toContain("the contract's are asOf,opened,rows,waiting");
+    expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-17", waiting: [], rows: [] }))).toContain("asOf \"2026-12-17\" is not a day on or before today");
+    expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [{ t: "MP" }] }))).toContain("rows[0] has no readable fill date");
+  });
+
+  it("uses the record's own delay and the contract's keys", () => {
+    expect(BOOK_DELAY).toBe(DELAY_TRADING_DAYS);
+    // Pinned to the schema itself: a top-level key added there fails here, in its own pull request, and not the next
+    // morning's unattended publish.
+    expect(BOOK_KEYS).toEqual(Object.keys(BookSchema.innerType().shape).sort());
   });
 });
