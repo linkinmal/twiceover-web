@@ -10,6 +10,12 @@
  * that closed set or is a valid card, and it carries no post and no post image. A green regen check is a path check,
  * not a review: the pull request takes the normal lane's Architect and Security gates.
  *
+ * A second exception (ADR 1090 Amendment 5, stock-analyst-platform#4707): a pull request that touches the book's
+ * data file is a BOOK pull request. It passes only if that file is its one file, modified, a plain file under its
+ * cap, JSON with exactly the contract's top-level keys, and holding no row that is not yet due on the real New York
+ * day. Such a pull request may merge on green checks with no role review; anything else beside the file fails here
+ * and the pull request goes back to the normal lane.
+ *
  * This module only decides. It reads nothing and runs nothing from the pull request: `ci/blog-lane.mjs`
  * hands it the file list, the tree at the head commit (for file mode and size) and two readers, all from
  * the GitHub API, and the workflow that calls it is defined on `main` (`.github/workflows/lane.yml`).
@@ -21,6 +27,7 @@
  */
 import { readStrictFrontMatter } from "./frontmatter-grammar.mjs";
 import { isValidSlug, parsePublishTime } from "./publish.mjs";
+import { addTradingDays, isIsoDay, newYorkDay } from "../book/trading-days.mjs";
 
 export const POST_DIR = "src/content/blog/";
 /** The one post-image directory. Flat; `schema.mjs` allows `/blog-images/<name>` only. */
@@ -71,6 +78,14 @@ export function regenKind(path) {
 
 export const REGEN_LIMITS = Object.freeze({ textBytes: 200_000, pngBytes: 1_000_000 });
 
+/** The book's data file (ADR 1090 Amendment 5): the only path a book pull request may touch. */
+export const BOOK_DATA = "src/data/book.json";
+export const BOOK_LIMITS = Object.freeze({ bytes: 500_000 });
+/** The file's top-level keys, exactly (src/book/record.mjs BookSchema; the build checks every field). */
+export const BOOK_KEYS = Object.freeze(["asOf", "opened", "rows", "waiting"]);
+/** The record's fixed delay, the same constant as src/book/record.mjs DELAY_TRADING_DAYS (pinned by a test). */
+export const BOOK_DELAY = 10;
+
 /** Whether a path is in a lane directory at all (allowed or not). */
 export const inLaneDir = (path) => LANE_PREFIXES.some((p) => path.startsWith(p));
 
@@ -101,10 +116,11 @@ export const show = (p) => JSON.stringify(String(p)).slice(0, 200);
  * @param {(path: string, sha: string) => Promise<Uint8Array>} a.readHead the bytes of a file at the head commit
  * @param {(path: string) => Promise<string | null>} a.readBase a post's text at the base commit, or null if it was not there
  * @param {number} a.now the real clock, in epoch milliseconds
- * @returns {Promise<{post: boolean, kind: "none" | "post" | "regen", problems: string[], lines: string[]}>}
+ * @returns {Promise<{post: boolean, kind: "none" | "post" | "regen" | "book", problems: string[], lines: string[]}>}
  */
 export async function evaluateLane({ files, tree, readHead, readBase, now }) {
   const names = (f) => [f.filename, f.previous_filename].filter((x) => typeof x === "string");
+  if (files.some((f) => names(f).includes(BOOK_DATA))) return evaluateBook({ files, tree, readHead, now });
   const post = files.some((f) => names(f).some(inLaneDir));
   if (!post) return { post: false, kind: "none", problems: [], lines: [`not a post pull request: ${files.length} file(s), none in a post directory`] };
   if (files.some((f) => names(f).some((n) => regenKind(n)))) return evaluateRegen({ files, tree, readHead });
@@ -252,4 +268,66 @@ async function evaluateRegen({ files, tree, readHead }) {
     lines.push(`${isCard ? "share" : "regen"} ${show(path)} (${f.status})`);
   }
   return { post: true, kind: "regen", problems, lines };
+}
+
+/**
+ * A book pull request (ADR 1090 Amendment 5). Exactly one file, the book's data file, modified in place. The lane
+ * cannot run the build's schema (it installs nothing), so it checks what it can from main: the file is a plain blob
+ * under its cap, it is JSON with exactly the contract's top-level keys, and no row's fill date is less than ten
+ * trading days before the real New York day. The build checks every field.
+ */
+async function evaluateBook({ files, tree, readHead, now }) {
+  const names = (f) => [f.filename, f.previous_filename].filter((x) => typeof x === "string");
+  const problems = [];
+  const lines = [];
+  for (const n of files.flatMap(names)) if (n !== BOOK_DATA) problems.push(`${show(n)} is not allowed beside ${show(BOOK_DATA)}; a book pull request touches that one file only`);
+  const f = files.find((x) => x.filename === BOOK_DATA);
+  if (!f) problems.push(`${show(BOOK_DATA)} is renamed or removed; a book pull request only modifies it`);
+  else if (f.status !== "modified" || f.previous_filename !== undefined) problems.push(`${show(BOOK_DATA)} has the status ${show(f.status)}; a book pull request only modifies it`);
+  else {
+    const entry = tree.get(BOOK_DATA);
+    if (!entry) problems.push(`${show(BOOK_DATA)} is not in the head commit's tree`);
+    else if (entry.type !== "blob" || entry.mode !== "100644") problems.push(`${show(BOOK_DATA)} is not a plain file (mode ${show(entry.mode)}, type ${show(entry.type)})`);
+    else if (!(entry.size <= BOOK_LIMITS.bytes)) problems.push(`${show(BOOK_DATA)} is ${entry.size} bytes; the cap is ${BOOK_LIMITS.bytes}`);
+    else {
+      const bytes = await readHead(BOOK_DATA, entry.sha);
+      problems.push(...bookDataProblems(bytes, now));
+      if (problems.length === 0) lines.push(`book ${show(BOOK_DATA)} (modified)`);
+    }
+  }
+  return { post: true, kind: "book", problems, lines };
+}
+
+/** What is wrong with the book's data file's bytes on the real clock `now` (epoch ms); empty when it passes. */
+export function bookDataProblems(bytes, now) {
+  if (!(bytes.length <= BOOK_LIMITS.bytes)) return [`${show(BOOK_DATA)} reads as ${bytes.length} bytes; the cap is ${BOOK_LIMITS.bytes}`];
+  let data;
+  try {
+    data = JSON.parse(Buffer.from(bytes).toString("utf8"));
+  } catch {
+    return [`${show(BOOK_DATA)} is not JSON`];
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return [`${show(BOOK_DATA)} is not a JSON object`];
+  const keys = Object.keys(data).sort();
+  if (keys.join(",") !== BOOK_KEYS.join(",")) return [`${show(BOOK_DATA)} has the keys ${show(keys.join(","))}; the contract's are ${BOOK_KEYS.join(",")}`];
+  if (!Array.isArray(data.rows) || !Array.isArray(data.waiting)) return [`${show(BOOK_DATA)}: rows and waiting must be lists`];
+  const today = newYorkDay(now);
+  const problems = [];
+  if (!isIsoDay(data.asOf) || data.asOf > today) problems.push(`${show(BOOK_DATA)}: asOf ${show(data.asOf)} is not a day on or before today (${today})`);
+  for (const [i, row] of data.rows.entries()) {
+    const date = row && typeof row === "object" ? row.date : undefined;
+    if (!isIsoDay(date)) {
+      problems.push(`${show(BOOK_DATA)}: rows[${i}] has no readable fill date`);
+      continue;
+    }
+    let due;
+    try {
+      due = addTradingDays(date, BOOK_DELAY);
+    } catch (e) {
+      problems.push(`${show(BOOK_DATA)}: rows[${i}] ${show(e.message)}`);
+      continue;
+    }
+    if (due > today) problems.push(`${show(BOOK_DATA)}: rows[${i}] filled ${date} is public only from ${due}; today is ${today}`);
+  }
+  return problems;
 }

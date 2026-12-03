@@ -35,6 +35,7 @@ import {
 
 const book = parseBook(data);
 const today = newYorkDay(new Date());
+if (book.asOf > today) throw new Error(`src/data/book.json says it was written on ${book.asOf}, after the build's day ${today}`);
 const rows = publicRows(book, today);
 const waiting = waitingTrades(book, today);
 const ROOM = "https://whop.com/twiceover";
