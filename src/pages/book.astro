@@ -43,8 +43,9 @@ const waiting = waitingTrades(book, today);
 const ROOM = "https://whop.com/twiceover";
 
 const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const adds = rows.filter((r) => !isTrade(r)).length;
-const count = counted(rows.length - adds, "trade") + (adds ? ` and ${counted(adds, "addition")}` : "");
+const adds = rows.filter((r) => r.event === "add").length;
+const adjustments = rows.filter((r) => r.event === "adjust").length;
+const count = [counted(rows.filter(isTrade).length, "trade"), adds && counted(adds, "addition"), adjustments && counted(adjustments, "adjustment")].filter(Boolean).join(", ");
 const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
 ---
 <Base

@@ -29,12 +29,12 @@ export const RowSchema = z
   .object({
     date: day,
     t: ticker,
-    event: z.enum(["entry", "add", "exit", "roll"]),
+    event: z.enum(["entry", "add", "adjust", "exit", "roll"]),
     kind: z.enum(KINDS).nullable().optional(),
     lo: price.optional(),
     hi: price.optional(),
     exp: day.optional(),
-    unit: price.optional(),
+    unit: z.number().finite().nonnegative().optional(),
     target: price.optional(),
     targetPct: z.number().finite().optional(),
     exit: z.object({ op: z.enum(["<", ">"]), level: price }).strict().optional(),
@@ -44,7 +44,7 @@ export const RowSchema = z
     far: point.optional(),
     public: day.optional(),
     out: z.number().finite().nonnegative().optional(),
-    in: price.optional(),
+    in: z.number().finite().nonnegative().optional(),
     entered: day.optional(),
     result: z.number().finite().optional(),
     pctOfRisk: z.number().finite().optional(),
@@ -67,6 +67,7 @@ export const RowSchema = z
     // Only what every desk row carries. A structure, levels or a projection the desk could not read are
     // absent, and the page says less; one thin row must not stop every row from reaching the page.
     if (r.event !== "exit") need(r.kind ? ["unit"] : ["unit", "paid"], r.kind ? `on an ${r.event}` : `on an ${r.event} with no analysis read`);
+    if (r.event === "adjust") need(["in", "entered"], "on an adjustment");
     if (r.event === "roll") need(["out"], "on a roll");
     if (r.event === "roll" && r.in != null) need(["result"], "on a roll with an entry price");
     if (r.event === "exit" && r.in != null) need(["out", "entered", "result"], "on an exit with an entry price");
@@ -120,8 +121,8 @@ export function parseBook(data) {
   return r.data;
 }
 
-/** An add to a stock the record already holds is told, and is not a second trade. */
-export const isTrade = (row) => row.event !== "add";
+/** An add to a position, or a leg of it moved, is told, and is not a second trade. */
+export const isTrade = (row) => row.event !== "add" && row.event !== "adjust";
 
 /** The day a row filled on `filled` joins the public record. */
 export const dueDate = (filled) => addTradingDays(filled, DELAY_TRADING_DAYS);
@@ -144,7 +145,7 @@ export function publicRows(book, today) {
 
 /**
  * The trades not yet public on `today`: every `waiting` date, and any row in the file that is not yet due.
- * An add is not a second trade, so it is never counted.
+ * An add or an adjustment is not a second trade, so neither is counted.
  * `next` is the earliest day one of them joins the record (null when none wait).
  */
 export function waitingTrades(book, today) {
@@ -177,19 +178,22 @@ export const shortDate = (d) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5
 /** "16 December 2026". */
 export const longDate = (d) => `${Number(d.slice(8))} ${MONTHS_LONG[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 
-/** "$3.40", "$230". Two decimals unless the figure is whole. */
+/** "$4.50", "$120". Two decimals unless the figure is whole. */
 export function usd(n) {
   const r = Math.round(n * 100) / 100;
   return "$" + (Number.isInteger(r) ? String(r) : r.toFixed(2));
 }
 
-/** "+$1.99" or "−$1.99" (a true minus sign). */
+/** "+$1.50" or "−$1.50" (a true minus sign). */
 export const signedUsd = (n) => (n < 0 ? "−" : "+") + usd(Math.abs(n));
 
 /** A debit structure is paid for; a credit one is received. */
 export const isDebit = (kind) => kind === "bull call" || kind === "bear put" || kind === "shares";
 
-/** "Mar 2027 40/50 call spread", "Shares". */
+/** The desk's rule for a row (book-desk.mjs `isDebit`): its structure, else which way it says the position was. */
+export const rowIsDebit = (row) => (row.kind ? isDebit(row.kind) : row.paid !== false);
+
+/** "Sep 2027 60/70 call spread", "Shares". */
 export function structureText(row) {
   if (row.kind === "shares") return "Shares";
   if (!row.kind || row.lo == null || row.hi == null) return "";
@@ -201,21 +205,33 @@ export function structureText(row) {
 /** The analysis's link for a ticker: the site's own /go/try, tagged so the record's visits can be counted. */
 export const analysisHref = (t) => `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record`;
 
-/** "Entry", "Added", "Exit", "Roll". */
-export const eventLabel = (row) => ({ entry: "Entry", add: "Added", exit: "Exit", roll: "Roll" })[row.event];
+/** "Entry", "Added", "Adjusted", "Exit", "Roll". */
+export const eventLabel = (row) => ({ entry: "Entry", add: "Added", adjust: "Adjusted", exit: "Exit", roll: "Roll" })[row.event];
 
-/** The sentence about the price of one unit at entry (on a roll, of the new position; on an add, of what was added). */
+const BEFORE_RECORD = "Opened before the record opened, so it is outside the record's figure.";
+
+/**
+ * The sentence about the price of one unit at entry (on a roll, of the new position; on an add, of what was added;
+ * on an adjustment, the position's cost now against before).
+ */
 export function entryPriceText(row) {
-  // With no structure read: either placed by hand, or the analysis behind it could not be read here.
-  const none = row.byHand ? " Placed by hand; no analysis behind this one." : row.kind ? "" : " No analysis is shown for it.";
-  if (row.event === "add") {
-    if (!row.kind) return `Added at ${usd(row.unit)} a unit.${none}`;
-    const what = row.kind === "shares" ? `more shares at ${usd(row.unit)} a share` : `more of this spread at ${usd(row.unit)} a unit`;
-    return `Added ${what}. The levels set at entry stand.`;
+  const outside = row.carriedIn && (row.event === "add" || row.event === "adjust") ? ` ${BEFORE_RECORD}` : "";
+  if (row.event === "adjust") {
+    const now = row.kind === "shares" ? "The shares now stand" : row.kind ? "It now holds this spread" : "The position now stands";
+    const cost = rowIsDebit(row) ? `at a cost of ${usd(row.unit)}` : `for a credit of ${usd(row.unit)}`;
+    return `${now} ${cost} a unit, against ${usd(row.in)} before.${outside}`;
   }
-  if (!row.kind) return `${row.paid ? "Paid" : "Received"} ${usd(row.unit)} a unit.${none}`;
-  if (row.kind === "shares") return `Paid ${usd(row.unit)} a share.`;
-  return isDebit(row.kind) ? `Paid ${usd(row.unit)} a unit.` : `Received ${usd(row.unit)} a unit.`;
+  // Placed by hand, or no structure read here: either way no analysis is shown, and the two are said apart.
+  const none = row.byHand ? " Placed by hand; no analysis behind this one." : row.kind ? "" : " No analysis is shown for it.";
+  const per = row.kind === "shares" ? "a share" : "a unit";
+  if (row.event === "add") {
+    if (!row.kind) return `Added at ${usd(row.unit)} ${per}.${none}${outside}`;
+    const what = row.kind === "shares" ? "more shares" : "more of this spread";
+    const levels = row.byHand ? none : " The levels set at entry stand.";
+    return `Added ${what} at ${usd(row.unit)} ${per}.${levels}${outside}`;
+  }
+  const paid = row.kind === "shares" ? row.paid !== false : rowIsDebit(row);
+  return `${paid ? "Paid" : "Received"} ${usd(row.unit)} ${per}.${none}`;
 }
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -226,7 +242,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
  * strikes. Throws when the price does not fit the spread's width, which a real fill cannot do.
  */
 export function spreadMath(row) {
-  if (row.event === "add" || row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
+  if (row.event === "add" || row.event === "adjust" || row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
   const width = row.hi - row.lo;
   const u = row.unit;
   if (!(u > 0 && u < width)) throw new Error(`${row.t} ${row.date}: a unit price of ${u} does not fit a ${width}-wide spread`);
@@ -235,27 +251,24 @@ export function spreadMath(row) {
   return { maxGain: r2(debit ? width - u : u), maxLoss: r2(debit ? u : width - u), breakeven: r2(breakeven) };
 }
 
-/** "Max gain $6.60, max loss $3.40, breakeven $43.40 at expiry." or "" when there is no spread. */
+/** "Max gain $5.50, max loss $4.50, breakeven $64.50 at expiry." or "" when there is no spread. */
 export function riskText(row) {
   const m = spreadMath(row);
   return m ? `Max gain ${usd(m.maxGain)}, max loss ${usd(m.maxLoss)}, breakeven ${usd(m.breakeven)} at expiry.` : "";
 }
 
-/** "The book's exit: a close under $33.74." */
+/** "The book's exit: a close under $52.50." */
 export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op === "<" ? "under" : "above"} ${usd(row.exit.level)}.`;
 
 /** What a roll opened, said before its price. */
 export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? "Opened shares." : "Opened this spread.");
-
-const BEFORE_RECORD = "Opened before the record opened, so it is outside the record's figure.";
 
 /**
  * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
  * `lead` before it, `result` itself, `tail` after it.
  */
 export function closeParts(row) {
-  // An exit with no analysis read has no kind; `received` says which way the close's cash went.
-  const debit = row.kind ? isDebit(row.kind) : row.received !== false;
+  const debit = rowIsDebit(row);
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
   const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
   const pct = row.pctOfRisk != null ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
