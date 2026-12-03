@@ -98,6 +98,8 @@ const EXPECTED_SCRIPTS = {
   "404.html": { inline: 0, external: 0 },
   // The mobile app page (stock-analyst-platform#4598): badges, phones and the QR are drawn at build.
   "app/index.html": { inline: 0, external: 0 },
+  // The book's public record (stock-analyst-platform#4707): static, every row drawn at build.
+  "book/index.html": { inline: 0, external: 0 },
   "cookies/index.html": { inline: 0, external: 0 },
   "delete-account/index.html": { inline: 0, external: 0 },
   // The explainer pages (stock-analyst-platform#3829) are static: every picture is drawn at build.
