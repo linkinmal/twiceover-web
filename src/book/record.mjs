@@ -22,7 +22,8 @@ export const RECORD_OPENED = "2026-12-02";
 const day = z.string().refine(isIsoDay, "a YYYY-MM-DD day");
 const price = z.number().finite().positive();
 const point = z.tuple([day, price]);
-const ticker = z.string().regex(/^[A-Z]{1,6}$/);
+// A share class comes with a space or a dot ("XYZ B"). It is shown, with no analysis link.
+const ticker = z.string().regex(/^[A-Z]{1,6}([ .][A-Z])?$/);
 const KINDS = ["bull call", "bear put", "bull put", "bear call", "shares"];
 
 export const RowSchema = z
@@ -203,23 +204,23 @@ export function structureText(row) {
 }
 
 /** The analysis's link for a ticker: the site's own /go/try, tagged so the record's visits can be counted. */
-export const analysisHref = (t) => `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record`;
+export const analysisHref = (t) => (/^[A-Z]{1,6}$/.test(t) ? `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record` : null);
 
 /** "Entry", "Added", "Adjusted", "Exit", "Roll". */
 export const eventLabel = (row) => ({ entry: "Entry", add: "Added", adjust: "Adjusted", exit: "Exit", roll: "Roll" })[row.event];
 
-const BEFORE_RECORD = "Opened before the record opened, so it is outside the record's figure.";
+const beforeRecord = (what) => `${what} was opened before the record opened on ${longDate(RECORD_OPENED)}.`;
 
 /**
  * The sentence about the price of one unit at entry (on a roll, of the new position; on an add, of what was added;
  * on an adjustment, the position's cost now against before).
  */
 export function entryPriceText(row) {
-  const outside = row.carriedIn && (row.event === "add" || row.event === "adjust") ? ` ${BEFORE_RECORD}` : "";
+  const outside = row.carriedIn && (row.event === "add" || row.event === "adjust") ? ` ${beforeRecord("The position")}` : "";
   if (row.event === "adjust") {
-    const now = row.kind === "shares" ? "The shares now stand" : row.kind ? "It now holds this spread" : "The position now stands";
+    const what = row.kind === "shares" ? "The position was changed. The shares now stand" : `Part of the position was changed. ${row.kind ? "The book now holds this spread" : "It now stands"}`;
     const cost = rowIsDebit(row) ? `at a cost of ${usd(row.unit)}` : `for a credit of ${usd(row.unit)}`;
-    return `${now} ${cost} a unit, against ${usd(row.in)} before.${outside}`;
+    return `${what} ${cost} ${row.kind === "shares" ? "a share" : "a unit"}; before, ${usd(row.in)}.${outside}`;
   }
   // Placed by hand, or no structure read here: either way no analysis is shown, and the two are said apart.
   const none = row.byHand ? " Placed by hand; no analysis behind this one." : row.kind ? "" : " No analysis is shown for it.";
@@ -227,8 +228,8 @@ export function entryPriceText(row) {
   if (row.event === "add") {
     if (!row.kind) return `Added at ${usd(row.unit)} ${per}.${none}${outside}`;
     const what = row.kind === "shares" ? "more shares" : "more of this spread";
-    const levels = row.byHand ? none : " The levels set at entry stand.";
-    return `Added ${what} at ${usd(row.unit)} ${per}.${levels}${outside}`;
+    const later = row.byHand ? none : " A later result does not use this price.";
+    return `Added ${what} at ${usd(row.unit)} ${per}.${later}${outside}`;
   }
   const paid = row.kind === "shares" ? row.paid !== false : rowIsDebit(row);
   return `${paid ? "Paid" : "Received"} ${usd(row.unit)} ${per}.${none}`;
@@ -261,7 +262,7 @@ export function riskText(row) {
 export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op === "<" ? "under" : "above"} ${usd(row.exit.level)}.`;
 
 /** What a roll opened, said before its price. */
-export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? "Opened shares." : "Opened this spread.");
+export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? `${row.paid === false ? "Sold" : "Bought"} shares.` : "Opened this spread.");
 
 /**
  * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
@@ -271,9 +272,10 @@ export function closeParts(row) {
   const debit = rowIsDebit(row);
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
   const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
-  const pct = row.pctOfRisk != null ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
+  // A position sold with no structure read has no known money at risk: the desk's figure is against the credit.
+  const pct = row.pctOfRisk != null && (row.kind || row.paid !== false) ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
   const why = row.reason === "target" ? " The order set at entry filled." : "";
-  const outside = row.carriedIn ? ` ${BEFORE_RECORD}` : "";
+  const outside = row.carriedIn ? ` ${beforeRecord("The position")}` : "";
   return { lead, result: `${signedUsd(row.result)} a unit`, tail: `${pct}.${why}${outside}` };
 }
 
@@ -283,10 +285,10 @@ export function closeParts(row) {
  */
 export function rollOutParts(row) {
   if (row.in == null) {
-    const why = row.outCarriedIn ? " It was opened before the record opened, so no result is shown for it." : "";
+    const why = row.outCarriedIn ? " The earlier position was opened before the record opened, so no result is shown for it." : "";
     return { lead: `Closed the earlier position for ${usd(row.out)}.`, result: "", tail: why };
   }
-  const carried = row.outCarriedIn ? ` ${BEFORE_RECORD}` : "";
+  const carried = row.outCarriedIn ? ` ${beforeRecord("The earlier position")}` : "";
   return { lead: `Closed the earlier position for ${usd(row.out)}, against ${usd(row.in)} at entry:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
 }
 
@@ -294,6 +296,10 @@ export function rollOutParts(row) {
 export const partsText = ({ lead, result, tail }) => (result ? `${lead} ${result}${tail}` : `${lead}${tail}`);
 
 export const CARRIED_IN_TEXT = `Opened before the record opened on ${longDate(RECORD_OPENED)}, so no result is shown for it.`;
+
+/** A close with no entry price: the closing price where the row holds one, and why there is no result. */
+export const carriedCloseText = (row) =>
+  row.out != null ? `Closed for ${usd(row.out)}. The position was opened before the record opened on ${longDate(RECORD_OPENED)}, so no result is shown for it.` : CARRIED_IN_TEXT;
 
 /** The projections the row holds, in display order. */
 export const projections = (row) =>

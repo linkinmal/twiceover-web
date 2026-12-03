@@ -4,7 +4,9 @@ import { BANNED } from "../../ci/content-rules.mjs";
 import { addTradingDays, isTradingDay, newYorkDay } from "./trading-days.mjs";
 import {
   CARRIED_IN_TEXT,
+  analysisHref,
   bookFile,
+  carriedCloseText,
   closeParts,
   dueDate,
   entryPriceText,
@@ -168,7 +170,7 @@ describe("the words", () => {
   it("states a result for one unit, a loss with a minus sign, and the rule that closed it", () => {
     expect(partsText(closeParts(EXIT))).toBe("Closed for $5.85, against $4.50 paid on 2 Dec 2026. +$1.35 a unit, 30% of the money at risk. The order set at entry filled.");
     expect(closeParts(EXIT).result).toBe("+$1.35 a unit");
-    expect(partsText(rollOutParts(CCC))).toBe("Closed the earlier position for $4.10, against $5.60 at entry: \u2212$1.50 a unit. Opened before the record opened, so it is outside the record's figure.");
+    expect(partsText(rollOutParts(CCC))).toBe("Closed the earlier position for $4.10, against $5.60 at entry: \u2212$1.50 a unit. The earlier position was opened before the record opened on 2 December 2026.");
     expect(CARRIED_IN_TEXT).toBe("Opened before the record opened on 2 December 2026, so no result is shown for it.");
   });
 
@@ -209,7 +211,7 @@ describe("every row the desk can write", () => {
   });
 
   it("says an add as added, with no risk figures of its own", () => {
-    expect(entryPriceText(SHAPES.add)).toBe("Added more of this spread at $4.50 a unit. The levels set at entry stand.");
+    expect(entryPriceText(SHAPES.add)).toBe("Added more of this spread at $4.50 a unit. A later result does not use this price.");
     expect(entryPriceText(SHAPES.addByHand)).toBe("Added at $4.20 a unit. Placed by hand; no analysis behind this one.");
     expect(riskText(SHAPES.add)).toBe("");
   });
@@ -218,28 +220,40 @@ describe("every row the desk can write", () => {
     expect(entryPriceText(SHAPES.entryUnread)).toBe("Paid $4.50 a unit. No analysis is shown for it.");
     expect(entryPriceText(SHAPES.rollByHand)).toBe("Received $2 a unit. Placed by hand; no analysis behind this one.");
     expect(rollOpenText(SHAPES.rollByHand)).toBe("Opened a new position.");
-    expect(partsText(rollOutParts(SHAPES.rollNoHistory))).toBe("Closed the earlier position for $3. It was opened before the record opened, so no result is shown for it.");
+    expect(partsText(rollOutParts(SHAPES.rollNoHistory))).toBe("Closed the earlier position for $3. The earlier position was opened before the record opened, so no result is shown for it.");
     expect(projections(SHAPES.entryThin)).toEqual([]);
     expect(structureText(SHAPES.entryThin)).toBe("");
   });
 
   it("tells the rest of a close, a carried position told in full, and an exit with no kind", () => {
     expect(partsText(closeParts(SHAPES.rest))).toBe("Closed the rest for $4, against $4.50 paid on 2 Dec 2026. \u2212$0.50 a unit.");
-    expect(closeParts(SHAPES.carriedInFull).tail).toBe(", 50% of the money at risk. The order set at entry filled. Opened before the record opened, so it is outside the record's figure.");
+    expect(closeParts(SHAPES.carriedInFull).tail).toBe(", 50% of the money at risk. The order set at entry filled. The position was opened before the record opened on 2 December 2026.");
     expect(closeParts(SHAPES.exitNoKind).lead).toBe("Closed for $1, against $2 received on 2 Dec 2026.");
+    expect(closeParts(SHAPES.exitNoKind).tail).toBe("."); // sold, no structure: no percentage of the money at risk
     expect(closeParts(SHAPES.sharesExit).lead).toBe("Closed for $260, against $250 paid on 2 Dec 2026.");
   });
 
   it("says an adjustment as the position's cost now against before, with no result and no risk figures", () => {
-    expect(entryPriceText(SHAPES.adjust)).toBe("It now holds this spread at a cost of $5.30 a unit, against $4.50 before.");
-    expect(entryPriceText(SHAPES.adjustUnread)).toBe("The position now stands for a credit of $5.30 a unit, against $4.50 before. Opened before the record opened, so it is outside the record's figure.");
+    expect(entryPriceText(SHAPES.adjust)).toBe("Part of the position was changed. The book now holds this spread at a cost of $5.30 a unit; before, $4.50.");
+    expect(entryPriceText(SHAPES.adjustUnread)).toBe("Part of the position was changed. It now stands for a credit of $5.30 a unit; before, $4.50. The position was opened before the record opened on 2 December 2026.");
     expect(riskText(SHAPES.adjust)).toBe("");
+    expect(carriedCloseText(SHAPES.carriedBare)).toBe("Closed for $2. The position was opened before the record opened on 2 December 2026, so no result is shown for it.");
+    expect(carriedCloseText(BBB)).toBe(CARRIED_IN_TEXT);
+    expect(rollOpenText({ kind: "shares", paid: false })).toBe("Sold shares.");
   });
 
   it("says shares placed by hand as such, per share, and an add to a position from before the record as outside its figure", () => {
     expect(entryPriceText(SHAPES.sharesByHand)).toBe("Paid $250 a share. Placed by hand; no analysis behind this one.");
     expect(entryPriceText(SHAPES.sharesAddByHand)).toBe("Added more shares at $251 a share. Placed by hand; no analysis behind this one.");
-    expect(entryPriceText(SHAPES.addCarried)).toBe("Added more of this spread at $4.50 a unit. The levels set at entry stand. Opened before the record opened, so it is outside the record's figure.");
+    expect(entryPriceText(SHAPES.addCarried)).toBe("Added more of this spread at $4.50 a unit. A later result does not use this price. The position was opened before the record opened on 2 December 2026.");
+  });
+
+  it("takes a share-class ticker and gives it no analysis link", () => {
+    for (const t of ["XYZ B", "XYZ.B"]) {
+      expect(() => book([{ ...SHAPES.sharesByHand, t }])).not.toThrow();
+      expect(analysisHref(t)).toBeNull();
+    }
+    expect(analysisHref("AAA")).toContain("ticker=AAA");
   });
 
   it("does not count an add or an adjustment as a trade waiting", () => {

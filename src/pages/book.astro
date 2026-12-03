@@ -14,8 +14,8 @@ import Base from "../layouts/Base.astro";
 import data from "../data/book.json";
 import { newYorkDay } from "../book/trading-days.mjs";
 import {
-  CARRIED_IN_TEXT,
   analysisHref,
+  carriedCloseText,
   closeParts,
   entryPriceText,
   eventLabel,
@@ -45,7 +45,8 @@ const ROOM = "https://whop.com/twiceover";
 const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const adds = rows.filter((r) => r.event === "add").length;
 const adjustments = rows.filter((r) => r.event === "adjust").length;
-const count = [counted(rows.filter(isTrade).length, "trade"), adds && counted(adds, "addition"), adjustments && counted(adjustments, "adjustment")].filter(Boolean).join(", ");
+const parts = [counted(rows.filter(isTrade).length, "trade"), adds && counted(adds, "addition"), adjustments && counted(adjustments, "adjustment")].filter(Boolean);
+const count = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
 const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
 ---
 <Base
@@ -86,11 +87,11 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
               <header class="book-row__head">
                 <span class="book-row__event">{eventLabel(row)}</span>
                 <time class="book-row__date" datetime={row.date}>{shortDate(row.date)}</time>
-                <a class="book-row__ticker" href={analysisHref(row.t)}>${row.t}</a>
+                {analysisHref(row.t) ? <a class="book-row__ticker" href={analysisHref(row.t)}>${row.t}</a> : <span class="book-row__ticker">${row.t}</span>}
                 {structureText(row) && <span class="book-row__structure">{structureText(row)}</span>}
               </header>
 
-              {row.event === "exit" && row.in == null && <p>{CARRIED_IN_TEXT}</p>}
+              {row.event === "exit" && row.in == null && <p>{carriedCloseText(row)}</p>}
               {(row.event === "exit" && row.in != null) || row.event === "roll" ? (() => {
                 const p = row.event === "roll" ? rollOutParts(row) : closeParts(row);
                 return <p>{p.lead}{p.result && <> <span class="book-row__result">{p.result}</span></>}{p.tail}</p>;
@@ -110,9 +111,10 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
                   </dl>
                 </div>
               )}
+              {(row.event === "add" || row.event === "adjust") && row.analysis && <p class="book-row__label">From the analysis of {shortDate(row.analysis)}.</p>}
               {(row.event === "entry" || row.event === "roll") && row.exit && <p>{exitRuleText(row)}</p>}
 
-              <p class="book-row__link"><a href={analysisHref(row.t)}>Run today's analysis of ${row.t} →</a></p>
+              {analysisHref(row.t) && <p class="book-row__link"><a href={analysisHref(row.t)}>Run today's analysis of ${row.t} →</a></p>}
             </li>
           ))}
         </ol>
