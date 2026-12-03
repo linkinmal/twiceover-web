@@ -13,8 +13,8 @@
  * A second exception (ADR 1090 Amendment 5, stock-analyst-platform#4707): a pull request that touches the book's
  * data file is a BOOK pull request. It passes only if that file is its one file, modified, a plain file under its
  * cap, JSON with exactly the contract's top-level keys, and holding no row that is not yet due on the real New York
- * day. Such a pull request may merge on green checks with no role review; anything else beside the file fails here
- * and the pull request goes back to the normal lane.
+ * day. Such a pull request may merge on green checks with no role review. Anything beside the file fails this
+ * check, and the change is split: code and schema through the normal lane first, then the data alone.
  *
  * This module only decides. It reads nothing and runs nothing from the pull request: `ci/blog-lane.mjs`
  * hands it the file list, the tree at the head commit (for file mode and size) and two readers, all from

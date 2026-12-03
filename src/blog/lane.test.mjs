@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOOK_DATA, BOOK_DELAY, BOOK_KEYS, bookDataProblems } from "./lane.mjs";
-import { DELAY_TRADING_DAYS } from "../book/record.mjs";
+import { BookSchema, DELAY_TRADING_DAYS } from "../book/record.mjs";
 import { FIXTURE_DIR, GENERATOR_DIR, GENERATOR_EXTENSIONS, GENERATOR_MAX_DIRS, LIMITS, REGEN_EXACT, REGEN_GROUPS, evaluateLane, kindOf, magicKind, regenKind, show } from "./lane.mjs";
 
 const NOW = Date.parse("2026-10-12T12:00:00Z");
@@ -426,6 +426,8 @@ describe("a book pull request (ADR 1090 Amendment 5)", () => {
 
   it("uses the record's own delay and the contract's keys", () => {
     expect(BOOK_DELAY).toBe(DELAY_TRADING_DAYS);
-    expect(BOOK_KEYS).toEqual(["asOf", "opened", "rows", "waiting"]);
+    // Pinned to the schema itself: a top-level key added there fails here, in its own pull request, and not the next
+    // morning's unattended publish.
+    expect(BOOK_KEYS).toEqual(Object.keys(BookSchema.innerType().shape).sort());
   });
 });
