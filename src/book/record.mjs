@@ -65,6 +65,9 @@ export const RowSchema = z
     if (r.event === "roll") need(["kind", "unit", "analysis", "near", "mid", "far", "exit", "out", "in", "result"], "on a roll");
     if (r.event === "exit" && !r.carriedIn) need(["kind", "out", "in", "entered", "result"], "on an exit");
     if (r.kind && r.kind !== "shares" && (r.event !== "exit" || !r.carriedIn)) need(["lo", "hi", "exp"], "on a spread");
+    if (r.event === "exit" && !r.carriedIn && r.entered != null && r.entered < RECORD_OPENED) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: entered ${r.entered}, before the record opened, but not marked carriedIn` });
+    }
     if (r.lo != null && r.hi != null && !(r.lo < r.hi)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: lo must be under hi` });
     const due = addTradingDays(r.date, DELAY_TRADING_DAYS);
     if (r.public != null && r.public !== due) {
@@ -75,6 +78,7 @@ export const RowSchema = z
 export const BookSchema = z
   .object({
     opened: z.literal(RECORD_OPENED),
+    asOf: day,
     waiting: z.array(day),
     rows: z.array(RowSchema),
   })
@@ -83,7 +87,25 @@ export const BookSchema = z
     for (const d of [...b.waiting, ...b.rows.map((r) => r.date)]) {
       if (d < b.opened) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${d} is before the record opened (${b.opened})` });
     }
+    for (const d of b.waiting) {
+      if (d > b.asOf) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `waiting holds ${d}, after the file was written (${b.asOf})` });
+    }
   });
+
+/**
+ * The data file Growth's ledger produces on New York day `today`: every due row, copied whole, and the fill date
+ * of every row not yet due. This is the copy step. It uses the same calendar and the same rule as the page, so a
+ * row that is not due never reaches the file, and so never reaches this public repository.
+ * @param {{opened: string, rows: object[]}} ledger
+ * @param {string} today
+ */
+export function bookFile(ledger, today) {
+  const rows = ledger.rows.filter((r) => isDue(r.date, today));
+  const waiting = ledger.rows.filter((r) => !isDue(r.date, today)).map((r) => r.date);
+  const file = { opened: ledger.opened, asOf: today, waiting, rows };
+  parseBook(file);
+  return file;
+}
 
 /** Parse and check the data file. Throws, naming every problem, when it does not meet the contract. */
 export function parseBook(data) {
@@ -99,14 +121,15 @@ export const dueDate = (filled) => addTradingDays(filled, DELAY_TRADING_DAYS);
 export const isDue = (filled, today) => dueDate(filled) <= today;
 
 /**
- * The rows the page shows on `today`: due ones only, newest fill first, the file's order kept within a day.
+ * The rows the page shows on `today`: due ones only, newest first. Within a day the ledger's order is reversed, so
+ * the later order of the day comes first (an entry sits above the exit it followed).
  * The only comparison of a row's fill date with the clock.
  */
 export function publicRows(book, today) {
   return book.rows
     .map((row, i) => ({ row, i }))
     .filter(({ row }) => isDue(row.date, today))
-    .sort((a, b) => (a.row.date === b.row.date ? a.i - b.i : a.row.date < b.row.date ? 1 : -1))
+    .sort((a, b) => (a.row.date === b.row.date ? b.i - a.i : a.row.date < b.row.date ? 1 : -1))
     .map(({ row }) => row);
 }
 
@@ -117,7 +140,19 @@ export function publicRows(book, today) {
 export function waitingTrades(book, today) {
   const dates = [...book.waiting, ...book.rows.filter((r) => !isDue(r.date, today)).map((r) => r.date)];
   const dues = dates.map(dueDate).sort();
-  return { count: dates.length, next: dues[0] ?? null };
+  return { count: dates.length, next: dues[0] ?? null, asOf: book.asOf };
+}
+
+/**
+ * The page's one waiting sentence. The count is true on the day the file was written (`asOf`); a waiting trade
+ * already due on the build's day is said to be due, never given a date in the past.
+ */
+export function waitingText({ count, next, asOf }, today, shown = 0) {
+  if (count === 0) return `No trades were waiting on ${longDate(asOf)}.`;
+  const n = `${count} trade${count === 1 ? "" : "s"}`;
+  const which = shown === 0 ? "first" : "next";
+  const when = next > today ? `The ${which} joins the record on ${longDate(next)}.` : `The ${which} is due and joins the record with the next update.`;
+  return `On ${longDate(asOf)}, ${n} ${count === 1 ? "was" : "were"} waiting. ${when}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -165,26 +200,55 @@ export function entryPriceText(row) {
   return isDebit(row.kind) ? `Paid ${usd(row.unit)} a unit.` : `Received ${usd(row.unit)} a unit.`;
 }
 
+const r2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * A vertical spread's figures at expiry, for one unit (per share of the spread). Debit: the most it can lose is
+ * the price paid. Credit: the most it can gain is the credit. Null for shares, a trade by hand, or a row with no
+ * strikes. Throws when the price does not fit the spread's width, which a real fill cannot do.
+ */
+export function spreadMath(row) {
+  if (row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
+  const width = row.hi - row.lo;
+  const u = row.unit;
+  if (!(u > 0 && u < width)) throw new Error(`${row.t} ${row.date}: a unit price of ${u} does not fit a ${width}-wide spread`);
+  const debit = isDebit(row.kind);
+  const breakeven = { "bull call": row.lo + u, "bear put": row.hi - u, "bull put": row.hi - u, "bear call": row.lo + u }[row.kind];
+  return { maxGain: r2(debit ? width - u : u), maxLoss: r2(debit ? u : width - u), breakeven: r2(breakeven) };
+}
+
+/** "Max gain $6.60, max loss $3.40, breakeven $43.40 at expiry." or "" when there is no spread. */
+export function riskText(row) {
+  const m = spreadMath(row);
+  return m ? `Max gain ${usd(m.maxGain)}, max loss ${usd(m.maxLoss)}, breakeven ${usd(m.breakeven)} at expiry.` : "";
+}
+
 /** "The book's exit: a close under $33.74." */
 export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op === "<" ? "under" : "above"} ${usd(row.exit.level)}.`;
 
-/** The result of a closing order, for one unit. */
-export function closeText(row) {
+/**
+ * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
+ * `lead` before it, `result` itself, `tail` after it.
+ */
+export function closeParts(row) {
   const debit = isDebit(row.kind);
-  const closed = debit ? `Closed for ${usd(row.out)}, against ${usd(row.in)} paid` : `Closed for ${usd(row.out)}, against ${usd(row.in)} received`;
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
+  const lead = `Closed for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
   const pct = row.pctOfRisk != null ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
   const why = row.reason === "target" ? " The order set at entry filled." : "";
-  return `${closed}${since}. ${signedUsd(row.result)} a unit${pct}.${why}`;
+  return { lead, result: `${signedUsd(row.result)} a unit`, tail: `${pct}.${why}` };
 }
 
-/** What a roll closed, for one unit. */
-export function rollOutText(row) {
-  const carried = row.outCarriedIn ? " That spread was opened before the record opened, so its result is not counted in the record's figure." : "";
-  return `Closed the earlier spread for ${usd(row.out)}, against ${usd(row.in)} paid: ${signedUsd(row.result)} a unit.${carried}`;
+/** What a roll closed, for one unit, in the same three parts. */
+export function rollOutParts(row) {
+  const carried = row.outCarriedIn ? " That spread was opened before the record opened." : "";
+  return { lead: `Closed the earlier spread for ${usd(row.out)}, against ${usd(row.in)} paid:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
 }
 
-export const CARRIED_IN_TEXT = "Opened before the record opened, so its result is not counted in the record's figure.";
+/** The parts joined, as a reader sees them. */
+export const partsText = ({ lead, result, tail }) => `${lead} ${result}${tail}`;
+
+export const CARRIED_IN_TEXT = `Opened before the record opened on ${longDate(RECORD_OPENED)}, so no result is shown for it.`;
 
 /** The three projections in display order. */
 export const projections = (row) => [

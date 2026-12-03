@@ -16,7 +16,7 @@ import { newYorkDay } from "../book/trading-days.mjs";
 import {
   CARRIED_IN_TEXT,
   analysisHref,
-  closeText,
+  closeParts,
   entryPriceText,
   eventLabel,
   exitRuleText,
@@ -24,10 +24,12 @@ import {
   parseBook,
   projections,
   publicRows,
-  rollOutText,
+  riskText,
+  rollOutParts,
   shortDate,
   structureText,
   usd,
+  waitingText,
   waitingTrades,
 } from "../book/record.mjs";
 
@@ -38,7 +40,7 @@ const waiting = waitingTrades(book, today);
 const ROOM = "https://whop.com/twiceover";
 
 const trades = (n) => `${n} trade${n === 1 ? "" : "s"}`;
-const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next is due today." : `The next joins it on ${longDate(waiting.next)}.`;
+const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
 ---
 <Base
   title="The book: a public record of a real options book — TwiceOver"
@@ -58,7 +60,7 @@ const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next 
       <div>
         <dt>Waiting</dt>
         <dd data-book-waiting={waiting.count}>
-          {waiting.count === 0 ? "No trades are waiting." : `${trades(waiting.count)} made in the last ten trading days. ${nextText}`}
+          {waitingText(waiting, today, rows.length)}
         </dd>
       </div>
       <div>
@@ -66,6 +68,7 @@ const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next 
         <dd>Each trade is posted on the day of its fill in a paid room on Discord, <a href={ROOM} target="_blank" rel="noopener noreferrer">whop.com/twiceover</a>.</dd>
       </div>
     </dl>
+    <p class="book__try"><a href={ANY_STOCK}>Run today's analysis of any stock →</a></p>
 
     {rows.length > 0 && (
       <section class="book__record" aria-labelledby="record-heading">
@@ -82,9 +85,11 @@ const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next 
               </header>
 
               {row.event === "exit" && row.carriedIn && <p>{CARRIED_IN_TEXT}</p>}
-              {row.event === "exit" && !row.carriedIn && <p>{closeText(row)}</p>}
-              {row.event === "roll" && <p>{rollOutText(row)}</p>}
-              {(row.event === "entry" || row.event === "roll") && <p>{row.event === "roll" ? "Opened this spread. " : ""}{entryPriceText(row)}</p>}
+              {(row.event === "exit" && !row.carriedIn) || row.event === "roll" ? (() => {
+                const p = row.event === "roll" ? rollOutParts(row) : closeParts(row);
+                return <p>{p.lead} <span class="book-row__result">{p.result}</span>{p.tail}</p>;
+              })() : null}
+              {(row.event === "entry" || row.event === "roll") && <p>{row.event === "roll" ? "Opened this spread. " : ""}{entryPriceText(row)} {riskText(row)}</p>}
 
               {(row.event === "entry" || row.event === "roll") && row.near && (
                 <div class="book-row__projection">
@@ -93,7 +98,7 @@ const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next 
                     {projections(row).map(([name, [when, price]]) => (
                       <div>
                         <dt>{name}</dt>
-                        <dd><span class="book-row__price">{usd(price)}</span> by <time datetime={when}>{shortDate(when)}</time></dd>
+                        <dd><span class="book-row__price">{usd(price)}</span> <span class="book-row__on">on <time datetime={when}>{shortDate(when)}</time></span></dd>
                       </div>
                     ))}
                   </dl>
@@ -131,9 +136,12 @@ const nextText = waiting.next === null ? "" : waiting.next <= today ? "The next 
   .book-row__ticker { font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); }
   .book-row__structure { color: var(--color-text-primary); }
   .book-row__label { font-size: var(--font-size-200); color: var(--color-text-muted); }
-  .book-row__horizons { display: flex; flex-wrap: wrap; gap: var(--space-100) var(--space-400); margin: var(--space-050) 0 0; }
+  .book-row__horizons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-100) var(--space-300); margin: var(--space-050) 0 0; }
   .book-row__horizons dt { font-size: var(--font-size-100); color: var(--color-text-muted); }
   .book-row__horizons dd { margin: 0; font-variant-numeric: tabular-nums; }
   .book-row__price { font-weight: var(--font-weight-semibold); }
+  .book-row__on { display: block; font-size: var(--font-size-200); color: var(--color-text-secondary); }
+  .book-row__result { font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+  .book__try { margin: var(--space-300) 0 0; }
   .book-row__link { font-size: var(--font-size-200); }
 </style>
