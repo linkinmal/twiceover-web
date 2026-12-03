@@ -1,0 +1,147 @@
+---
+// The book's public record (stock-analyst-platform#4707; Growth's fronts/the-book.md part 3 and
+// fronts/the-book-engine.md sections 2, 4 and 6).
+//
+// Static, built from src/data/book.json, which Growth's desk writes from its private ledger. A row joins
+// this page ten trading days after its fill. src/book/record.mjs decides that on the build's own New York
+// day; the daily scheduled build in .github/workflows/ci.yml (07:07 New York) moves the page on with no
+// new commit. No real-clock override exists on purpose: nothing can build this page as of a later day.
+//
+// Wording follows Growth's rails: the subject of a trade is the book, projected prices are "our
+// projection", no sentence tells the reader what to do. The room is named once, as a fact, apart from the
+// rows; no line sells it beside a result (Security, #4707).
+import Base from "../layouts/Base.astro";
+import data from "../data/book.json";
+import { newYorkDay } from "../book/trading-days.mjs";
+import {
+  CARRIED_IN_TEXT,
+  analysisHref,
+  closeParts,
+  entryPriceText,
+  eventLabel,
+  exitRuleText,
+  longDate,
+  parseBook,
+  projections,
+  publicRows,
+  riskText,
+  rollOutParts,
+  shortDate,
+  structureText,
+  usd,
+  waitingText,
+  waitingTrades,
+} from "../book/record.mjs";
+
+const book = parseBook(data);
+const today = newYorkDay(new Date());
+const rows = publicRows(book, today);
+const waiting = waitingTrades(book, today);
+const ROOM = "https://whop.com/twiceover";
+
+const trades = (n) => `${n} trade${n === 1 ? "" : "s"}`;
+const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
+---
+<Base
+  title="The book: a public record of a real options book — TwiceOver"
+  description="A real options book run on TwiceOver analyses. Every trade joins this record ten trading days after its fill, losses included."
+>
+  <article class="book">
+    <div class="page-title-block">
+      <h1 class="type-heading-1">The book</h1>
+      <p class="sub">A real options book, run on TwiceOver analyses. Every trade joins this record ten trading days after its fill, losses included.</p>
+    </div>
+
+    <dl class="book__facts">
+      <div>
+        <dt>Record opened</dt>
+        <dd><time datetime={book.opened}>{longDate(book.opened)}</time>. Trades closed before that day are not in it.</dd>
+      </div>
+      <div>
+        <dt>Waiting</dt>
+        <dd data-book-waiting={waiting.count}>
+          {waitingText(waiting, today, rows.length)}
+        </dd>
+      </div>
+      <div>
+        <dt>On the day</dt>
+        <dd>Each trade is posted on the day of its fill in a paid room on Discord, <a href={ROOM} target="_blank" rel="noopener noreferrer">whop.com/twiceover</a>.</dd>
+      </div>
+    </dl>
+    <p class="book__try"><a href={ANY_STOCK}>Run today's analysis of any stock →</a></p>
+
+    {rows.length > 0 && (
+      <section class="book__record" aria-labelledby="record-heading">
+        <h2 class="type-heading-2" id="record-heading">The record</h2>
+        <p class="book__count">{trades(rows.length)}, newest first. Figures are for one unit.</p>
+        <ol class="book__rows">
+          {rows.map((row) => (
+            <li class="book-row" data-book-row={`${row.date}-${row.t}-${row.event}`}>
+              <header class="book-row__head">
+                <span class="book-row__event">{eventLabel(row)}</span>
+                <time class="book-row__date" datetime={row.date}>{shortDate(row.date)}</time>
+                <a class="book-row__ticker" href={analysisHref(row.t)}>${row.t}</a>
+                {structureText(row) && <span class="book-row__structure">{structureText(row)}</span>}
+              </header>
+
+              {row.event === "exit" && row.carriedIn && <p>{CARRIED_IN_TEXT}</p>}
+              {(row.event === "exit" && !row.carriedIn) || row.event === "roll" ? (() => {
+                const p = row.event === "roll" ? rollOutParts(row) : closeParts(row);
+                return <p>{p.lead} <span class="book-row__result">{p.result}</span>{p.tail}</p>;
+              })() : null}
+              {(row.event === "entry" || row.event === "roll") && <p>{row.event === "roll" ? "Opened this spread. " : ""}{entryPriceText(row)} {riskText(row)}</p>}
+
+              {(row.event === "entry" || row.event === "roll") && row.near && (
+                <div class="book-row__projection">
+                  <p class="book-row__label">Our projection, from the analysis of {shortDate(row.analysis)}</p>
+                  <dl class="book-row__horizons">
+                    {projections(row).map(([name, [when, price]]) => (
+                      <div>
+                        <dt>{name}</dt>
+                        <dd><span class="book-row__price">{usd(price)}</span> <span class="book-row__on">on <time datetime={when}>{shortDate(when)}</time></span></dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p>{exitRuleText(row)}</p>
+                </div>
+              )}
+
+              <p class="book-row__link"><a href={analysisHref(row.t)}>Run today's analysis of ${row.t} →</a></p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .book { max-width: 70ch; padding-block-end: var(--space-800); }
+  .book__facts { margin: var(--space-400) 0 0; display: grid; gap: var(--space-200); }
+  .book__facts div { display: grid; grid-template-columns: 9rem 1fr; gap: var(--space-200); }
+  .book__facts dt { color: var(--color-text-muted); font-size: var(--font-size-200); padding-top: 2px; }
+  .book__facts dd { margin: 0; color: var(--color-text-primary); }
+  @media (max-width: 480px) {
+    .book__facts div { grid-template-columns: 1fr; gap: var(--space-050); }
+  }
+  .book__record { margin-top: var(--space-600); }
+  .book__record h2 { margin: 0; }
+  .book__count { color: var(--color-text-secondary); margin: var(--space-100) 0 var(--space-300); }
+  .book__rows { list-style: none; margin: 0; padding: 0; }
+  .book-row { border-top: 1px solid var(--color-border-default); padding-block: var(--space-300); }
+  .book-row p { margin: var(--space-100) 0 0; }
+  .book-row__head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-150); row-gap: var(--space-050); }
+  .book-row__event { font-size: var(--font-size-200); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
+  .book-row__date { font-size: var(--font-size-200); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .book-row__ticker { font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); }
+  .book-row__structure { color: var(--color-text-primary); }
+  .book-row__label { font-size: var(--font-size-200); color: var(--color-text-muted); }
+  .book-row__horizons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-100) var(--space-300); margin: var(--space-050) 0 0; }
+  .book-row__horizons dt { font-size: var(--font-size-100); color: var(--color-text-muted); }
+  .book-row__horizons dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .book-row__price { font-weight: var(--font-weight-semibold); }
+  .book-row__on { display: block; font-size: var(--font-size-200); color: var(--color-text-secondary); }
+  .book-row__result { font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+  .book__try { margin: var(--space-300) 0 0; }
+  .book-row__link { font-size: var(--font-size-200); }
+</style>

@@ -71,6 +71,8 @@ const EXPECTED_PAGES = [
   "cookies/index.html",
   "refunds/index.html",
   "delete-account/index.html",
+  // The book's public record (stock-analyst-platform#4707).
+  "book/index.html",
   "404.html",
   ...IN_APP_PAGES,
 ];
