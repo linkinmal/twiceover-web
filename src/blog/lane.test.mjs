@@ -381,15 +381,15 @@ describe("a book pull request (ADR 1090 Amendment 5)", () => {
   const book = (o = {}, extra = [], now = DEC16) => lane({ files: [mod, ...extra.map(add)], head: { [BOOK_DATA]: file(o), ...Object.fromEntries(extra.map((p) => [p, enc("x")])) }, now });
 
   it("passes the data file alone, with rows that are due, and names its kind", async () => {
-    const r = await book({ rows: [{ date: "2026-12-02", t: "MP" }], waiting: ["2026-12-03"] });
+    const r = await book({ rows: [{ date: "2026-12-02", t: "AAA" }], waiting: ["2026-12-03"] });
     expect(r.kind).toBe("book");
     clean(r);
   });
 
   it("fails a row filled nine trading days before today, and passes it the next day", async () => {
-    const early = await book({ rows: [{ date: "2026-12-03", t: "OKTA" }] });
+    const early = await book({ rows: [{ date: "2026-12-03", t: "DDD" }] });
     expect(early.problems.join("\n")).toContain("filled 2026-12-03 is public only from 2026-12-17; today is 2026-12-16");
-    clean(await book({ rows: [{ date: "2026-12-03", t: "OKTA" }], asOf: "2026-12-17" }, [], Date.parse("2026-12-17T17:00:00Z")));
+    clean(await book({ rows: [{ date: "2026-12-03", t: "DDD" }], asOf: "2026-12-17" }, [], Date.parse("2026-12-17T17:00:00Z")));
   });
 
   it("reads today in New York: at 23:00 New York on the 15th, a row due on the 16th is still early", async () => {
@@ -421,7 +421,7 @@ describe("a book pull request (ADR 1090 Amendment 5)", () => {
     expect(p("[]")).toContain("not a JSON object");
     expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [], qty: 3 }))).toContain("the contract's are asOf,opened,rows,waiting");
     expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-17", waiting: [], rows: [] }))).toContain("asOf \"2026-12-17\" is not a day on or before today");
-    expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [{ t: "MP" }] }))).toContain("rows[0] has no readable fill date");
+    expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [{ t: "AAA" }] }))).toContain("rows[0] has no readable fill date");
   });
 
   it("uses the record's own delay and the contract's keys", () => {
