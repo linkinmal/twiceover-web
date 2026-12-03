@@ -29,7 +29,7 @@ export const RowSchema = z
   .object({
     date: day,
     t: ticker,
-    event: z.enum(["entry", "exit", "roll"]),
+    event: z.enum(["entry", "add", "exit", "roll"]),
     kind: z.enum(KINDS).nullable().optional(),
     lo: price.optional(),
     hi: price.optional(),
@@ -43,7 +43,7 @@ export const RowSchema = z
     mid: point.optional(),
     far: point.optional(),
     public: day.optional(),
-    out: price.optional(),
+    out: z.number().finite().nonnegative().optional(),
     in: price.optional(),
     entered: day.optional(),
     result: z.number().finite().optional(),
@@ -54,17 +54,23 @@ export const RowSchema = z
     byHand: z.boolean().optional(),
     paid: z.boolean().optional(),
     received: z.boolean().optional(),
+    // The rest of a position the record already began to close.
+    rest: z.boolean().optional(),
+    // A second row of the same stock, day and event.
+    n: z.number().int().min(2).optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
     const need = (keys, why) => {
       for (const k of keys) if (r[k] == null) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date} ${r.event}: ${k} is required ${why}` });
     };
-    if (r.event === "entry" && !r.byHand) need(["kind", "unit", "analysis", "near", "mid", "far", "exit"], "on an entry");
-    if (r.event === "entry" && r.byHand) need(["unit", "paid"], "on an entry made by hand");
-    if (r.event === "roll") need(["kind", "unit", "analysis", "near", "mid", "far", "exit", "out", "in", "result"], "on a roll");
-    if (r.event === "exit" && !r.carriedIn) need(["kind", "out", "in", "entered", "result"], "on an exit");
-    if (r.kind && r.kind !== "shares" && (r.event !== "exit" || !r.carriedIn)) need(["lo", "hi", "exp"], "on a spread");
+    // Only what every desk row carries. A structure, levels or a projection the desk could not read are
+    // absent, and the page says less; one thin row must not stop every row from reaching the page.
+    if (r.event !== "exit") need(r.kind ? ["unit"] : ["unit", "paid"], r.kind ? `on an ${r.event}` : `on an ${r.event} with no analysis read`);
+    if (r.event === "roll") need(["out"], "on a roll");
+    if (r.event === "roll" && r.in != null) need(["result"], "on a roll with an entry price");
+    if (r.event === "exit" && r.in != null) need(["out", "entered", "result"], "on an exit with an entry price");
+    if (r.event === "exit" && r.in == null && !r.carriedIn) need(["in"], "on an exit not carried in");
     if (r.event === "exit" && !r.carriedIn && r.entered != null && r.entered < RECORD_OPENED) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: entered ${r.entered}, before the record opened, but not marked carriedIn` });
     }
@@ -101,7 +107,7 @@ export const BookSchema = z
  */
 export function bookFile(ledger, today) {
   const rows = ledger.rows.filter((r) => isDue(r.date, today));
-  const waiting = ledger.rows.filter((r) => !isDue(r.date, today)).map((r) => r.date);
+  const waiting = ledger.rows.filter((r) => isTrade(r) && !isDue(r.date, today)).map((r) => r.date);
   const file = { opened: ledger.opened, asOf: today, waiting, rows };
   parseBook(file);
   return file;
@@ -113,6 +119,9 @@ export function parseBook(data) {
   if (!r.success) throw new Error(`src/data/book.json does not meet the contract:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
   return r.data;
 }
+
+/** An add to a stock the record already holds is told, and is not a second trade. */
+export const isTrade = (row) => row.event !== "add";
 
 /** The day a row filled on `filled` joins the public record. */
 export const dueDate = (filled) => addTradingDays(filled, DELAY_TRADING_DAYS);
@@ -135,10 +144,11 @@ export function publicRows(book, today) {
 
 /**
  * The trades not yet public on `today`: every `waiting` date, and any row in the file that is not yet due.
+ * An add is not a second trade, so it is never counted.
  * `next` is the earliest day one of them joins the record (null when none wait).
  */
 export function waitingTrades(book, today) {
-  const dates = [...book.waiting, ...book.rows.filter((r) => !isDue(r.date, today)).map((r) => r.date)];
+  const dates = [...book.waiting, ...book.rows.filter((r) => isTrade(r) && !isDue(r.date, today)).map((r) => r.date)];
   const dues = dates.map(dueDate).sort();
   return { count: dates.length, next: dues[0] ?? null, asOf: book.asOf };
 }
@@ -182,20 +192,28 @@ export const isDebit = (kind) => kind === "bull call" || kind === "bear put" || 
 /** "Mar 2027 40/50 call spread", "Shares". */
 export function structureText(row) {
   if (row.kind === "shares") return "Shares";
-  if (!row.kind || row.lo == null) return "";
+  if (!row.kind || row.lo == null || row.hi == null) return "";
   const side = row.kind.endsWith("call") ? "call" : "put";
-  return `${MONTHS[Number(row.exp.slice(5, 7)) - 1]} ${row.exp.slice(0, 4)} ${row.lo}/${row.hi} ${side} spread`;
+  const month = row.exp ? `${MONTHS[Number(row.exp.slice(5, 7)) - 1]} ${row.exp.slice(0, 4)} ` : "";
+  return `${month}${row.lo}/${row.hi} ${side} spread`;
 }
 
 /** The analysis's link for a ticker: the site's own /go/try, tagged so the record's visits can be counted. */
 export const analysisHref = (t) => `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record`;
 
-/** "Entry", "Exit", "Roll". */
-export const eventLabel = (row) => ({ entry: "Entry", exit: "Exit", roll: "Roll" })[row.event];
+/** "Entry", "Added", "Exit", "Roll". */
+export const eventLabel = (row) => ({ entry: "Entry", add: "Added", exit: "Exit", roll: "Roll" })[row.event];
 
-/** The sentence about the price of one unit at entry (or, on a roll, of the new structure). */
+/** The sentence about the price of one unit at entry (on a roll, of the new position; on an add, of what was added). */
 export function entryPriceText(row) {
-  if (row.byHand) return `${row.paid ? "Paid" : "Received"} ${usd(row.unit)} a unit. Placed by hand; no analysis behind this one.`;
+  // With no structure read: either placed by hand, or the analysis behind it could not be read here.
+  const none = row.byHand ? " Placed by hand; no analysis behind this one." : row.kind ? "" : " No analysis is shown for it.";
+  if (row.event === "add") {
+    if (!row.kind) return `Added at ${usd(row.unit)} a unit.${none}`;
+    const what = row.kind === "shares" ? `more shares at ${usd(row.unit)} a share` : `more of this spread at ${usd(row.unit)} a unit`;
+    return `Added ${what}. The levels set at entry stand.`;
+  }
+  if (!row.kind) return `${row.paid ? "Paid" : "Received"} ${usd(row.unit)} a unit.${none}`;
   if (row.kind === "shares") return `Paid ${usd(row.unit)} a share.`;
   return isDebit(row.kind) ? `Paid ${usd(row.unit)} a unit.` : `Received ${usd(row.unit)} a unit.`;
 }
@@ -208,7 +226,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
  * strikes. Throws when the price does not fit the spread's width, which a real fill cannot do.
  */
 export function spreadMath(row) {
-  if (row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
+  if (row.event === "add" || row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
   const width = row.hi - row.lo;
   const u = row.unit;
   if (!(u > 0 && u < width)) throw new Error(`${row.t} ${row.date}: a unit price of ${u} does not fit a ${width}-wide spread`);
@@ -226,33 +244,48 @@ export function riskText(row) {
 /** "The book's exit: a close under $33.74." */
 export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op === "<" ? "under" : "above"} ${usd(row.exit.level)}.`;
 
+/** What a roll opened, said before its price. */
+export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? "Opened shares." : "Opened this spread.");
+
+const BEFORE_RECORD = "Opened before the record opened, so it is outside the record's figure.";
+
 /**
  * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
  * `lead` before it, `result` itself, `tail` after it.
  */
 export function closeParts(row) {
-  const debit = isDebit(row.kind);
+  // An exit with no analysis read has no kind; `received` says which way the close's cash went.
+  const debit = row.kind ? isDebit(row.kind) : row.received !== false;
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
-  const lead = `Closed for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
+  const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
   const pct = row.pctOfRisk != null ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
   const why = row.reason === "target" ? " The order set at entry filled." : "";
-  return { lead, result: `${signedUsd(row.result)} a unit`, tail: `${pct}.${why}` };
+  const outside = row.carriedIn ? ` ${BEFORE_RECORD}` : "";
+  return { lead, result: `${signedUsd(row.result)} a unit`, tail: `${pct}.${why}${outside}` };
 }
 
-/** What a roll closed, for one unit, in the same three parts. */
+/**
+ * What a roll closed, for one unit, in the same three parts. With no entry price for the old position there is
+ * no result, and `result` is empty.
+ */
 export function rollOutParts(row) {
-  const carried = row.outCarriedIn ? " That spread was opened before the record opened." : "";
-  return { lead: `Closed the earlier spread for ${usd(row.out)}, against ${usd(row.in)} paid:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
+  if (row.in == null) {
+    const why = row.outCarriedIn ? " It was opened before the record opened, so no result is shown for it." : "";
+    return { lead: `Closed the earlier position for ${usd(row.out)}.`, result: "", tail: why };
+  }
+  const carried = row.outCarriedIn ? ` ${BEFORE_RECORD}` : "";
+  return { lead: `Closed the earlier position for ${usd(row.out)}, against ${usd(row.in)} at entry:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
 }
 
 /** The parts joined, as a reader sees them. */
-export const partsText = ({ lead, result, tail }) => `${lead} ${result}${tail}`;
+export const partsText = ({ lead, result, tail }) => (result ? `${lead} ${result}${tail}` : `${lead}${tail}`);
 
 export const CARRIED_IN_TEXT = `Opened before the record opened on ${longDate(RECORD_OPENED)}, so no result is shown for it.`;
 
-/** The three projections in display order. */
-export const projections = (row) => [
-  ["Near", row.near],
-  ["Mid", row.mid],
-  ["Far", row.far],
-];
+/** The projections the row holds, in display order. */
+export const projections = (row) =>
+  [
+    ["Near", row.near],
+    ["Mid", row.mid],
+    ["Far", row.far],
+  ].filter(([, point]) => point);

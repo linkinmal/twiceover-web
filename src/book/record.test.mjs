@@ -12,7 +12,9 @@ import {
   parseBook,
   partsText,
   publicRows,
+  projections,
   riskText,
+  rollOpenText,
   rollOutParts,
   spreadMath,
   structureText,
@@ -117,11 +119,14 @@ describe("the data contract", () => {
     expect(() => parseBook({ opened: "2026-12-02", asOf: "2026-12-03", waiting: [], rows: [], netLiq: 1 })).toThrow(/Unrecognized key/);
   });
 
-  it("refuses an entry without its projection or its exit level, and a date before the record opened", () => {
-    const { near, ...noNear } = MP;
-    expect(() => book([noNear])).toThrow(/near is required on an entry/);
-    const { exit, ...noExit } = MP;
-    expect(() => book([noExit])).toThrow(/exit is required on an entry/);
+  it("refuses a row without the figure its kind of event always has, and a date before the record opened", () => {
+    const { unit, ...noUnit } = MP;
+    expect(() => book([noUnit])).toThrow(/unit is required on an entry/);
+    const { result, ...noResult } = EXIT;
+    expect(() => book([noResult])).toThrow(/result is required on an exit/);
+    const { out, ...noOut } = CRDO;
+    expect(() => book([noOut])).toThrow(/out is required on a roll/);
+    expect(() => book([{ date: "2026-12-02", t: "MP", event: "exit" }])).toThrow(/in is required on an exit not carried in/);
     expect(() => book([], ["2026-11-30"])).toThrow(/before the record opened/);
     expect(() => book([], ["2026-12-04"], "2026-12-03")).toThrow(/after the file was written/);
     expect(() => book([{ ...EXIT, entered: "2026-11-30" }])).toThrow(/before the record opened, but not marked carriedIn/);
@@ -162,12 +167,68 @@ describe("the words", () => {
   it("states a result for one unit, a loss with a minus sign, and the rule that closed it", () => {
     expect(partsText(closeParts(EXIT))).toBe("Closed for $4.42, against $3.40 paid on 2 Dec 2026. +$1.02 a unit, 30% of the money at risk. The order set at entry filled.");
     expect(closeParts(EXIT).result).toBe("+$1.02 a unit");
-    expect(partsText(rollOutParts(CRDO))).toBe("Closed the earlier spread for $6.96, against $8.95 paid: \u2212$1.99 a unit. That spread was opened before the record opened.");
+    expect(partsText(rollOutParts(CRDO))).toBe("Closed the earlier position for $6.96, against $8.95 at entry: \u2212$1.99 a unit. Opened before the record opened, so it is outside the record's figure.");
     expect(CARRIED_IN_TEXT).toBe("Opened before the record opened on 2 December 2026, so no result is shown for it.");
   });
 
   it("uses no word the site's content gate bans", () => {
     const texts = [entryPriceText(MP), riskText(MP), entryPriceText({ ...MP, byHand: true, paid: false }), exitRuleText({ ...MP, exit: { op: ">", level: 99 } }), partsText(closeParts(EXIT)), partsText(rollOutParts(CRDO)), CARRIED_IN_TEXT, waitingText({ count: 2, next: "2026-12-16", asOf: "2026-12-03" }, "2026-12-04")];
+    for (const text of texts) for (const re of BANNED) expect(text.toLowerCase().match(re), text).toBeNull();
+  });
+});
+
+// Every shape the desk can write (stock-analyst-platform ai-team/growth/tools/book-desk.mjs `toRows` and `KEEP`).
+const at = (event, rest) => ({ date: "2026-12-17", t: "MP", event, public: "2027-01-04", ...rest });
+const { event: _e, date: _d, public: _p, t: _t, ...READ } = MP;
+const SHAPES = {
+  add: at("add", READ),
+  addByHand: at("add", { unit: 3.1, paid: true, byHand: true }),
+  secondAdd: at("add", { ...READ, n: 2 }),
+  entryUnread: at("entry", { unit: 3.4, paid: true }),
+  entryThin: at("entry", { kind: "bull call", unit: 3.4 }),
+  rollByHand: at("roll", { unit: 2, paid: false, byHand: true, out: 3, in: 2.5, entered: "2026-12-02", result: 0.5 }),
+  rollNoHistory: at("roll", { unit: 2, paid: true, byHand: true, out: 3, outCarriedIn: true }),
+  rest: at("exit", { kind: "bull call", lo: 40, hi: 50, exp: "2027-03-19", out: 3, in: 3.4, entered: "2026-12-02", result: -0.4, rest: true, received: true }),
+  carriedInFull: at("exit", { kind: "bull call", lo: 92, hi: 100, exp: "2026-12-18", out: 4.74, in: 3.16, entered: "2026-11-23", result: 1.58, pctOfRisk: 50, target: 4.74, reason: "target", carriedIn: true, received: true }),
+  carriedBare: at("exit", { out: 2, received: false, carriedIn: true }),
+  exitNoKind: at("exit", { out: 1, in: 2, entered: "2026-12-02", result: 1, pctOfRisk: 50, received: false }),
+};
+
+describe("every row the desk can write", () => {
+  it("parses, one at a time and together", () => {
+    for (const [name, r] of Object.entries(SHAPES)) expect(() => book([r]), name).not.toThrow();
+    expect(() => book(Object.values(SHAPES))).not.toThrow();
+  });
+
+  it("says an add as added, with no risk figures of its own", () => {
+    expect(entryPriceText(SHAPES.add)).toBe("Added more of this spread at $3.40 a unit. The levels set at entry stand.");
+    expect(entryPriceText(SHAPES.addByHand)).toBe("Added at $3.10 a unit. Placed by hand; no analysis behind this one.");
+    expect(riskText(SHAPES.add)).toBe("");
+  });
+
+  it("says plainly when no analysis is behind a row, and never calls an unread one placed by hand", () => {
+    expect(entryPriceText(SHAPES.entryUnread)).toBe("Paid $3.40 a unit. No analysis is shown for it.");
+    expect(entryPriceText(SHAPES.rollByHand)).toBe("Received $2 a unit. Placed by hand; no analysis behind this one.");
+    expect(rollOpenText(SHAPES.rollByHand)).toBe("Opened a new position.");
+    expect(partsText(rollOutParts(SHAPES.rollNoHistory))).toBe("Closed the earlier position for $3. It was opened before the record opened, so no result is shown for it.");
+    expect(projections(SHAPES.entryThin)).toEqual([]);
+    expect(structureText(SHAPES.entryThin)).toBe("");
+  });
+
+  it("tells the rest of a close, a carried position told in full, and an exit with no kind", () => {
+    expect(partsText(closeParts(SHAPES.rest))).toBe("Closed the rest for $3, against $3.40 paid on 2 Dec 2026. \u2212$0.40 a unit.");
+    expect(closeParts(SHAPES.carriedInFull).tail).toBe(", 50% of the money at risk. The order set at entry filled. Opened before the record opened, so it is outside the record's figure.");
+    expect(closeParts(SHAPES.exitNoKind).lead).toBe("Closed for $1, against $2 received on 2 Dec 2026.");
+  });
+
+  it("does not count an add as a trade waiting", () => {
+    const ledger = { opened: "2026-12-02", rows: [MP, SHAPES.add] };
+    expect(bookFile(ledger, "2026-12-15").waiting).toEqual(["2026-12-02"]);
+    expect(waitingTrades(book([SHAPES.add]), "2026-12-18").count).toBe(0);
+  });
+
+  it("uses no word the site's content gate bans", () => {
+    const texts = Object.values(SHAPES).flatMap((r) => (r.event === "exit" ? (r.in != null ? [partsText(closeParts(r))] : []) : [entryPriceText(r), ...(r.event === "roll" ? [partsText(rollOutParts(r)), rollOpenText(r)] : [])]));
     for (const text of texts) for (const re of BANNED) expect(text.toLowerCase().match(re), text).toBeNull();
   });
 });
