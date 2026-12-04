@@ -777,7 +777,8 @@ describe("the feed and the sitemap", () => {
   });
 });
 
-describe("the gates over the built fixture site", () => {
+// Each test spawns a whole gate over the built site: 1-5s on a CI runner, so the 5s default flaked (twiceover-web PR 222).
+describe("the gates over the built fixture site", { timeout: 30_000 }, () => {
   it("passes the content gate, which reads every page, the door and the markup rules", () => {
     const r = node("ci/check-content.mjs", "--dist", dist, "--content", join(root, "test-fixtures/blog"));
     expect(r.stderr + r.stdout).toMatch(/Content check passed/);
