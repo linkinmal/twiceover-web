@@ -57,6 +57,9 @@ export const RowSchema = z
     received: z.boolean().optional(),
     // The rest of a position the record already began to close.
     rest: z.boolean().optional(),
+    // On an exit or a roll: the position was adjusted before it closed, so `in` is its cost or credit after
+    // the adjustment, not an entry price.
+    adjusted: z.boolean().optional(),
     // A second row of the same stock, day and event.
     n: z.number().int().min(2).optional(),
   })
@@ -271,7 +274,8 @@ export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row
 export function closeParts(row) {
   const debit = rowIsDebit(row);
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
-  const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${usd(row.in)} ${debit ? "paid" : "received"}${since}.`;
+  const basis = row.adjusted ? `a ${debit ? "cost" : "credit"} of ${usd(row.in)} after its adjustment` : `${usd(row.in)} ${debit ? "paid" : "received"}${since}`;
+  const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${basis}.`;
   // A position sold with no structure read has no known money at risk: the desk's figure is against the credit.
   const pct = row.pctOfRisk != null && (row.kind || row.paid !== false) ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
   const why = row.reason === "target" ? " The order set at entry filled." : "";
@@ -289,7 +293,9 @@ export function rollOutParts(row) {
     return { lead: `Closed the earlier position for ${usd(row.out)}.`, result: "", tail: why };
   }
   const carried = row.outCarriedIn ? ` ${beforeRecord("The earlier position")}` : "";
-  return { lead: `Closed the earlier position for ${usd(row.out)}, against ${usd(row.in)} at entry:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
+  // A roll row's `kind` and `paid` are the new position's, so the old one is never called a cost or a credit.
+  const basis = row.adjusted ? `${usd(row.in)} after its adjustment` : `${usd(row.in)} at entry`;
+  return { lead: `Closed the earlier position for ${usd(row.out)}, against ${basis}:`, result: `${signedUsd(row.result)} a unit`, tail: `.${carried}` };
 }
 
 /** The parts joined, as a reader sees them. */

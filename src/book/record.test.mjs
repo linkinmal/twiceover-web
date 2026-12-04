@@ -201,6 +201,11 @@ const SHAPES = {
   sharesByHand: at("entry", { kind: "shares", unit: 250, paid: true, byHand: true }),
   sharesAddByHand: at("add", { kind: "shares", unit: 251, paid: true, byHand: true }),
   sharesExit: at("exit", { kind: "shares", out: 260, in: 250, entered: "2026-12-02", result: 10, pctOfRisk: 4, received: true }),
+  adjustBare: at("adjust", { unit: 5.3, paid: false, in: 4.5, entered: "2026-12-02" }),
+  exitAdjusted: at("exit", { out: 4, in: 5.3, entered: "2026-12-02", result: 1.3, paid: false, adjusted: true, received: false }),
+  exitAdjustedDebit: at("exit", { kind: "bull call", lo: 60, hi: 75, exp: "2027-09-17", out: 6, in: 5.3, entered: "2026-12-02", result: 0.7, pctOfRisk: 13, adjusted: true, received: true }),
+  rollAdjusted: at("roll", { ...READ, out: 6, in: 5.3, entered: "2026-12-02", result: 0.7, adjusted: true }),
+  sharesBare: at("exit", { kind: "shares", out: 260, carriedIn: true, received: true }),
   addCarried: at("add", { ...READ, carriedIn: true }),
 };
 
@@ -246,6 +251,14 @@ describe("every row the desk can write", () => {
     expect(entryPriceText(SHAPES.sharesByHand)).toBe("Paid $250 a share. Placed by hand; no analysis behind this one.");
     expect(entryPriceText(SHAPES.sharesAddByHand)).toBe("Added more shares at $251 a share. Placed by hand; no analysis behind this one.");
     expect(entryPriceText(SHAPES.addCarried)).toBe("Added more of this spread at $4.50 a unit. A later result does not use this price. The position was opened before the record opened on 2 December 2026.");
+  });
+
+  it("tells a close after an adjustment against the cost or credit then, never as an entry price", () => {
+    expect(partsText(closeParts(SHAPES.exitAdjusted))).toBe("Closed for $4, against a credit of $5.30 after its adjustment. +$1.30 a unit.");
+    expect(closeParts(SHAPES.exitAdjustedDebit).lead).toBe("Closed for $6, against a cost of $5.30 after its adjustment.");
+    expect(rollOutParts(SHAPES.rollAdjusted).lead).toBe("Closed the earlier position for $6, against $5.30 after its adjustment:");
+    expect(entryPriceText(SHAPES.adjustBare)).toBe("Part of the position was changed. It now stands for a credit of $5.30 a unit; before, $4.50.");
+    expect(structureText(SHAPES.sharesBare)).toBe("Shares");
   });
 
   it("takes a share-class ticker and gives it no analysis link", () => {
