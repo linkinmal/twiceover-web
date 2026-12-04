@@ -206,6 +206,10 @@ const SHAPES = {
   exitAdjustedDebit: at("exit", { kind: "bull call", lo: 60, hi: 75, exp: "2027-09-17", out: 6, in: 5.3, entered: "2026-12-02", result: 0.7, pctOfRisk: 13, adjusted: true, received: true }),
   rollAdjusted: at("roll", { ...READ, out: 6, in: 5.3, entered: "2026-12-02", result: 0.7, adjusted: true }),
   sharesBare: at("exit", { kind: "shares", out: 260, carriedIn: true, received: true }),
+  otherWayDebit: at("exit", { out: 1, in: 2, entered: "2026-12-02", result: -3, adjusted: true, received: false }),
+  otherWayCredit: at("exit", { out: 1, in: 2, entered: "2026-12-02", result: 3, paid: false, adjusted: true, received: true }),
+  shortShares: at("entry", { kind: "shares", unit: 250, paid: false, byHand: true }),
+  shortSharesExit: at("exit", { kind: "shares", paid: false, out: 260, in: 250, entered: "2026-12-02", result: -10, received: false }),
   addCarried: at("add", { ...READ, carriedIn: true }),
 };
 
@@ -244,7 +248,7 @@ describe("every row the desk can write", () => {
     expect(riskText(SHAPES.adjust)).toBe("");
     expect(carriedCloseText(SHAPES.carriedBare)).toBe("Closed for $2. The position was opened before the record opened on 2 December 2026, so no result is shown for it.");
     expect(carriedCloseText(BBB)).toBe(CARRIED_IN_TEXT);
-    expect(rollOpenText({ kind: "shares", paid: false })).toBe("Sold shares.");
+    expect(rollOpenText({ kind: "shares", paid: false })).toBe("Sold shares short.");
   });
 
   it("says shares placed by hand as such, per share, and an add to a position from before the record as outside its figure", () => {
@@ -259,6 +263,16 @@ describe("every row the desk can write", () => {
     expect(rollOutParts(SHAPES.rollAdjusted).lead).toBe("Closed the earlier position for $6, against $5.30 after its adjustment:");
     expect(entryPriceText(SHAPES.adjustBare)).toBe("Part of the position was changed. It now stands for a credit of $5.30 a unit; before, $4.50.");
     expect(structureText(SHAPES.sharesBare)).toBe("Shares");
+  });
+
+  it("says a close that went the other way as money paid or received on top of what was there", () => {
+    expect(partsText(closeParts(SHAPES.otherWayDebit))).toBe("Paid $1 to close it, on top of a cost of $2 after its adjustment. \u2212$3 a unit.");
+    expect(closeParts(SHAPES.otherWayCredit).lead).toBe("Received $1 to close it, on top of a credit of $2 after its adjustment.");
+  });
+
+  it("says shares sold short as such, on the way in and on the way out", () => {
+    expect(entryPriceText(SHAPES.shortShares)).toBe("Sold short at $250 a share. Placed by hand; no analysis behind this one.");
+    expect(partsText(closeParts(SHAPES.shortSharesExit))).toBe("Closed for $260, against $250 received on 2 Dec 2026. \u2212$10 a unit.");
   });
 
   it("takes a share-class ticker and gives it no analysis link", () => {

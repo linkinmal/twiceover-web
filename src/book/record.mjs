@@ -194,8 +194,11 @@ export const signedUsd = (n) => (n < 0 ? "−" : "+") + usd(Math.abs(n));
 /** A debit structure is paid for; a credit one is received. */
 export const isDebit = (kind) => kind === "bull call" || kind === "bear put" || kind === "shares";
 
-/** The desk's rule for a row (book-desk.mjs `isDebit`): its structure, else which way it says the position was. */
-export const rowIsDebit = (row) => (row.kind ? isDebit(row.kind) : row.paid !== false);
+/**
+ * The desk's rule for a row (book-desk.mjs `isDebit`): a spread's structure decides; for shares, or with no
+ * structure, `paid: false` says the position was sold.
+ */
+export const rowIsDebit = (row) => (row.kind && row.kind !== "shares" ? isDebit(row.kind) : row.paid !== false);
 
 /** "Sep 2027 60/70 call spread", "Shares". */
 export function structureText(row) {
@@ -234,8 +237,9 @@ export function entryPriceText(row) {
     const later = row.byHand ? none : " A later result does not use this price.";
     return `Added ${what} at ${usd(row.unit)} ${per}.${later}${outside}`;
   }
-  const paid = row.kind === "shares" ? row.paid !== false : rowIsDebit(row);
-  return `${paid ? "Paid" : "Received"} ${usd(row.unit)} ${per}.${none}`;
+  const paid = rowIsDebit(row);
+  const verb = paid ? "Paid" : row.kind === "shares" ? "Sold short at" : "Received";
+  return `${verb} ${usd(row.unit)} ${per}.${none}`;
 }
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -265,7 +269,7 @@ export function riskText(row) {
 export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op === "<" ? "under" : "above"} ${usd(row.exit.level)}.`;
 
 /** What a roll opened, said before its price. */
-export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? `${row.paid === false ? "Sold" : "Bought"} shares.` : "Opened this spread.");
+export const rollOpenText = (row) => (!row.kind ? "Opened a new position." : row.kind === "shares" ? (row.paid === false ? "Sold shares short." : "Bought shares.") : "Opened this spread.");
 
 /**
  * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
@@ -275,7 +279,12 @@ export function closeParts(row) {
   const debit = rowIsDebit(row);
   const since = row.entered ? ` on ${shortDate(row.entered)}` : "";
   const basis = row.adjusted ? `a ${debit ? "cost" : "credit"} of ${usd(row.in)} after its adjustment` : `${usd(row.in)} ${debit ? "paid" : "received"}${since}`;
-  const lead = `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${basis}.`;
+  // A paid-for position is usually closed by receiving, a sold one by paying. After a leg is taken off, what is
+  // left can close the other way; then the two figures add up, and the sentence says so.
+  const otherWay = row.received != null && row.out > 0 && row.received !== debit;
+  const lead = otherWay
+    ? `${row.received ? "Received" : "Paid"} ${usd(row.out)} to close ${row.rest ? "the rest" : "it"}, on top of ${basis}.`
+    : `Closed ${row.rest ? "the rest " : ""}for ${usd(row.out)}, against ${basis}.`;
   // A position sold with no structure read has no known money at risk: the desk's figure is against the credit.
   const pct = row.pctOfRisk != null && (row.kind || row.paid !== false) ? `, ${Math.abs(row.pctOfRisk)}% of the money at risk` : "";
   const why = row.reason === "target" ? " The order set at entry filled." : "";
