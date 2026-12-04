@@ -207,10 +207,21 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
   align-items: center;
 }
 .footer-links a:hover { color: var(--color-text-primary); }
-/* Icon-only sibling — same tap-target height as the text links (inherited via
-   `.footer-links a`), plus a min-width so the 15×15 mark still gets a 44px
-   target (a text link's own label already provides that width). */
-.footer-social { min-width: 44px; justify-content: center; }
+/* A venue link (stock-analyst-platform#4720) — same tap-target height as the text links
+   (inherited via `.footer-links a`). Its target is at least 44px wide, drawn as an
+   overlay centred on the name, so a one-letter name ("X") gets a full target while the
+   row keeps its even gaps and its left edge. */
+.footer-social { position: relative; }
+.footer-social::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: max(100%, 44px);
+  transform: translateX(-50%);
+}
+.footer-follow { align-items: center; }
+.footer-follow span { flex-basis: 100%; padding-top: var(--space-150); font-size: var(--font-size-200); color: var(--color-text-muted); }
 .disclaimer {
   font-size: var(--font-size-200);
   line-height: var(--font-line-height-default);

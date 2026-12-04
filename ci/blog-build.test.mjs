@@ -641,16 +641,47 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
       expect.soft(links.map((a) => [a.textContent, a.getAttribute("href")]), file).toEqual([["TwiceOver", "/"], ["Blog", "/blog"]]);
     }
   });
-  it("puts Follow TwiceOver, X and YouTube above the disclaimer in the footer of every kind of blog page, with no tag on the links", () => {
+  // The venues, as a visitor and a search engine meet them (stock-analyst-platform#4720), pinned here as literals so a
+  // change to src/blog/org.mjs is a deliberate change to this list too.
+  const FOOTER_VENUES = [
+    ["X", "https://x.com/TwiceOverApp"],
+    ["YouTube", "https://www.youtube.com/@twiceover-io"],
+    ["Stocktwits", "https://stocktwits.com/twiceover"],
+    ["Discord", "https://discord.gg/fAujRmfgav"],
+  ];
+  const SAME_AS = ["https://x.com/TwiceOverApp", "https://www.youtube.com/@twiceover-io", "https://stocktwits.com/twiceover", "https://whop.com/twiceover"];
+  const opensNewTab = (links, file) => {
+    expect.soft(links.map((a) => a.getAttribute("aria-label")), file).toEqual(FOOTER_VENUES.map(([n]) => `TwiceOver on ${n} (opens in a new tab)`));
+    expect.soft(links.map((a) => [a.getAttribute("target"), a.getAttribute("rel")]), file).toEqual(FOOTER_VENUES.map(() => ["_blank", "noopener noreferrer"]));
+  };
+  it("puts Follow TwiceOver and every venue, X, YouTube, Stocktwits and Discord, above the disclaimer in the footer of every kind of blog page, with no tag on the links", () => {
     for (const file of ["blog/index.html", "blog/first-fixture-post/index.html", "blog/topic/option-math/index.html", "blog/play/index.html", "blog/play/coin/index.html", "blog/tools/overnight-call/index.html"]) {
       const f = dom(dist, file).querySelector("footer.foot");
       expect.soft(f.firstElementChild.className, file).toBe("follow");
       expect.soft(f.firstElementChild.querySelector("span").textContent, file).toBe("Follow TwiceOver");
       const links = [...f.querySelectorAll(".follow a")];
-      expect.soft(links.map((a) => [a.textContent, a.getAttribute("href")]), file).toEqual([["X", "https://x.com/TwiceOverApp"], ["YouTube", "https://www.youtube.com/@twiceover-io"]]);
-      expect.soft(links.map((a) => a.getAttribute("aria-label")), file).toEqual(["TwiceOver on X (opens in a new tab)", "TwiceOver on YouTube (opens in a new tab)"]);
-      expect.soft(links.map((a) => [a.getAttribute("target"), a.getAttribute("rel")]), file).toEqual([["_blank", "noopener noreferrer"], ["_blank", "noopener noreferrer"]]);
+      expect.soft(links.map((a) => [a.textContent, a.getAttribute("href")]), file).toEqual(FOOTER_VENUES);
+      opensNewTab(links, file);
     }
+  });
+  it("gives the site footer a Follow TwiceOver row of the same venues, by name, under the site's links, on the home page and an explainer", () => {
+    for (const file of ["index.html", "how-our-analysis-works/index.html"]) {
+      const row = dom(dist, file).querySelector('footer.site-footer nav[aria-label="Follow TwiceOver"]');
+      expect.soft(row?.previousElementSibling?.getAttribute("aria-label"), file).toBe("Footer");
+      expect.soft(row?.querySelector("span").textContent, file).toBe("Follow TwiceOver");
+      const venues = [...row.querySelectorAll("a")];
+      expect.soft(venues.map((a) => [a.textContent.trim(), a.getAttribute("href")]), file).toEqual(FOOTER_VENUES);
+      opensNewTab(venues, file);
+      const site = [...dom(dist, file).querySelectorAll('nav[aria-label="Footer"] a')].map((a) => a.getAttribute("href"));
+      expect.soft(site.filter((h) => /^https?:/.test(h)), file).toEqual([]);
+    }
+  });
+  it("gives the home page's Organization record the brand's four profiles as sameAs, and not the Discord invite", () => {
+    const blocks = [...dom(dist, "index.html").querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
+    const org = blocks.find((b) => b["@type"] === "Organization");
+    expect.soft(org.sameAs).toEqual(SAME_AS);
+    expect.soft(org.email).toBe("support@twiceover.io");
+    expect.soft(org.url).toBe("https://twiceover.io");
   });
   it("puts no product link in a post body", () => {
     const body = dom(dist, "blog/first-fixture-post/index.html").querySelector(".body");
