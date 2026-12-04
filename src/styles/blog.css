@@ -604,6 +604,8 @@
   .nm a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em}
   .follow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;align-items:baseline;margin:0 0 12px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--sink)}
   .follow span{color:var(--smut)}
+  /* four venues (stock-analyst-platform#4720): on a phone the label takes its own line, so the venues stay one row */
+  @media (max-width:520px){.follow span{flex-basis:100%;text-align:center}}
   .follow a{text-decoration:none;border-bottom:1px solid currentColor;padding-block:6px 2px}
   /* the hub's row (section 5.4): the index row, with the topic in the date's place and a picture drawn in SVG */
   .t-topic{grid-area:date;color:var(--smut)}

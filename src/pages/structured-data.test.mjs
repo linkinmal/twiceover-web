@@ -8,6 +8,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ORGANIZATION } from "../blog/org.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 let indexAstro;
@@ -27,20 +28,27 @@ function jsonLdBlock(source, constName) {
 }
 
 describe("stock-analyst-platform#2634 — Organization JSON-LD sameAs/logo (index.astro)", () => {
-  it("links the X account and a brand asset alongside the existing identity fields", () => {
+  it("carries the one Organization record, with its profiles and logo, alongside the contact email", () => {
     const block = jsonLdBlock(indexAstro, "organizationJsonLd");
 
     expect
       .soft(block, "email field kept, not replaced")
       .toContain('email: "support@twiceover.io"');
     expect
-      .soft(block, "sameAs links the X account and the YouTube channel")
-      .toMatch(
-        /sameAs:\s*\[\s*"https:\/\/x\.com\/TwiceOverApp"\s*,\s*"https:\/\/www\.youtube\.com\/@twiceover-io"\s*\]/,
-      );
+      .soft(block, "sameAs and logo come from the record in src/blog/org.mjs (stock-analyst-platform#4720), not a second copy")
+      .toContain("...ORGANIZATION,");
+    expect.soft(block, "no inline sameAs to drift from the record").not.toContain("sameAs");
     expect
-      .soft(block, "logo points at an absolute brand-asset URL")
-      .toMatch(/logo:\s*"https:\/\/twiceover\.io\/[\w.-]+"/);
+      .soft(ORGANIZATION.sameAs, "the X account, the YouTube channel, the Stocktwits profile and the Whop store")
+      .toEqual([
+        "https://x.com/TwiceOverApp",
+        "https://www.youtube.com/@twiceover-io",
+        "https://stocktwits.com/twiceover",
+        "https://whop.com/twiceover",
+      ]);
+    expect
+      .soft(ORGANIZATION.logo, "logo points at an absolute brand-asset URL")
+      .toMatch(/^https:\/\/twiceover\.io\/[\w.-]+$/);
   });
 });
 

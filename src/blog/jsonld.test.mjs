@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { blogPostingJsonLd, serializeJsonLd } from "./jsonld.mjs";
-import { ORGANIZATION } from "./org.mjs";
+import { FOLLOW, ORGANIZATION, VENUES } from "./org.mjs";
 
 const post = { title: "A call lost 21%", description: "The punchline sentence, long enough to be one.", publishAt: "2026-10-09T07:00:00-04:00" };
 
@@ -40,8 +40,24 @@ describe("serializeJsonLd", () => {
 describe("the Organization record", () => {
   it("is the one the home page carries", () => {
     const home = readFileSync(new URL("../pages/index.astro", import.meta.url), "utf8");
-    for (const v of [ORGANIZATION.name, ORGANIZATION.url, ORGANIZATION.logo, ...ORGANIZATION.sameAs]) {
-      expect.soft(home, v).toContain(`"${v}"`);
+    expect.soft(home).toContain('import { ORGANIZATION } from "../blog/org.mjs";');
+    expect.soft(home).toMatch(/const organizationJsonLd = \{\s*"@context": "https:\/\/schema\.org",\s*\.\.\.ORGANIZATION,/);
+  });
+});
+
+describe("the venues (stock-analyst-platform#4720)", () => {
+  it("are one list: sameAs is its profiles, the footers its footer venues, in order", () => {
+    expect.soft(ORGANIZATION.sameAs).toEqual(VENUES.filter((v) => v.profile).map((v) => v.href));
+    expect.soft(FOLLOW.map((v) => v.name)).toEqual(["X", "YouTube", "Stocktwits", "Discord"]);
+  });
+  it("keeps an invite out of sameAs, since an invite is not a profile page", () => {
+    expect.soft(ORGANIZATION.sameAs.filter((u) => /discord\.(gg|com)\//.test(u))).toEqual([]);
+  });
+  it("links every venue over https, untagged: no query string or fragment", () => {
+    for (const v of VENUES) {
+      const u = new URL(v.href);
+      expect.soft(u.protocol, v.name).toBe("https:");
+      expect.soft(u.search + u.hash, v.name).toBe("");
     }
   });
 });
