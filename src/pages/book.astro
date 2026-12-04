@@ -41,6 +41,7 @@ if (book.asOf > today) throw new Error(`src/data/book.json says it was written o
 const rows = publicRows(book, today);
 const waiting = waitingTrades(book, today);
 const ROOM = "https://whop.com/twiceover";
+const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
 
 const counted = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const adds = rows.filter((r) => r.event === "add").length;
@@ -73,6 +74,10 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
       <div>
         <dt>On the day</dt>
         <dd>Each trade is posted on the day of its fill in a paid room on Discord, <a href={ROOM} target="_blank" rel="noopener noreferrer">whop.com/twiceover</a>.</dd>
+      </div>
+      <div>
+        <dt>As it goes public</dt>
+        <dd>A free room on Discord gets each trade the day it joins this record, and the figure every Friday: <a href={FREE_ROOM} target="_blank" rel="noopener noreferrer">discord.gg/kyRMee9wJh</a>.</dd>
       </div>
     </dl>
     <p class="book__try"><a href={ANY_STOCK}>Run today's analysis of any stock →</a></p>
