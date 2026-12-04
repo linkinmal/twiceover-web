@@ -40,7 +40,7 @@ export function validateScenario(s) {
 }
 
 /**
- * The thirteen figures of definition.md, in signed whole cents (per-share figures per share, totals as totals).
+ * The fourteen figures of definition.md, in signed whole cents (per-share figures per share, totals as totals).
  * Throws on a refused scenario, so a bad one cannot reach a page.
  */
 export function figureCents(s) {
@@ -64,6 +64,7 @@ export function figureCents(s) {
     callTotal: CP * N, // 11
     cost2, // 12
     calledResult: (CK - cost2) * N, // 13
+    callOpenResult: (O - cost2) * N, // 14
   };
 }
 
@@ -87,7 +88,7 @@ export function buildTree(s = SAMPLE) {
         kind: "step",
         sit: `Friday, expiry day: the put is ${itm} in the money at the close.`,
         q: `Your put expires at today's close, ${itm} in the money. Which path next?`,
-        given: `You sold 1 put on Sample Co. with a ${K} strike, for ${P} a share, ${money(f.premTotal)} in all. Sample Co. closes at ${C}.`,
+        given: `You sold 1 put on Sample Co. with a ${K} strike, for ${P} a share, ${money(f.premTotal)} in all. Sample Co. is at ${C} going into the close.`,
         choices: [
           { label: "Leave it open", sub: "The put runs to the close.", to: "monday" },
           { label: "Close it out", sub: `Pay ${B} a share, ${money(f.closeOutTotal)} in all, to end it before the close.`, to: "closed" },
@@ -101,7 +102,7 @@ export function buildTree(s = SAMPLE) {
         given: `Sample Co. opens at ${O}${s.O === s.C ? ", where it closed" : ""}. The shares are worth ${money(f.openValue)} against ${money(f.costTotal)} paid after the premium: ${inline(f.openResult)}.`,
         choices: [
           { label: "Keep the shares", sub: `Hold all ${N} in the account.`, to: "kept" },
-          { label: "Let them go at the open", sub: `All ${N} go at ${O}.`, to: "gone" },
+          { label: "Exit at the open", sub: `All ${N} go at ${O}.`, to: "gone" },
           { label: "Write a call on them", sub: `Take a premium for agreeing to part with them at ${CK}.`, to: "call" },
         ],
       },
@@ -128,7 +129,7 @@ export function buildTree(s = SAMPLE) {
       },
       gone: {
         kind: "end",
-        sit: `Let them go at ${O}: ${inline(f.openResult)}, no shares.`,
+        sit: `Exited at ${O}: ${inline(f.openResult)}, no shares.`,
         happened: `The shares go at ${O}, ${money(f.openValue)} in all. You paid ${money(f.strikeTotal)} for them and kept the ${money(f.premTotal)} premium. The result is ${inline(f.openResult)}.`,
         q: "You hold no shares.",
         tiles: [
@@ -138,23 +139,36 @@ export function buildTree(s = SAMPLE) {
       },
       call: {
         kind: "end",
-        sit: `Kept ${N} shares and wrote a ${CK} call: cost ${cost2}, ${inline(f.calledResult)} if called away.`,
-        happened: `A ${CK} call, one week out, brings in ${CP} a share, ${money(f.callTotal)}. Your cost drops to ${cost2} a share. If Sample Co. ends above ${CK} when the call expires, the shares are called away at ${CK} and the result is ${inline(f.calledResult)}. Otherwise the shares stay with you, and so does the ${money(f.callTotal)}.`,
+        sit: `Kept ${N} shares and wrote a ${CK} call: cost ${cost2}, ${inline(f.callOpenResult)} at ${O}, ${inline(f.calledResult)} if called away.`,
+        happened: `A ${CK} call, one week out, brings in ${CP} a share, ${money(f.callTotal)}. Your cost drops to ${cost2} a share. If Sample Co. ends above ${CK} when the call expires, the shares are called away at ${CK} and the result is ${inline(f.calledResult)}, however far above ${CK} it goes: while the call is open, that is the most the shares can bring. Otherwise the shares stay with you, and so does the ${money(f.callTotal)}.`,
         q: `You hold ${N} shares with a ${CK} call written on them.`,
         tiles: [
           { figure: cost2, label: "your cost a share, after both premiums" },
+          { figure: signedMoney(f.callOpenResult), label: `worth at ${O}, against your cost`, tone: toneOf(f.callOpenResult) },
           { figure: signedMoney(f.calledResult), label: `result if called away at ${CK}`, tone: toneOf(f.calledResult) },
-          { figure: N, label: "shares held" },
         ],
       },
     },
   };
 }
 
-/** Lesson line 3: keeping and letting go show the same result at Monday's price. */
+/** Lesson line 3: keeping and exiting show the same result at Monday's price. */
 export function keepOrGoText(s = SAMPLE) {
   const f = figures(s);
-  return `Keeping the shares and letting them go both show ${inline(f.openResult)} at ${price(s.O)}. Letting them go fixes it. Keeping them leaves it moving with the stock.`;
+  return `Keeping the shares and exiting both show ${inline(f.openResult)} at ${price(s.O)}. Exiting fixes it. Keeping leaves it moving with the stock.`;
+}
+
+/**
+ * Lesson line 4: closing out against taking the shares and exiting at the open. When Monday opens where Friday closed,
+ * the gap between the two is exactly the part of the close-out price above how far the put was in the money (fig. 9).
+ */
+export function closeOrTakeText(s = SAMPLE) {
+  const f = figures(s);
+  const gap = f.openResult - f.closeOutResult;
+  const unchanged = s.O === s.C;
+  const first = `Closing out came to ${inline(f.closeOutResult)}. Taking the shares and exiting at ${unchanged ? "an unchanged open" : `a ${price(s.O)} open`} came to ${inline(f.openResult)}.`;
+  const why = unchanged && gap !== 0 ? ` The ${money(Math.abs(gap))} between them is what the put cost above how far it was in the money.` : "";
+  return `${first}${why} Taking the shares also carries them over the weekend, and Monday's open can be anywhere.`;
 }
 
 export const TREE = buildTree(SAMPLE);

@@ -13,7 +13,7 @@ export default {
   description: "A game: a put you sold ends in the money. Pick a path at each step, see what assignment brings, and find all four endings.",
   look: "ticket",
   topic: "expiration-assignment",
-  updatedAt: "2026-12-04T11:00:00-05:00",
+  updatedAt: "2026-12-04T03:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A path that splits in two, then in three">' +
     '<path d="M14 50H64M64 50L104 24M64 50L104 76M104 24H138M104 76L144 52M104 76H144M104 76L144 96" stroke="#17131F" stroke-width="3" fill="none"/>' +

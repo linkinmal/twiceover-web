@@ -4,7 +4,7 @@ The page's math and its paths in words, with no code. The module (`assignment.mj
 
 ## What it teaches
 
-Assignment is not a pick. A put that ends its expiry day in the money is normally used, and its seller pays the strike for 100 shares. The seller's picks come before it (close the put out first) and after it (keep the shares, let them go, or write a call on them), and each pick ends somewhere different. Keeping the shares and letting them go show the same result at the same price: letting them go fixes it, keeping it leaves it moving with the stock.
+Assignment is not a pick. A put that ends its expiry day in the money is normally used, and its seller pays the strike for 100 shares. The seller's picks come before it (close the put out first) and after it (keep the shares, exit them, or write a call on them), and each pick ends somewhere different. Keeping the shares and exiting them show the same result at the same price: exiting fixes it, keeping leaves it moving with the stock.
 
 ## The reader's input
 
@@ -28,7 +28,7 @@ None typed. The reader only picks a path at each step. Every figure comes from o
 
 ## The figures
 
-All arithmetic is done in whole cents, so nothing drifts. Per-share prices print with two decimals and a thousands comma (`$48.80`, `$1,250.00`). Totals print as whole dollars with a thousands comma (`$120`, `$5,000`): every price is whole cents and `N` is a multiple of 100, so a total is always whole dollars. A count of shares prints with a thousands comma (`100`, `1,000`), and a tile of no shares prints `0`. Figures 7, 10 and 13 are gains or losses and print with a sign before the `$`: `+` for zero or more (`+$0`, `+$380`), a real minus (U+2212) for less than zero (`−$80`). The other figures print unsigned. Inside a sentence an invisible word joiner (U+2060) sits between the sign and the `$`, so a signed figure never breaks across two lines; in a figure tile there is none. A gain is in the gain colour and a loss in the loss colour; nothing else is coloured.
+All arithmetic is done in whole cents, so nothing drifts. Per-share prices print with two decimals and a thousands comma (`$48.80`, `$1,250.00`). Totals print as whole dollars with a thousands comma (`$120`, `$5,000`): every price is whole cents and `N` is a multiple of 100, so a total is always whole dollars. A count of shares prints with a thousands comma (`100`, `1,000`), and a tile of no shares prints `0`. Figures 7, 10, 13 and 14 are gains or losses and print with a sign before the `$`: `+` for zero or more (`+$0`, `+$380`), a real minus (U+2212) for less than zero (`−$80`). The other figures print unsigned. Inside a sentence an invisible word joiner (U+2060) sits between the sign and the `$`, so a signed figure never breaks across two lines; in a figure tile there is none. A gain is in the gain colour and a loss in the loss colour; nothing else is coloured.
 
 | # | Figure | Formula | Sample |
 |---|---|---|---|
@@ -45,6 +45,7 @@ All arithmetic is done in whole cents, so nothing drifts. Per-share prices print
 | 11 | Premium the call brings in | `CP × N` | $60 |
 | 12 | Cost a share after both premiums | `K − P − CP` | $48.20 |
 | 13 | Result if the shares are called away | `(CK − (K − P − CP)) × N` | +$380 |
+| 14 | Worth at Monday's open after the call, against the cost | `(O − (K − P − CP)) × N` | −$20 |
 
 ## The paths
 
@@ -53,7 +54,7 @@ Two steps and four endings. A step has a "What happened" line (from the second s
 **Step 1: Friday, expiry day.**
 - Summary: the put is (fig. 1) in the money at the close.
 - Heading: the put expires at today's close, (fig. 1) in the money. Which path next?
-- Given: the reader sold 1 put on Sample Co. with a (K) strike, for (P) a share, (fig. 2) in all; Sample Co. closes at (C).
+- Given: the reader sold 1 put on Sample Co. with a (K) strike, for (P) a share, (fig. 2) in all; Sample Co. is at (C) going into the close.
 - Choices: **Leave it open** (the put runs to the close) → Step 2. **Close it out** (pay (B) a share, (fig. 8) in all, to end it before the close) → Ending A.
 
 **Step 2: Monday morning.**
@@ -61,15 +62,15 @@ Two steps and four endings. A step has a "What happened" line (from the second s
 - Summary: Monday, (N) shares at a cost of (fig. 4) each.
 - Heading: Monday morning, (N) shares of Sample Co. are in the account. Which path next?
 - Given: Sample Co. opens at (O) (with ", where it closed" only when O equals C); the shares are worth (fig. 6) against (fig. 5) paid after the premium: (fig. 7).
-- Choices: **Keep the shares** → Ending B. **Let them go at the open** (all (N) go at (O)) → Ending C. **Write a call on them** (a premium for agreeing to part with them at (CK)) → Ending D.
+- Choices: **Keep the shares** → Ending B. **Exit at the open** (all (N) go at (O)) → Ending C. **Write a call on them** (a premium for agreeing to part with them at (CK)) → Ending D.
 
 **Ending A: closed out.** What happened: the reader pays (B) a share, (fig. 8), to close the put; of the (B), (fig. 1) is how far the put was in the money and (fig. 9 ÷ N, a per-share price, $0.05 in the sample) is the rest of its price; the (fig. 2) premium covers part of the (fig. 8). Heading: no shares, the put is closed. Tiles: (fig. 10) "result on the put", a loss or gain by its sign; 0 "shares held".
 
 **Ending B: kept.** What happened: the reader keeps the shares; their value moves with Sample Co. from here, up or down. Heading: you hold (N) shares. Tiles: (fig. 4) "your cost a share, after the premium"; (fig. 7) "worth at (O), against your cost", coloured by its sign; (N) "shares held".
 
-**Ending C: let go.** What happened: the shares go at (O), (fig. 6) in all; the reader paid (fig. 3) and kept the (fig. 2) premium; the result is (fig. 7). Heading: you hold no shares. Tiles: (fig. 7) "result", coloured by its sign; 0 "shares held".
+**Ending C: exited.** What happened: the shares go at (O), (fig. 6) in all; the reader paid (fig. 3) and kept the (fig. 2) premium; the result is (fig. 7). Heading: you hold no shares. Tiles: (fig. 7) "result", coloured by its sign; 0 "shares held".
 
-**Ending D: a call written.** What happened: a (CK) call one week out brings in (CP) a share, (fig. 11); the cost drops to (fig. 12) a share; if Sample Co. ends above (CK) when the call expires, the shares are called away at (CK) and the result is (fig. 13); otherwise the shares stay and the (fig. 11) is the reader's. Heading: you hold (N) shares with a (CK) call written on them. Tiles: (fig. 12) "your cost a share, after both premiums"; (fig. 13) "result if called away at (CK)", coloured by its sign; (N) "shares held".
+**Ending D: a call written.** What happened: a (CK) call one week out brings in (CP) a share, (fig. 11); the cost drops to (fig. 12) a share; if Sample Co. ends above (CK) when the call expires, the shares are called away at (CK) and the result is (fig. 13), however far above (CK) it goes: while the call is open, that is the most the shares can bring; otherwise the shares stay and the (fig. 11) is the reader's. Heading: you hold (N) shares with a (CK) call written on them. Tiles: (fig. 12) "your cost a share, after both premiums"; (fig. 14) "worth at (O), against your cost", coloured by its sign, so this ending is measured at Monday's price like the others; (fig. 13) "result if called away at (CK)", coloured by its sign. Map summary: kept (N) shares and wrote a (CK) call: cost (fig. 12), (fig. 14) at (O), (fig. 13) if called away.
 
 ## The round line, the trail and the endings count
 
@@ -79,8 +80,9 @@ The kit part's rules: "Step N" on a step (N = picks so far + 1), "This path ende
 
 1. Assignment is not a pick: a put that ends expiry in the money is normally used, and its seller pays the strike.
 2. The picks come before it and after it, and the map shows all four endings.
-3. Keeping and letting go both show (fig. 7) at (O): letting go fixes it, keeping leaves it moving with the stock.
-4. A put can also be assigned before its expiry date; the page follows the usual case, expiry day.
+3. Keeping and exiting both show (fig. 7) at (O): exiting fixes it, keeping leaves it moving with the stock.
+4. Closing out came to (fig. 10); taking the shares and exiting at the open came to (fig. 7) ("an unchanged open" when O equals C, else "a (O) open"). When O equals C and the two differ, the gap between them, printed unsigned, is (fig. 9): what the put cost above how far it was in the money. When O differs from C, or the two are equal, that sentence is left out. Taking the shares also carries them over the weekend, and Monday's open can be anywhere.
+5. A put can also be assigned before its expiry date; the page follows the usual case, expiry day.
 
 ## Words
 

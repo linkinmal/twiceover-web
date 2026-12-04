@@ -5,7 +5,7 @@
 // hidden by the script until the first ending), and "How it is played" (hidden when the script runs). With script off
 // the terms, the lesson, the whole map and "How it is played" read as a page of their own.
 import { mapSectionHtml, playHtml } from "../_kit/branching-step.mjs";
-import { SAMPLE, TREE, keepOrGoText } from "./assignment.mjs";
+import { SAMPLE, TREE, closeOrTakeText, keepOrGoText } from "./assignment.mjs";
 ---
 <div data-br-root>
   <p class="words">A <b>put</b> is a contract on 100 shares. Its seller is paid a <b>premium</b> up front. In return, the seller must pay the <b>strike</b>, a price fixed in the contract, for those 100 shares if the put's owner uses it. Being made to pay is called <b>assignment</b>.</p>
@@ -14,8 +14,9 @@ import { SAMPLE, TREE, keepOrGoText } from "./assignment.mjs";
   <section class="blk teach" data-br-lesson>
     <p class="lab">What it shows</p>
     <p class="big">Assignment is not a pick. A put that ends expiry day in the money is normally used, and its seller pays the strike.</p>
-    <p>The picks come before it and after it. Closing out first, keeping the shares, letting them go and writing a call each end somewhere different. The map below shows all four.</p>
+    <p>The picks come before it and after it. Closing out first, keeping the shares, exiting them and writing a call each end somewhere different. The map below shows all four.</p>
     <p>{keepOrGoText(SAMPLE)}</p>
+    <p>{closeOrTakeText(SAMPLE)}</p>
     <p>A put can also be assigned before its expiry date. This page follows the usual case, expiry day.</p>
     <p class="stamp"><span><b>As of</b> sample</span><span><b>Source</b> arithmetic on the sample figures shown. Sample Co. is not a real company, and none of it is a quote.</span></p>
   </section>
