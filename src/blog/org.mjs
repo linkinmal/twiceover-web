@@ -10,8 +10,10 @@ export const VENUES = Object.freeze([
   Object.freeze({ name: "YouTube", href: "https://www.youtube.com/@twiceover-io", footer: true, profile: true }),
   // The server's general invite, which never expires. An invite is not a profile page, so not in sameAs.
   Object.freeze({ name: "Discord", href: "https://discord.gg/fAujRmfgav", footer: true, profile: false }),
-  // The store page of the paid room. The /book page links it; the footers do not.
-  Object.freeze({ name: "Whop", href: "https://whop.com/twiceover", footer: false, profile: true }),
+  // The store page of the paid room.
+  Object.freeze({ name: "Whop", href: "https://whop.com/twiceover", footer: true, profile: true }),
+  // Where the book is logged trade by trade.
+  Object.freeze({ name: "thetagang", href: "https://thetagang.com/twiceover", footer: true, profile: true }),
 ]);
 
 /** The footers' follow links, in order. */
