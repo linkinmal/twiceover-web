@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { scanPages, scanBlogScripts, scanEntryForm, scanWorkerSource } from "./check-entry-box.mjs";
+import { readFileSync } from "node:fs";
+import { scanPages, scanBlogScripts, scanEntryForm, scanWorkerSource, scanEntryUtm } from "./check-entry-box.mjs";
 
 // The gate's own mutation tests (Security consult 0811: "a gate whose only proof is 'the
 // current build passes' is unfalsifiable by the gate itself"). Every negative case below
@@ -469,5 +470,29 @@ describe("scanBlogScripts: the derived list, the built bundles and the scripts t
   });
   it("lets a derived playable with no page of its own fail as 'no page loads', so a client file cannot ship unreachable", () => {
     expect(scan({ derived: [...DERIVED, "/js/blog-ghost.js"], bundles: [...BUNDLES, "blog-ghost.js"] }).join("\n")).toMatch(/blog-ghost\.js.*no page loads/);
+  });
+});
+
+describe("scanEntryUtm — the campaign tags the home page carries (#4715)", () => {
+  const real = readFileSync(new URL("../src/entry-utm.js", import.meta.url), "utf8");
+  const bundle = real; // stands in for a bundle that carries the module's own bound and keys
+
+  it("passes the module as committed, when the home bundle carries it", () => {
+    expect(scanEntryUtm(real, bundle)).toEqual([]);
+  });
+
+  it("fails a fourth key, a widened bound, and a value that is not tested", () => {
+    expect(scanEntryUtm(real.replace('"utm_campaign"]', '"utm_campaign", "utm_term"]'), bundle)).toEqual([expect.stringMatching(/exactly these three tags/)]);
+    expect(scanEntryUtm(real.replace("{1,64}", "{1,512}"), bundle)).toEqual([expect.stringMatching(/bounded in length/)]);
+    expect(scanEntryUtm(real.replace(".test(raw)", ".length > 0"), bundle)).toEqual([expect.stringMatching(/before adding it/)]);
+  });
+
+  it("fails anything that stores the tags", () => {
+    expect(scanEntryUtm(`${real}\nlocalStorage.setItem("t", "1");`, bundle)).toEqual([expect.stringMatching(/store nothing/)]);
+    expect(scanEntryUtm(`${real}\ndocument.cookie = "t=1";`, bundle)).toEqual([expect.stringMatching(/store nothing/)]);
+  });
+
+  it("fails when the home page's scripts do not carry the module", () => {
+    expect(scanEntryUtm(real, "console.log('inert');")).toEqual([expect.stringMatching(/not wired/)]);
   });
 });

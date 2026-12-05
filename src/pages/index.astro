@@ -351,5 +351,9 @@ const blogStrip = (await getPublished()).slice(0, 3);
     on 2026-08-30 — the same hazard applies to any tag name written in a comment on this page. */}
 <script>
   import { mountEntryBoxTypeahead } from "../typeahead/ticker-typeahead.js";
+  import { mountEntryUtm } from "../entry-utm.js";
   mountEntryBoxTypeahead();
+  // The campaign tags the visitor arrived with ride the same GET to /go/try (#4715). Bounded in
+  // src/entry-utm.js; nothing is stored or shown.
+  mountEntryUtm(document.getElementById("entry-form"));
 </script>

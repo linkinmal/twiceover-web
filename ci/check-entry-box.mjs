@@ -17,6 +17,8 @@
  *   (a) name="ticker" exactly — nothing else may be serialized off this form
  *   (b) method="get" exactly — never "post", which carries a body off-URL
  *   (c) action="/go/try" exactly — never external, never another on-origin route
+ *   (e) the campaign tags the home page carries onto that GET (#4715): the form's own HTML stays one input;
+ *       src/entry-utm.js adds up to three hidden utm_* fields at load, pinned by scanEntryUtm below
  *   (d) the Worker forwards the ticker via URLSearchParams, never string concatenation
  *       into the redirect URL (the CRLF header-injection seam — 0739's own addition)
  * Since stock-analyst-platform#3268, (d) is no longer written out per param: FORWARDED_PARAMS
@@ -449,6 +451,38 @@ export function scanEntryForm(html) {
   return failures;
 }
 
+/**
+ * The home page's campaign-tag carry (stock-analyst-platform#4715). The entry form stays one
+ * <input name="ticker"> in the built HTML; src/entry-utm.js adds up to three hidden utm_* fields at load.
+ * So the three-key allow-list and the value bound are pinned here on the module's own text, and the built
+ * home bundle must carry the same bound (the module is wired, not just present). Nothing may be stored:
+ * no web storage, no cookie. The network side is already covered by the bundle scan above.
+ *
+ * @param utmSource   the text of src/entry-utm.js
+ * @param homeBundles the concatenated bodies of the scripts dist/index.html loads
+ */
+export function scanEntryUtm(utmSource, homeBundles) {
+  const failures = [];
+  const keys = 'export const ENTRY_UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];';
+  const bound = "export const UTM_VALUE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;";
+  if (!utmSource.includes(keys)) {
+    failures.push(`[security] src/entry-utm.js must declare \`${keys}\` — the entry form may carry exactly these three tags and nothing else off the address bar`);
+  }
+  if (!utmSource.includes(bound)) {
+    failures.push(`[security] src/entry-utm.js must declare \`${bound}\` — an address-bar value is untrusted and is bounded in length and character set before it joins the form`);
+  }
+  if (!/\.test\(raw\)/.test(utmSource)) {
+    failures.push(`[security] src/entry-utm.js must test each value against UTM_VALUE_PATTERN before adding it — a value that fails is dropped`);
+  }
+  if (/\b(?:localStorage|sessionStorage|indexedDB|cookie)\b/.test(utmSource)) {
+    failures.push(`[security] src/entry-utm.js must store nothing (no web storage, no cookie) — the tags travel on the GET and nowhere else`);
+  }
+  if (!homeBundles.includes("{1,64}$/") || !homeBundles.includes("utm_campaign")) {
+    failures.push(`[security] the built home page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into index.astro`);
+  }
+  return failures;
+}
+
 /** Regex-escape a literal source fragment so it can be matched verbatim. */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
@@ -679,6 +713,14 @@ function main() {
   const indexPage = pages.find((p) => p.rel === "index.html");
   if (!indexPage) failures.push(`[structure] dist/index.html not found — the entry-form check cannot run`);
   else failures.push(...scanEntryForm(indexPage.html));
+
+  try {
+    const utmSource = readFileSync(join(root, "src", "entry-utm.js"), "utf8");
+    const homeBundles = indexPage ? parseScripts(indexPage.html).external.map((e) => readAsset(e.src) ?? "").join("\n") : "";
+    failures.push(...scanEntryUtm(utmSource, homeBundles));
+  } catch {
+    failures.push(`[structure] src/entry-utm.js not found — the campaign-tag check cannot run`);
+  }
 
   let workerSource;
   try {
