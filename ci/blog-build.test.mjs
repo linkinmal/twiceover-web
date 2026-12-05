@@ -646,15 +646,14 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
   const FOOTER_VENUES = [
     ["X", "https://x.com/TwiceOverApp"],
     ["YouTube", "https://www.youtube.com/@twiceover-io"],
-    ["Stocktwits", "https://stocktwits.com/twiceover"],
     ["Discord", "https://discord.gg/fAujRmfgav"],
   ];
-  const SAME_AS = ["https://x.com/TwiceOverApp", "https://www.youtube.com/@twiceover-io", "https://stocktwits.com/twiceover", "https://whop.com/twiceover"];
+  const SAME_AS = ["https://x.com/TwiceOverApp", "https://www.youtube.com/@twiceover-io", "https://whop.com/twiceover"];
   const opensNewTab = (links, file) => {
     expect.soft(links.map((a) => a.getAttribute("aria-label")), file).toEqual(FOOTER_VENUES.map(([n]) => `TwiceOver on ${n} (opens in a new tab)`));
     expect.soft(links.map((a) => [a.getAttribute("target"), a.getAttribute("rel")]), file).toEqual(FOOTER_VENUES.map(() => ["_blank", "noopener noreferrer"]));
   };
-  it("puts Follow TwiceOver and every venue, X, YouTube, Stocktwits and Discord, above the disclaimer in the footer of every kind of blog page, with no tag on the links", () => {
+  it("puts Follow TwiceOver and every venue, X, YouTube and Discord, above the disclaimer in the footer of every kind of blog page, with no tag on the links", () => {
     for (const file of ["blog/index.html", "blog/first-fixture-post/index.html", "blog/topic/option-math/index.html", "blog/play/index.html", "blog/play/coin/index.html", "blog/tools/overnight-call/index.html"]) {
       const f = dom(dist, file).querySelector("footer.foot");
       expect.soft(f.firstElementChild.className, file).toBe("follow");
@@ -676,7 +675,7 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
       expect.soft(site.filter((h) => /^https?:/.test(h)), file).toEqual([]);
     }
   });
-  it("gives the home page's Organization record the brand's four profiles as sameAs, and not the Discord invite", () => {
+  it("gives the home page's Organization record the brand's three profiles as sameAs, and not the Discord invite", () => {
     const blocks = [...dom(dist, "index.html").querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
     const org = blocks.find((b) => b["@type"] === "Organization");
     expect.soft(org.sameAs).toEqual(SAME_AS);
