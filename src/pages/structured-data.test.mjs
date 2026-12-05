@@ -39,11 +39,10 @@ describe("stock-analyst-platform#2634 — Organization JSON-LD sameAs/logo (inde
       .toContain("...ORGANIZATION,");
     expect.soft(block, "no inline sameAs to drift from the record").not.toContain("sameAs");
     expect
-      .soft(ORGANIZATION.sameAs, "the X account, the YouTube channel, the Stocktwits profile and the Whop store")
+      .soft(ORGANIZATION.sameAs, "the X account, the YouTube channel and the Whop store")
       .toEqual([
         "https://x.com/TwiceOverApp",
         "https://www.youtube.com/@twiceover-io",
-        "https://stocktwits.com/twiceover",
         "https://whop.com/twiceover",
       ]);
     expect

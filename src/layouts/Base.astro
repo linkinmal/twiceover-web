@@ -134,7 +134,7 @@ const onAppPage = Astro.url.pathname === APP_PAGE_PATH;
         <nav class="footer-links footer-follow" aria-label="Follow TwiceOver">
           {/* Every venue src/blog/org.mjs marks for the footer, on its own row under the site's
               links, as the blog footer does (stock-analyst-platform#4720). Names, not marks:
-              a Stocktwits or Discord mark is not one every visitor knows. */}
+              a Discord mark is not one every visitor knows. */}
           <span>Follow TwiceOver</span>
           {FOLLOW.map((v) => (
             <a class="footer-social" href={v.href} target="_blank" rel="noopener noreferrer" aria-label={`TwiceOver on ${v.name} (opens in a new tab)`}>{v.name}</a>
