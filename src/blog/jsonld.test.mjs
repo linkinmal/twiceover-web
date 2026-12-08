@@ -48,7 +48,7 @@ describe("the Organization record", () => {
 describe("the venues (stock-analyst-platform#4720)", () => {
   it("are one list: sameAs is its profiles, the footers its footer venues, in order", () => {
     expect.soft(ORGANIZATION.sameAs).toEqual(VENUES.filter((v) => v.profile).map((v) => v.href));
-    expect.soft(FOLLOW.map((v) => v.name)).toEqual(["X", "YouTube", "Discord", "Whop", "thetagang"]);
+    expect.soft(FOLLOW.map((v) => v.name)).toEqual(["YouTube", "Discord", "Whop", "thetagang"]);
   });
   it("keeps an invite out of sameAs, since an invite is not a profile page", () => {
     expect.soft(ORGANIZATION.sameAs.filter((u) => /discord\.(gg|com)\//.test(u))).toEqual([]);
