@@ -6,7 +6,9 @@
  * https://github.com/linkinmal/stock-analyst-platform/issues/4235#issuecomment-6128787811; ci/blog-build.test.mjs holds it).
  */
 export const VENUES = Object.freeze([
-  Object.freeze({ name: "X", href: "https://x.com/TwiceOverApp", footer: true, profile: true }),
+  // X suspended @TwiceOverApp on 7 Dec 2026, so the profile reads "Account suspended" to anyone who follows
+  // a link to it (stock-analyst-platform#3046). Off both lists until the account returns; then set both back to true.
+  Object.freeze({ name: "X", href: "https://x.com/TwiceOverApp", footer: false, profile: false }),
   Object.freeze({ name: "YouTube", href: "https://www.youtube.com/@twiceover-io", footer: true, profile: true }),
   // The server's general invite, which never expires. An invite is not a profile page, so not in sameAs.
   Object.freeze({ name: "Discord", href: "https://discord.gg/fAujRmfgav", footer: true, profile: false }),
