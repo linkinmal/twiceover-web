@@ -1,6 +1,6 @@
 ---
 title: "Nvidia says its auditor’s sign-off on its controls should no longer be relied on"
-description: "Nvidia’s late-filing notice of 4 December admits two serious failures in its financial controls and withdraws its earlier findings that they worked. It says the accounts it has already filed hold no misstatement. The quarterly report is now due by 9 December."
+description: "Nvidia’s late-filing notice of 4 December admits two serious failures in its financial controls and withdraws its earlier findings that they worked. It says these failures caused no misstatement in the accounts it has already filed. The quarterly report is now due by 9 December."
 publishAt: "2026-12-09T07:00:00-05:00"
 topic: "reading-the-document"
 lens: "actuality"
@@ -15,19 +15,21 @@ image:
 sources: "Nvidia late-filing notice, 4 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm; SEC Rule 12b-25 | https://www.law.cornell.edu/cfr/text/17/240.12b-25; Super Micro Nasdaq notice, 2024 | https://www.sec.gov/Archives/edgar/data/1375365/000137536524000033/smci-pressreleasenasdaqdef.htm; Reuters, 4 Dec 2026; Interactive Brokers daily prices"
 ---
 
-Nvidia told the SEC after Friday’s close that investors should no longer rely on its findings that its internal controls worked. That covers its own findings for last year and this year’s first two quarters, and its auditor’s opinion on last year. The same notice says the accounts Nvidia has already filed hold no misstatement. The quarterly report it could not file on time is due by today, Wednesday 9 December. It had not been filed by Tuesday afternoon, when this post was written.
+Nvidia told the SEC after Friday’s close that investors should no longer rely on its findings that its internal controls worked. That covers its own findings for last year and this year’s first two quarters, and its auditor’s opinion on last year. The same notice says these failures caused no misstatement in the accounts Nvidia has already filed. The quarterly report it could not file on time is due by today, Wednesday 9 December. It had not been filed by Tuesday morning, when this post was written.
 
 ## 1. What the notice says
 
 The form is called a 12b-25, a notice of late filing. A company files it when a report will miss its deadline. Nvidia’s quarter ended on 25 October, and a company of its size has 40 days to file the quarterly report, called the 10-Q. That ran to Friday 4 December. The notice reached the SEC at 4:45 p.m. New York time, after the close, signed by Colette Kress, the finance chief.
 
-It gives the reason in one paragraph. On 8 November the board opened an independent investigation into Jensen Huang’s relationship with a former executive of Megaspeed International, a Singapore-registered company. Huang, the chief executive, resigned on 11 November and was reinstated on 22 November while that investigation ran on. It also covers his relationships with Nvidia employees, a former Nvidia sales chief’s relationship with a former Super Micro Computer sales leader, and possible breaches of export rules.
+It gives the reason in one paragraph. On 8 November the board opened an independent investigation into Jensen Huang’s relationship with a former executive of Megaspeed International. Huang, the chief executive, resigned on 11 November and was reinstated on 22 November while that investigation ran on. It also covers his relationships with Nvidia employees, a former Nvidia sales chief’s relationship with a former Super Micro Computer sales leader, and possible breaches of export rules.
 
 From that work, Nvidia found two material weaknesses. The notice defines the term itself:
 
-> A material weakness is a deficiency “such that there is a reasonable possibility that a material misstatement” of the accounts “will not be prevented or detected on a timely basis.”
+> “A material weakness is a deficiency, or a combination of deficiencies, in ICFR such that there is a reasonable possibility that a material misstatement of a company’s annual or interim financial statements will not be prevented or detected on a timely basis.”
 
-The first weakness, in the notice’s words, is that senior management “failed to set an appropriate tone at the top.” The second is that senior managers did not report their relationships as the code of conduct requires. Because of those two, the notice says, two sets of checks did not work. One should have made sure information about such relationships reached the people who prepare the accounts. The other covers the company’s Speak Up hotline, where the outcomes of earlier reports about a former executive officer were not passed up to the right people.
+ICFR is the notice’s short name for internal control over financial reporting.
+
+The first weakness, in the notice’s words, is that senior management “failed to set an appropriate tone at the top.” The second is that senior managers did not report their relationships as the code of conduct requires. Because of those two, the notice says, the checks on how information moves inside the company did not work. It names two of them. One should have made sure information about such relationships reached the people who prepare the accounts. The other covers the company’s Speak Up hotline, where the outcomes of earlier reports about a former executive officer were not passed up to the right people.
 
 ## 2. What “no longer be relied upon” covers
 
