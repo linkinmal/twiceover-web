@@ -17,7 +17,7 @@ sources: "Micron notice | https://investors.micron.com/news/press-release/2026/M
 
 First, last week. Broadcom, the largest company that reported, rose 2.0% on Thursday 10 December, the session after its results. That is smaller than its move after any of its previous four reports, which ran from 2.7% to 12.6%.
 
-Micron is the report that matters most this week. It reports on Thursday 17 December, with its call at 4:30 pm New York time, after the close. Its stock rose more than 10% the session after two of its last four reports. It closed at $709.77 on 10 December, 35.3% below its close the day after its last report. Oracle reports first, on Monday evening. Oracle rents out computing power for AI, and Micron sells the memory chips that go inside AI servers. Micron's report comes three trading sessions after Oracle's.
+Micron is the report that matters most this week. It reports on Thursday 17 December, with its call at 4:30 pm New York time, after the close. Its stock rose more than 10% the session after two of its last four reports. It closed at $709.77 on 10 December, 35.3% below its close the day after its last report. Oracle reports first, on Monday evening. Oracle rents out computing power for AI, and Micron sells the memory chips that go inside AI servers.
 
 ## 1. The week, and the last four moves
 
@@ -28,9 +28,9 @@ Each move runs from the last close before a quarterly report to the close of the
 | **Oracle** (ORCL), Mon 14 Dec, after the close | −1.7% (11 Sep) · −8.5% (11 Jun) · +9.2% (11 Mar) · −10.8% (11 Dec 2025) |
 | **Lennar** (LEN), Wed 16 Dec, after the close | +1.7% (17 Sep) · −4.9% (12 Jun) · +2.6% (13 Mar) · −4.5% (17 Dec 2025) |
 | **Accenture** (ACN), Thu 17 Dec, before the open | +15.8% (1 Oct) · −18.0% (18 Jun) · +4.3% (19 Mar) · −1.4% (18 Dec 2025) |
-| **Micron** (MU), Thu 17 Dec, call at 4:30 pm New York time | +3.0% (1 Oct) · +15.7% (25 Jun) · −3.8% (19 Mar) · +10.2% (18 Dec 2025) |
+| **Micron** (MU), Thu 17 Dec, after the close | +3.0% (1 Oct) · +15.7% (25 Jun) · −3.8% (19 Mar) · +10.2% (18 Dec 2025) |
 | **Nike** (NKE), Thu 17 Dec, after the close | −3.6% (2 Oct) · +4.9% (1 Jul) · −15.5% (1 Apr) · −10.5% (19 Dec 2025) |
-| **Carnival** (CCL), Fri 18 Dec, call at 10 am New York time | +13.4% (29 Sep) · −4.9% (23 Jun) · −4.3% (27 Mar) · +9.8% (19 Dec 2025) |
+| **Carnival** (CCL), Fri 18 Dec, before the open | +13.4% (29 Sep) · −4.9% (23 Jun) · −4.3% (27 Mar) · +9.8% (19 Dec 2025) |
 
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 
@@ -52,6 +52,6 @@ That fall is why Micron's report matters most this week. Its results land on a s
 
 FedEx reported on 18 December last year, but it is not on this week's list. Its latest quarter ended on 30 September and was reported on 28 October. Its next quarter ends on 31 December.
 
-## 4. What options price now
+## 4. How to read the table against options
 
-A straddle is a call and a put at the same strike and expiry. Its price, as a share of the stock price, is the move the options are paying for. Set beside a row in the table, it shows whether options price a bigger or a smaller move than the stock has made after its recent reports. [Our study of 25 stocks](/blog/earnings-implied-move-average) counts how often the move options priced turned out larger than the real one. [A worked example on a call held through a report](/blog/iv-crush-call-before-earnings) shows what the drop in option prices the next morning costs its holder.
+A straddle is a call and a put at the same strike and expiry. Its price as a share of the stock price, set beside a row in the table, shows whether options price a bigger or a smaller move than the stock has made after its recent reports. [Our study of 25 stocks](/blog/earnings-implied-move-average) counts how often the move options priced turned out larger than the real one. [A worked example on a call held through a report](/blog/iv-crush-call-before-earnings) shows what the drop in option prices the next morning costs its holder.
