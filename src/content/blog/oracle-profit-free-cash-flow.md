@@ -20,7 +20,7 @@ sources: "Oracle results, 14 Dec 2026 | https://www.sec.gov/Archives/edgar/data/
 
 Oracle reported on Monday 14 December, after the close. Profit for the three months to 30 November was $4.96 billion. Free cash flow for the same three months was minus $24.4 billion. Both figures are in the same release. The gap between them comes from when each one counts the cost of a datacenter.
 
-## 1. One server, counted twice
+## 1. One server, two timetables
 
 Free cash flow is the cash the business brought in, minus what it spent on buildings and equipment. Profit here means net income: revenue minus all costs, where the cost of equipment is spread over the years it is used. That spreading is called depreciation.
 
@@ -51,7 +51,7 @@ The picture at the top draws the last six quarters. Profit sat between $2.9 bill
 
 The $59.3 billion spent since June will be charged to profit over the coming years, as each piece is switched on. If all of it were servers on Oracle's six-year life, that would add about $9.9 billion a year of depreciation. Buildings are charged over longer lives, so the real figure is likely lower. In the whole of the year to May 2026, Oracle's depreciation was $7.6 billion.
 
-Oracle says it will spend $90 billion to $95 billion on buildings and equipment in the year to May 2027. Each year of that spending adds to the depreciation charge for the six years after it. For the cash, the release gives Oracle's own dates. It expects free cash flow of about minus $5 billion in the six months to May 2027. It expects to turn positive in the second half of the year to May 2028. For the year to May 2029 it targets more than $30 billion. Every report until then prints free cash flow beside profit.
+Oracle says it will spend $90 billion to $95 billion on buildings and equipment in the year to May 2027. Each year of that spending adds to the depreciation charge for the six years after it. For the cash, the release gives Oracle's own dates. It expects free cash flow of about minus $5 billion in the six months to May 2027. It expects to turn positive in the second half of the year to May 2028. For the year to May 2029 it targets more than $30 billion. Until then, the depreciation line in each cash flow statement should rise quarter by quarter as the new capacity is switched on.
 
 ## 4. Who paid for the gap
 
@@ -77,7 +77,7 @@ The bonds add interest. Oracle's interest expense for the quarter was $1.53 bill
 Three lines in a results release tell you whether profit and cash are telling the same story:
 
 1. **Capital spending against depreciation.** When spending runs at several times the depreciation charge, profit is carrying only a small part of the bill so far.
-2. **Customer prepayments inside operating cash flow.** Cash paid in advance is real, and it is paid once. Take it out and see what the business made.
+2. **Customer prepayments inside operating cash flow.** A customer's prepayment comes in one time and does not come again for the same capacity. Take it out and see what the business made.
 3. **The share count.** When it rises 5.8%, profit has to rise 5.8% just to keep profit per share where it was.
 
-Oracle's release prints all three. Capital spending and depreciation are in its cash flow statement, prepayments in its capital spending table, and the share count under its income statement. For how far Oracle's stock moved after its last four reports, [Monday's earnings table](/blog/earnings-this-week-micron-oracle-nike-accenture) lists them. For what happens to option prices the morning after a report like this one, [a worked example on a call held through results](/blog/iv-crush-call-before-earnings) shows the arithmetic.
+Oracle's release prints all three. Capital spending, depreciation and prepayments are in its cash flow statement, with prepayments counted inside operating cash flow. The share count is under its income statement. For how far Oracle's stock moved after its last four reports, [Monday's earnings table](/blog/earnings-this-week-micron-oracle-nike-accenture) lists them. For what happens to option prices the morning after a report like this one, [a worked example on a call held through results](/blog/iv-crush-call-before-earnings) shows the arithmetic.
