@@ -98,11 +98,31 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
     <p>To keep the form from being flooded, our network briefly checks the internet (IP) address a submission arrives from, to count how many submissions have come from it in the last few minutes. This happens as the submission arrives and nothing is kept: the address is not stored in any record, log, or analytics data, and cannot be looked up afterwards. (This is separate from the <em>Site analytics</em> measurement described above, which involves no IP address at all.)</p>
   </section>
 
+  {/* The weekly email — PM-authored (stock-analyst-platform#3046). Security's condition of
+      2026-12-11: Kit is named here before the sign-up page is shared or the first send. The
+      Kit sign-up page links /privacy#newsletter, so the heading id must stay. Copy is verbatim
+      from ai-team/pm/site-copy-legal.md (/privacy — do not reword). Not in the anchor list,
+      matching the sibling clauses. */}
+  <section class="weekly-email" aria-labelledby="newsletter">
+    <h2 class="type-heading-2" id="newsletter">The weekly email</h2>
+    <p>If you sign up for our weekly email about the week's earnings reports, we collect:</p>
+    <ul>
+      <li>your <strong>email address</strong>, the only thing the sign-up page asks for;</li>
+      <li>the <strong>date</strong> you signed up and confirmed;</li>
+      <li>whether you <strong>open</strong> each email, and which <strong>links</strong> you click in it;</li>
+      <li>an <strong>approximate location</strong>, which Kit builds from your sign-up, your opens and your clicks.</li>
+    </ul>
+    <p>That is all we ask for, and we have turned off Kit's optional tracking of subscribers. Kit's terms also list IP addresses among the data it handles for us. We do not use them.</p>
+    <p>We use your address to send you a confirmation email and then the weekly email, and for nothing else. We read opens and clicks as counts, to see which issues are read. The list is not shared, rented or passed to anyone else.</p>
+    <p><strong>Kit</strong> (kit.com, formerly ConvertKit), a company in the United States, holds the list and sends the email for us. This list is separate from your TwiceOver account. No account data goes to Kit. We never import account emails into Kit, and we do not match the list to accounts. Someone with an account who also signs up is on two separate records.</p>
+    <p>You join by your own choice, and your consent is why we hold your address. Every email carries an unsubscribe link. One click stops the emails and withdraws your consent. Kit then keeps your address on the list, marked as unsubscribed, with its history. To have it deleted from Kit, together with that history, write to <a href="mailto:support@twiceover.io">support@twiceover.io</a>. We will delete it and reply when it is done. Write to the same address to ask what we hold about you.</p>
+  </section>
+
   <p>Your privacy is important to us. It is our policy to respect your privacy and comply with any applicable law and regulation regarding any personal information we may collect about you, including across our website, https://twiceover.io, and other sites we own and operate.</p>
   <p>Personal information is any information about you which can be used to identify you. This includes information about you as a person (such as name, address, and date of birth), your devices, payment details, and even information about how you use a website or online service.</p>
   <p>In the event our site contains links to third-party sites and services, please be aware that those sites and services have their own privacy policies. After following a link to any third-party content, you should read their posted privacy policy information about how they collect and use personal information. This Privacy Policy does not apply to any of your activities after you leave our site.</p>
   <p>This policy is effective as of June 11, 2026</p>
-  <p>Last updated: December 2, 2026</p>
+  <p>Last updated: December 15, 2026</p>
 
   <h2 class="type-heading-2" id="information-we-collect">Information We Collect</h2>
   <p>Information we collect falls into one of two categories: "voluntarily provided" information and "automatically collected" information.</p>
@@ -185,6 +205,7 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
     <li><strong>SnapTrade</strong> — brokerage-connectivity provider that enables the read-only connection you authorize to your brokerage account; purpose: broker authorization and position/order/balance data retrieval (read-only).</li>
     <li><strong>Neon, a Databricks company</strong> — account-domain relational database; purpose: storing your account record and the authorized connection to your brokerage (read-only persistence, no secondary use). Note: Neon was acquired by Databricks in 2025; this ownership change is the type of event the applicable data-processing agreement's change-notification clause covers.</li>
     <li><strong>Cloudflare</strong> — cloud hosting, edge delivery, and security; purpose: serving the site and application and protecting against automated abuse.</li>
+    <li><strong>Kit</strong> (kit.com, formerly ConvertKit) — email delivery service; purpose: holding the weekly email's sign-up list, sending that email and handling unsubscribes. It receives no TwiceOver account data.</li>
   </ul>
   <p>If you subscribe in the iPhone app, Apple is the seller. Apple bills your Apple ID and handles refunds under its own terms, and tells us your subscription's plan, status, renewal date and any plan change scheduled for renewal, with an identifier for the subscription that we link to your TwiceOver account using a random token we generate, so we can open your plan. Your Apple ID name and email do not reach us.</p>
   <p>Each of these service providers processes your information under <strong>its own privacy and security terms</strong>, which govern where it stores and processes data and how it handles security incidents. We require purpose limitation (your data is used only to provide the service to you) and contractually restrict secondary use, but <strong>we cannot guarantee a given provider's data-residency location or its breach-notification timing beyond what those terms provide.</strong> We will give notice of any change to our sub-processors as described under <em>Changes to this Policy</em>.</p>
@@ -197,6 +218,7 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
     <li>Our <strong>account database</strong> — which holds your brokerage holdings and the encrypted authorization that connects to your brokerage account — is hosted by <strong>Neon, a Databricks company</strong>, and is region-pinned to <strong>the United States (AWS region US East, Ohio — <code>us-east-2</code>)</strong>.</li>
     <li>Our <strong>cloud hosting and content-delivery provider, Cloudflare,</strong> operates a <strong>global edge network</strong>; certain request data (such as your IP address and request metadata) may therefore be processed at edge locations worldwide.</li>
     <li>Our <strong>brokerage-connectivity provider, SnapTrade,</strong> may, under its own terms, <strong>store and process data in any country in which it operates facilities</strong> and does not guarantee that processing is limited to a single country or region.</li>
+    <li>Our <strong>email delivery provider, Kit,</strong> is a US company. Under its own terms, it processes the weekly email's sign-up list on servers in the United States and other countries.</li>
   </ul>
   <p>We offer the service to residents of the United States only. <strong>This does not mean your information is stored or processed only in the United States</strong> — your information may be transferred to, and processed in, countries other than the one in which you provided it, including by the service providers above, which may not have the same data-protection laws as your home country. Where we transfer personal information, we do so in accordance with applicable law. We require our service providers to protect your information; where a provider operates under its own privacy and security terms, those terms govern, as described under <em>Third parties we currently use</em>.</p>
 
@@ -341,6 +363,7 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
     <li>Our <strong>account database</strong> — which holds your brokerage holdings and the encrypted authorization that connects to your brokerage account — is hosted by <strong>Neon, a Databricks company</strong>, and is region-pinned to <strong>the United States (AWS region US East, Ohio — <code>us-east-2</code>)</strong>.</li>
     <li>Our <strong>cloud hosting and content-delivery provider, Cloudflare,</strong> operates a <strong>global edge network</strong>; certain request data (such as your IP address and request metadata) may therefore be processed at edge locations worldwide.</li>
     <li>Our <strong>brokerage-connectivity provider, SnapTrade,</strong> may, under its own terms, <strong>store and process data in any country in which it operates facilities</strong> and does not guarantee that processing is limited to a single country or region.</li>
+    <li>Our <strong>email delivery provider, Kit,</strong> is a US company. Under its own terms, it processes the weekly email's sign-up list on servers in the United States and other countries.</li>
   </ul>
   <p>We offer the service to residents of the United States only. <strong>This does not mean your information is stored or processed only in the United States</strong> — your information may be transferred to, and processed in, countries other than the one in which you provided it, including by the service providers above, which may not have the same data-protection laws as your home country. Where we transfer personal information, we do so in accordance with applicable law. We require our service providers to protect your information; where a provider operates under its own privacy and security terms, those terms govern, as described under <em>Third parties we currently use</em>.</p>
   <p>Following an adequacy decision by the EU Commission, the UK has been granted an essentially equivalent level of protection to that guaranteed under UK GDPR.</p>
