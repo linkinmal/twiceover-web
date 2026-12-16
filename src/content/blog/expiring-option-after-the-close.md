@@ -17,7 +17,7 @@ image:
   licence: "Own chart"
 sources: "Cboe hours FAQ | https://www.cboe.com/document/tech-spec/content/technical-specifications/equity-options-extended-trading-hours-faq/regular-trading-hours-vs.-globalcurb-trading-hours; FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; FINRA on assignment | https://www.finra.org/investors/insights/trading-options-understanding-assignment; SEC order on OCC Rule 805, 2008 | https://www.govinfo.gov/content/pkg/FR-2008-01-24/html/E8-1155.htm"
 stocks: ""
-terms: "after-hours exercise, exercise by exception, contrary exercise advice, pin risk, assignment, finra rule 2360, option writer risk, 5:30 pm exercise deadline, itm, otm, assigned, expiry"
+terms: "after-hours exercise, exercise by exception, expires in the money, pin risk, assignment, expires worthless, option writer risk, 5:30 pm exercise deadline, itm, otm, assigned, expiry"
 ---
 
 On its last day, a stock option can still be exercised for 90 minutes after the closing bell. News in that window can get an option that closed out of the money used against the person who sold it.
