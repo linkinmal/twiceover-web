@@ -44,9 +44,10 @@ describe("the search bundle", () => {
   it("fails an app address built anywhere but the one function, or built any other way", () => {
     expect.soft(failing(`${bundle}\nconst u = "/go/try?" + q;`)).toMatch(/outside analysisHref/);
     expect.soft(failing(`${bundle}\nconst u = { ticker: q };`)).toMatch(/outside analysisHref/);
-    expect.soft(failing(`${bundle}\nfunction analysisHref(symbol) {\n  return symbol;\n}`)).toMatch(/exactly one function/);
+    expect.soft(failing(`${bundle}\nfunction analysisHref(symbol, hasPost) {\n  return symbol;\n}`)).toMatch(/exactly one function/);
     expect.soft(failing(bundle.replace('["utm_medium", "search"]', '["utm_medium", typed]'))).toMatch(/analysisHref must hold/);
     expect.soft(failing(bundle.replace("`/go/try?${query}`", '"/go/try?ticker=" + symbol'))).toMatch(/analysisHref must hold/);
+    expect.soft(failing(bundle.replace('hasPost ? "has-post" : "no-post"', "typed"))).toMatch(/analysisHref must hold/);
   });
 });
 

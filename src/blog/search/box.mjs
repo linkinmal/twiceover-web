@@ -21,8 +21,8 @@ function el(tag, cls, text) {
 }
 
 /** The one place the bundle builds an address into the app (ADR 1197 Decision 6, Security's condition). */
-function analysisHref(symbol) {
-  const query = new URLSearchParams([["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"]]);
+function analysisHref(symbol, hasPost) {
+  const query = new URLSearchParams([["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"], ["utm_campaign", hasPost ? "has-post" : "no-post"]]);
   return `/go/try?${query}`;
 }
 
@@ -104,9 +104,9 @@ export function mount(root, load) {
     return li;
   }
 
-  function analysisRow([symbol, name]) {
+  function analysisRow([symbol, name], hasPost) {
     const a = option(el("a", "s-go"));
-    a.href = analysisHref(symbol);
+    a.href = analysisHref(symbol, hasPost);
     a.rel = "nofollow";
     const head = el("b", "", "Analyze ");
     head.append(el("span", "s-sym", symbol));
@@ -148,18 +148,23 @@ export function mount(root, load) {
       list.setAttribute("role", "presentation");
       list.append(...posts.map((p) => row(p, words)));
       nodes.push(list);
-      if (stock) nodes.push(analysisRow(stock));
+      if (stock) nodes.push(analysisRow(stock, true));
       const then = stock ? `, then Analyze ${stock[0]} in TwiceOver` : "";
       return { nodes, line: `${many(posts.length, "result")}${then}. The first is selected.`, first: 0 };
     }
+    // With no post the topics stay, stock or not: "delta" may mean the Greek and not the airline (design 7.3).
+    const none = el("p", "s-msg", `No post matches “${input.value.trim()}”.`);
+    const follow = `${many(chipLinks.length, "topic")} follow.`;
     if (stock) {
-      const none = el("p", "s-msg", "No post on ");
-      none.append(el("span", "s-sym", stock[0]), " yet.");
-      return { nodes: [none, analysisRow(stock)], line: `No post on ${stock[0]} yet. Analyze ${stock[0]} in TwiceOver is selected.`, first: 0 };
+      return {
+        nodes: [none, analysisRow(stock, false), el("p", "s-sub", "Or pick a topic:"), chips()],
+        line: `No post matches. Analyze ${stock[0]} in TwiceOver is selected. ${follow}`,
+        first: 0,
+      };
     }
     return {
-      nodes: [el("p", "s-msg", `No post matches “${input.value.trim()}”.`), el("p", "s-sub", "Try a stock symbol or one word, or pick a topic:"), chips()],
-      line: `No post matches. ${many(chipLinks.length, "topic")} follow.`,
+      nodes: [none, el("p", "s-sub", "Try a stock symbol or one word, or pick a topic:"), chips()],
+      line: `No post matches. ${follow}`,
       first: -1,
     };
   }
@@ -236,7 +241,7 @@ export function mount(root, load) {
       root.append(panel);
     }
     panel.replaceChildren(...next.nodes);
-    panel.classList.toggle("has-go", panel.querySelector(".s-go") !== null);
+    panel.classList.toggle("has-go", panel.querySelector("ul + .s-go") !== null); // room for the sticky row
     panel.scrollTop = 0;
     active = next.first;
     if (!wanted) return hide();

@@ -13,7 +13,7 @@ export default {
   description: "A game: a put you sold ends in the money. Pick a path at each step, see what assignment brings, and find all four endings.",
   look: "ticket",
   topic: "expiration-assignment",
-  terms: "cash-secured put, short put, put assignment, csp, wheel, exercise, in the money put",
+  terms: "cash-secured put, short put, put assignment, csp, wheel, exercise, in the money put, itm",
   updatedAt: "2026-12-04T03:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A path that splits in two, then in three">' +

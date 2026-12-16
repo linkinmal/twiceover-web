@@ -13,7 +13,7 @@ export default {
   description: "IV crush calculator: set the stock move, the change in implied volatility and the days that pass, and see what a call is worth the next morning.",
   look: "exhibit",
   topic: "option-math",
-  terms: "implied volatility, vol crush, volatility crush, vega, earnings options, option pricing, black-scholes",
+  terms: "implied volatility, vol crush, volatility crush, vega, earnings options, option pricing, black-scholes, theta, time decay, dte, days to expiration",
   updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" preserveAspectRatio="none" role="img" aria-label="A grid of cases, some shaded">' +

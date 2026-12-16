@@ -211,6 +211,22 @@ export function isStylesheetLoad(request, response, pathname) {
 }
 
 /**
+ * A load of the blog search's data file (ADR 1197 Decision 7): a GET answered 200 with JavaScript for that one
+ * path. The box asks for it on first focus, so these rows count browsers that opened the box, once per browser
+ * cache (a 304 is not counted). Nothing typed can ride on it: the request carries no query of the reader's.
+ */
+const SEARCH_DATA_PATH = "/js/blog-search-index.js"; // not exported: the runtime refuses a string export
+
+export function isSearchDataLoad(request, response, pathname) {
+  return (
+    request.method === "GET" &&
+    response.status === 200 &&
+    pathname === SEARCH_DATA_PATH &&
+    (response.headers.get("content-type") || "").toLowerCase().includes("javascript")
+  );
+}
+
+/**
  * The stylesheet's path with Astro's 8-character content hash removed, so one bundle keeps
  * one `path` value across builds: "/_astro/cookies.DNSRbHxL.css" -> "/_astro/cookies.css".
  * The name before the hash is Astro's chunk name (the site layout's bundle, the blog
@@ -370,6 +386,20 @@ export default {
         });
       } catch {
         // Serving the stylesheet takes priority over recording the metric.
+      }
+    } else if (isSearchDataLoad(request, response, url.pathname)) {
+      // The same six fields again, the path a constant and never the request's own; its query is not read.
+      try {
+        writeSiteMetric(env, {
+          path: SEARCH_DATA_PATH,
+          referrer: refererOrigin(request.headers.get("referer"), url.origin),
+          utm_source: "",
+          utm_medium: "",
+          utm_campaign: "",
+          country,
+        });
+      } catch {
+        // Serving the file takes priority over recording the metric.
       }
     }
     return withCsp(response);
