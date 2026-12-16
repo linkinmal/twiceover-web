@@ -159,7 +159,9 @@ function runStock(run, kept, several, ctx) {
 export function search(raw, data) {
   const ctx = context(data);
   const typed = String(raw).normalize("NFKC").trim();
-  const dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
+  let dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
+  // A `$` before a word that is no symbol ("$oracle") is read as if it were not there.
+  if (!ctx.names.has(dollar?.toUpperCase())) dollar = null;
   const body = typed.replace(/(^|\s)\$/g, "$1").trim();
   // Apostrophes go, as in a company's name: "McDonald's" is "mcdonalds", and "nvidia's" still finds "nvidia" as a plural.
   const all = words(body.replace(/['’]/g, ""));

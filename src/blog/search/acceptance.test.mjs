@@ -186,6 +186,7 @@ describe("the matching pass", () => {
     ["$low", "LOW", [], null],
     ["$app", "APP", [], null],
     ["$on", "ON", [], null],
+    ["$oracle", "ORCL", [ORACLE], "query"],
   ])("%s offers %s", (query, stock, listed, how) => {
     expect.soft(offered(query), `${query} offers`).toBe(stock);
     for (const u of listed) expect.soft(urls(query), `${query} lists ${u}`).toContain(u);
