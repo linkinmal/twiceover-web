@@ -170,14 +170,20 @@ export function mount(root, load) {
     const typedText = input.value.trim();
     const rows = [...posts.map((p) => row(p, words)), ...pages.slice(0, 1).map(pageRow)];
     const none = el("p", "s-msg", `No post matches “${typedText}”.`);
+    // Words of the query as the reader typed them.
+    const asTyped = (some) =>
+      typedText
+        .split(/\s+/)
+        .filter((t) => (t = wordsOf(t)).length && t.every((x) => some.includes(x)))
+        .join(" ") || some.join(" ");
     const follow = `${many(chipLinks.length, "topic")} follow.`;
-    // Read with one wrong letter fixed (R7): say what was read, then its posts, and a stock the query names last.
-    if (fixed && via === "query") {
-      const read = words.join(" ");
-      const then = stock ? `, then Analyze ${stock[0]} in TwiceOver` : "";
+    // Read with one wrong letter fixed (R7), or some of the words matched with no stock (R12): the posts under the
+    // words they are on, then a stock the query names, last. A list says enough, so "No post matches" is not over it (R14).
+    if ((fixed && via === "query") || via === "some") {
+      const what = via === "some" ? asTyped(rest) : words.join(" ");
       return {
-        nodes: [none, el("p", "s-sub s-lab", `Posts on “${read}”:`), list(rows), ...(stock ? [analysisRow(stock, true)] : [])],
-        line: `No post matches ${typedText}. ${many(posts.length, "post")} on ${read}${then}. The first is selected.`,
+        nodes: [el("p", "s-sub s-lab", `Posts on “${what}”:`), list(rows), ...(stock ? [analysisRow(stock, true)] : [])],
+        line: `${many(posts.length, "post")} on ${what}${stock ? `, then Analyze ${stock[0]} in TwiceOver` : ""}. The first is selected.`,
         first: 0,
       };
     }
@@ -201,21 +207,16 @@ export function mount(root, load) {
       if (via === "stock") {
         head.append(el("span", "s-sym", stock[0]), ":");
         return {
-          nodes: [none, head, list(rows), analysisRow(stock, true)],
-          line: `No post matches. ${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
+          nodes: [head, list(rows), analysisRow(stock, true)],
+          line: `${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
           first: 0,
         };
       }
-      // The other words as the reader typed them.
-      const what =
-        typedText
-          .split(/\s+/)
-          .filter((t) => (t = wordsOf(t)).length && t.every((x) => rest.includes(x)))
-          .join(" ") || rest.join(" ");
+      const what = asTyped(rest);
       head.append(`“${what}”:`);
       return {
-        nodes: [none, analysisRow(stock, true), head, list(rows)],
-        line: `No post matches. Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what} ${posts.length === 1 ? "follows" : "follow"}.`,
+        nodes: [analysisRow(stock, true), head, list(rows)],
+        line: `Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what} ${posts.length === 1 ? "follows" : "follow"}.`,
         first: 0,
       };
     }

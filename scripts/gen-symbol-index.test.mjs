@@ -7,6 +7,7 @@
  * against hand-built rows with no network, and the committed ARTIFACT, which is what actually
  * ships. Node environment: no DOM anywhere near this.
  */
+import { sweep } from "./gen-plain-words.mjs";
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -110,5 +111,14 @@ describe('the funds the SEC company list leaves out (ADR 1197 Decision 3)', () =
     [Array.from({ length: MAX_FUNDS + 1 }, (_, i) => [`F${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`, 'x']), /over/],
   ])('refuse a bad row', (rows, error) => {
     expect(() => mergeFunds(base, rows)).toThrow(error);
+  });
+});
+
+// The plain-word sweep (R13, ADR 1197 Decision 5): what names a stock beside other words goes on plain, less the keep list.
+describe("gen-plain-words sweep", () => {
+  const symbols = [["CAT", "Caterpillar Inc"], ["MSTR", "Strategy Inc"], ["AAPL", "Apple Inc"], ["BOX", "Box Inc"]];
+  it("sweeps a word that is a symbol or a whole name, keeps the keep list, and skips the rest", () => {
+    // "strategy" is an everyday word, never a stock without its ticker, so it needs no sweep.
+    expect(sweep("cat\nbox\napple\nstrategy\nzebra\nCat\nx\n", symbols, ["apple"])).toEqual(["box", "cat"]);
   });
 });

@@ -63,7 +63,7 @@ describe("a query", () => {
     expect.soft(found("taxes", d)).toEqual(["tax"]);
     expect.soft(found("rates", d)).toEqual([]); // not "ratio"
     expect.soft(found("early dividend", d)).toEqual(["dividend"]);
-    expect.soft(found("early ratio", d)).toEqual([]);
+    expect.soft(found("early ratio", d)).toEqual(["ratio", "dividend"]); // each matches one word (R12)
     expect.soft(found("vidend", d)).toEqual([]); // never inside a word
     expect.soft(found("ividend", d)).toEqual(["dividend"]); // one letter dropped (R7)
   });

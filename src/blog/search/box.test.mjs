@@ -230,14 +230,15 @@ describe("a stock with other words, and our own pages", () => {
   const GO = (symbol, campaign) => `/go/try?ticker=${symbol}&utm_source=blog&utm_medium=search&utm_campaign=${campaign}`;
   it("tsla earnings: the analysis first and selected, then the posts on the other words under their label", async () => {
     await type("tsla earnings");
-    expect.soft($(".s-msg").textContent).toBe("No post matches “tsla earnings”.");
+    expect.soft(root.querySelector(".s-msg")).toBeNull(); // R14: the label says it
+    expect.soft(panel().firstElementChild.classList.contains("s-go")).toBe(true);
     expect.soft($(".s-lab").textContent).toBe("Posts on “earnings”:");
     expect.soft(links()).toEqual([GO("TSLA", "has-post"), "/blog/earnings-week"]);
     expect.soft(selected()).toBe(GO("TSLA", "has-post"));
     expect.soft(panel().classList.contains("has-go")).toBe(false); // at the top, not sticky
     expect.soft(root.querySelector('[role="status"]').textContent).toBe("");
     await new Promise((r) => setTimeout(r, 550));
-    expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^No post matches\. Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
+    expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
   });
   it.each([["tsla - earnings", "“earnings”"], ["tsla-earnings", "“earnings”"], ["TSLA Earnings", "“Earnings”"], ["tsla & earnings", "“earnings”"]])("%s labels the other words %s", async (query, label) => {
     await type(query);
@@ -250,13 +251,14 @@ describe("a stock with other words, and our own pages", () => {
   });
   it("nvda earnings: the posts on the stock under its symbol first, the analysis last and sticky", async () => {
     await type("NVDA earnings");
-    expect.soft($(".s-msg").textContent).toBe("No post matches “NVDA earnings”.");
+    expect.soft(root.querySelector(".s-msg")).toBeNull();
+    expect.soft(panel().firstElementChild.classList.contains("s-lab")).toBe(true);
     expect.soft($(".s-lab").textContent).toBe("Posts on NVDA:");
     expect.soft(links()).toEqual(["/blog/nvidia-filing", GO("NVDA", "has-post")]);
     expect.soft(selected()).toBe("/blog/nvidia-filing");
     expect.soft(panel().classList.contains("has-go")).toBe(true);
     await new Promise((r) => setTimeout(r, 550));
-    expect.soft(root.querySelector('[role="status"]').textContent).toBe("No post matches. 1 post on NVDA, then Analyze NVDA in TwiceOver. The first is selected.");
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on NVDA, then Analyze NVDA in TwiceOver. The first is selected.");
   });
   it("shows a page of ours under the posts that match, as a TwiceOver page, and no stock", async () => {
     await type("pricing");
@@ -334,18 +336,30 @@ describe("one wrong letter, in the panel", () => {
   const GO = (symbol) => `/go/try?ticker=${symbol}&utm_source=blog&utm_medium=search&utm_campaign=has-post`;
   it("nvdia: says what it read, lists its posts, and offers the stock last and sticky", async () => {
     await type("nvdia");
-    expect.soft($(".s-msg").textContent).toBe("No post matches “nvdia”.");
+    expect.soft(root.querySelector(".s-msg")).toBeNull();
     expect.soft($(".s-lab").textContent).toBe("Posts on “nvidia”:");
     expect.soft(links()).toEqual(["/blog/nvidia-filing", GO("NVDA")]);
     expect.soft(selected()).toBe("/blog/nvidia-filing");
     expect.soft(panel().classList.contains("has-go")).toBe(true);
     await new Promise((r) => setTimeout(r, 550));
-    expect.soft(root.querySelector('[role="status"]').textContent).toBe("No post matches nvdia. 1 post on nvidia, then Analyze NVDA in TwiceOver. The first is selected.");
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on nvidia, then Analyze NVDA in TwiceOver. The first is selected.");
   });
   it("naked: read as named, its post listed, and no stock the post merely declares", async () => {
     await type("naked");
     expect.soft($(".s-lab").textContent).toBe("Posts on “named”:");
     expect.soft(links()).toEqual(["/blog/named-post"]);
     expect.soft(root.querySelector(".s-go")).toBeNull();
+  });
+});
+
+// R12 and R14 in the panel: some of the words matched and no stock; their posts under their label, no "No post matches".
+describe("some of the words matched", () => {
+  it("labels the posts with the words that matched, as typed", async () => {
+    await type("why did Reading zzqx go");
+    expect.soft(root.querySelector(".s-msg")).toBeNull();
+    expect.soft($(".s-lab").textContent).toBe("Posts on “Reading”:");
+    expect.soft(links()).toEqual(["/blog/reading-filings"]);
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on Reading. The first is selected.");
   });
 });
