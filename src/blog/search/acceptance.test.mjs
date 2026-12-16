@@ -296,7 +296,8 @@ describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
     ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
-    ["selling puts", ["/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
+    // R15: "selling" is rarer than "puts", so the post on sellers leads; the puts posts, game and calculator follow.
+    ["selling puts", ["/blog/1987-crash-four-sellers", "/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
     ["why did oil go negative", ["/blog/oil-below-zero-april-2020"], null],
     ["how to calculate implied move", ["/blog/tools/implied-move-from-a-straddle"], null],
@@ -368,6 +369,49 @@ describe("re-test of the matching pass", () => {
     expect.soft(result.stock, query).toBeNull();
   });
 
+  // R15, Growth's re-test of fcbae0e: inside a several-word fallback, a post on a rarer word comes first.
+  it("orders a fallback list by the rarer word, a typed word before a guessed one", () => {
+    expect.soft(urls("crash puts")[0]).toBe("/blog/1987-crash-four-sellers");
+    expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
+    expect.soft(urls("inflation data").slice(0, 2)).toContain("/blog/fed-decision-two-year-above-forecast");
+    expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record");
+    expect.soft(urls("fed meeting")[0]).toBe("/blog/fed-dot-plot-record");
+    expect.soft(urls("earnings play")[0]).toBe("/blog/earnings-this-week-micron-oracle-nike-accenture");
+  });
+
+  // The PM's re-read of fcbae0e, if cheap: a known real word is never corrected ("block" is not "black").
+  it("does not correct a word that finds a post on its own", () => {
+    expect.soft(urls("selling calls")).toContain("/blog/early-assignment-before-dividend");
+    expect.soft(search("selling calls", data).words).toContain("calls");
+  });
+
+  it("does not correct a known real word", () => {
+    expect.soft(search("block trade", data).words).toContain("block");
+    expect.soft(search("block trade", data).fixed).toBe(false);
+  });
+
+  // The PM's re-read of fcbae0e: a popular stock named by a plain word right before "earnings" or "options".
+  it.each([
+    ["hood earnings", "HOOD"], ["coin earnings", "COIN"], ["arm earnings", "ARM"], ["snow earnings", "SNOW"], ["shop earnings", "SHOP"],
+    ["dis earnings", "DIS"], ["ba earnings", "BA"], ["ge earnings", "GE"], ["cat earnings", "CAT"], ["dash earnings", "DASH"],
+    ["spot earnings", "SPOT"], ["plug options", "PLUG"], ["robinhood earnings", "HOOD"], ["snowflake earnings", "SNOW"],
+    ["snap earnings", "SNAP"], ["target earnings", "TGT"], ["now earnings", "NOW"], ["gap earnings", "GAP"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  it.each([
+    "open interest", "low iv", "cash secured put", "key levels", "gap up", "cost basis", "net debit", "all time high", "earnings play", "price target", "bull put spread", "options flow", "unusual options", "best options strategy",
+    // The PM's and the Architect's qualifier rows, and the Designer's: a word before "earnings" or "options" that is not on `cue`.
+    "next earnings", "next earnings date", "post earnings", "post earnings drift", "good earnings", "real earnings", "beat earnings", "fast earnings",
+    "tech earnings", "big tech earnings", "pre earnings", "call options", "stock options", "weekly options", "best options", "trade options", "real options", "hot options",
+  ])(
+    "%s still offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
     ["best buy", "BBY"],
@@ -385,7 +429,7 @@ describe("re-test of the matching pass", () => {
     for (const w of ["apple", "meta", "spy", "mu", "visa", "tesla", "google", "nvidia"]) expect.soft(KEEP, w).toContain(w);
     for (const [query, stock] of [["apple earnings", "AAPL"], ["tesla earnings", "TSLA"], ["meta options", "META"], ["visa earnings", "V"], ["mu earnings", "MU"], ["spy puts", "SPY"]])
       expect.soft(offered(query), query).toBe(stock);
-    for (const w of ["strategy", "target", "block", "box", "cat", "open"]) expect.soft(offered(`${w} options`), w).toBeNull();
+    for (const w of ["strategy", "target", "block", "box", "cat", "open"]) expect.soft(offered(`${w} setup`), w).toBeNull();
   });
 
   it.each(["strategy", "best options strategy", "wheel strategy", "unusual options", "unusual", "price target", "block trade", "box spread", "open interest"])(

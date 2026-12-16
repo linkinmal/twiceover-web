@@ -108,6 +108,7 @@ function context(data) {
     stop,
     plain: list("plain"),
     everyday: list("everyday"),
+    cue: list("cue"),
     alias: new Map((data.aliases ?? []).map(([k, s]) => [key(k), s])),
     targets: new Set((data.aliases ?? []).map(([, s]) => s)),
     declared: new Set(data.posts.flatMap((row) => row.s)),
@@ -148,7 +149,7 @@ function stockFor(query, ctx, suffixed = false, whole = false) {
 }
 
 /** The stock one run of query words names, with whether it was named plainly (an alias), or null. */
-function runStock(run, kept, several, ctx) {
+function runStock(run, kept, several, ctx, cue = false) {
   const key = kept.join(" ");
   if (ctx.alias.has(key)) return { stock: entry(ctx, ctx.alias.get(key)), plainly: true };
   if (run.length === 1) {
@@ -157,10 +158,13 @@ function runStock(run, kept, several, ctx) {
     if (ctx.pageWords.has(w)) return null;
     // With other words around it, a plain trading word ("open interest") or one of the blog's own words whose stock no
     // post is about ("kelly criterion") is the reader's subject, not a company.
-    if (several && ctx.plain.has(w)) return null;
+    // Right before "earnings" or "options", a word on the `cue` list is the stock the reader asks about ("hood earnings",
+    // "plug options"), offered as if typed with `$`, ahead of the stock the matched posts share (the PM's re-read of
+    // fcbae0e). Only listed words: "post earnings" is not POST.
+    if (several && ctx.plain.has(w) && !cue) return null;
     const stock = stockFor(run, ctx);
-    if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0])) return null;
-    return stock && { stock, plainly: false };
+    if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0]) && !cue) return null;
+    return stock && { stock, plainly: cue };
   }
   // A name with its company suffix ("target corporation", "strategy inc") names the company even when its word alone is
   // a trading word, so the suffix is dropped before the name is read.
@@ -178,7 +182,7 @@ function runStock(run, kept, several, ctx) {
  *   mark; `rest` the words a `rest` or `some` list is on, for its label. `via: "some"` is R12: no stock named, and the
  *   posts matching the most of the query's words.
  */
-export function search(raw, data, fixed = false) {
+export function search(raw, data, fixed = null) {
   const ctx = context(data);
   const typed = String(raw).normalize("NFKC").trim();
   let dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
@@ -245,7 +249,9 @@ export function search(raw, data, fixed = false) {
           const run = list.slice(i, i + n);
           const kept = run.filter((w) => !filler(w));
           if (!kept.length) continue;
-          hit ??= edge ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true)) : runStock(run, kept, q.length > kept.length, ctx);
+          hit ??= edge
+            ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true))
+            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && ctx.cue.has(run[0]) && /^(earnings|options?)$/.test(all[i + 1] ?? ""));
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
@@ -282,11 +288,13 @@ export function search(raw, data, fixed = false) {
   }
   if (!fixed && dollar === null && !posts.length && !pages.length) {
     // One wrong letter (R7) first, then one more search, which ends in R12 if it must. A word is corrected to the blog
-    // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock.
+    // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock,
+    // nor a known real word on `plain` or `everyday` ("block" is not "black"), nor a word that finds a post on its own
+    // ("calls", a plural of the blog's "call", is not "falls").
     const fix = (w) =>
-      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
+      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || ctx.plain.has(w) || ctx.everyday.has(w) || held.has(w) || find([w]).length ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
-    if (again.join() !== all.join()) return search(again.join(" "), data, true);
+    if (again.join() !== all.join()) return search(again.join(" "), data, new Set(again.filter((w, i) => w !== all[i])));
   }
   // A query of several words never dead-ends while a real word of it matches a post (R12): the best group only, the
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
@@ -305,11 +313,21 @@ export function search(raw, data, fixed = false) {
     if (top.length) {
       const on = new Set(top.flatMap(([, hit]) => hit));
       rest = pool.filter((w) => on.has(w));
-      posts = order(top.map(([row]) => row), rest);
+      // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; then a
+      // post on a word fewer posts carry ("inflation" before "data"); then one whose title holds a word it matched;
+      // then the usual order, a post before a game or tool, newest first.
+      const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
+      const key = new Map(
+        top.map(([row, hit]) => [
+          row,
+          (fixed && hit.every((w) => fixed.has(w)) ? 1e6 : 0) + Math.min(...hit.map((w) => carry.get(w))) * 2 + (hit.some((w) => covers(words(row.t), [w])) ? 0 : 1),
+        ]),
+      );
+      posts = order(top.map(([row]) => row), rest).sort((a, b) => key.get(a) - key.get(b));
       via = stock ? "rest" : "some";
     }
   }
-  return { open: true, words: via === "rest" || via === "some" ? rest : q, posts, stock, via, rest, pages, fixed };
+  return { open: true, words: via === "rest" || via === "some" ? rest : q, posts, stock, via, rest, pages, fixed: !!fixed };
 }
 
 // A word as the reader sees it in a title, so "S&P" or "10-Q" is marked whole.
