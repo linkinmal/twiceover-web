@@ -14,6 +14,7 @@ const DATA = {
     post("play/coin", "Oracle coin game", { k: "game", m: "oracle coin game" }),
     post("earnings-week", "Earnings this week", { m: "earnings this week" }),
     post("nvidia-filing", "Nvidia files late", { s: ["NVDA"], m: "nvidia files late nvda" }),
+    post("reading-filings", "Reading a 10-Q", { m: "reading a 10q" }),
   ],
   symbols: [["DAL", "DELTA AIR LINES, INC."], ["NVDA", "NVIDIA CORP"], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
   words: { stop: ["the", "is", "what"], plain: ["open"], everyday: [] },
@@ -237,9 +238,14 @@ describe("a stock with other words, and our own pages", () => {
     await new Promise((r) => setTimeout(r, 550));
     expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^No post matches\. Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
   });
-  it.each([["tsla - earnings", "“earnings”"], ["tsla-earnings", "“earnings”"], ["TSLA Earnings", "“Earnings”"]])("%s labels the other words %s", async (query, label) => {
+  it.each([["tsla - earnings", "“earnings”"], ["tsla-earnings", "“earnings”"], ["TSLA Earnings", "“Earnings”"], ["tsla & earnings", "“earnings”"]])("%s labels the other words %s", async (query, label) => {
     await type(query);
     expect($(".s-lab").textContent).toBe(`Posts on ${label}:`);
+  });
+  it("tsla 10 q: the form number reads as one word in the label", async () => {
+    await type("tsla 10 q");
+    expect.soft($(".s-lab").textContent).toBe("Posts on “10q”:");
+    expect.soft(links()).toEqual([GO("TSLA", "has-post"), "/blog/reading-filings"]);
   });
   it("nvda earnings: the posts on the stock under its symbol first, the analysis last and sticky", async () => {
     await type("NVDA earnings");

@@ -163,8 +163,10 @@ export function search(raw, data) {
   // A `$` before a word that is no symbol ("$oracle") is read as if it were not there.
   if (!ctx.names.has(dollar?.toUpperCase())) dollar = null;
   const body = typed.replace(/(^|\s)\$/g, "$1").trim();
-  // Apostrophes go, as in a company's name: "McDonald's" is "mcdonalds", and "nvidia's" still finds "nvidia" as a plural.
-  const all = words(body.replace(/['’]/g, ""));
+  // Posts read a possessive as its word ("nvda's" is "nvda"); a name is also tried with its apostrophe dropped, as the
+  // SEC writes it ("McDonald's" is "mcdonalds").
+  const all = words(body);
+  const bare = words(body.replace(/['’]/g, ""));
   const none = { open: false, words: [], posts: [], stock: null, via: null, rest: [], pages: [] };
   if (!body) return none;
 
@@ -211,10 +213,13 @@ export function search(raw, data) {
     found: for (let i = 0; i < all.length; i++) {
       if (filler(all[i])) continue;
       for (let n = Math.min(4, all.length - i); n > 0; n--) {
-        const run = all.slice(i, i + n);
-        if (filler(run[n - 1])) continue;
-        const kept = run.filter((w) => !filler(w));
-        const hit = runStock(run, kept, q.length > kept.length, ctx);
+        if (filler(all[i + n - 1])) continue;
+        let hit;
+        for (const list of bare.length === all.length ? [all, bare] : [all]) {
+          const run = list.slice(i, i + n);
+          const kept = run.filter((w) => !filler(w));
+          hit ??= runStock(run, kept, q.length > kept.length, ctx);
+        }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
         rest = [...all.slice(0, i), ...all.slice(i + n)].filter((w) => !filler(w));
