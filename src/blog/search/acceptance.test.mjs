@@ -70,6 +70,11 @@ describe("the acceptance table", () => {
     expect(urls(query)).toContain(page);
   });
 
+  // An options word that is also a company: the stock is offered, and the box keeps the topics (box.test.mjs).
+  it("delta offers the airline's stock", () => {
+    expect(offered("delta")).toBe("DAL");
+  });
+
   it("marks the game and the tool as such", () => {
     const kind = (q, u) => search(q, data).posts.find((p) => p.u === u)?.k;
     expect.soft(kind("assignment", "/blog/play/choose-your-path-assignment")).toBe("game");

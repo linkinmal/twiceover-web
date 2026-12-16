@@ -4,6 +4,7 @@ import {
   refererOrigin,
   isHtmlPageView,
   isStylesheetLoad,
+  isSearchDataLoad,
   stylesheetMetricPath,
   buildAppRedirect,
   readTicker,
@@ -12,8 +13,17 @@ import {
   GO_DESTINATIONS,
 } from "./index.js";
 import worker from "./index.js";
+import * as entry from "./index.js";
 
 const SELF = "https://twiceover.io";
+
+// The Workers runtime reads every export of the entry module as a handler and will not start on a string or a
+// number. No unit test or gate runs that runtime, so it is pinned here.
+describe("the entry module", () => {
+  it("exports functions and objects only", () => {
+    for (const [name, value] of Object.entries(entry)) expect(["function", "object"], name).toContain(typeof value);
+  });
+});
 
 describe("readUtm", () => {
   it("reads exactly the three UTM keys, defaulting missing ones to empty string", () => {
@@ -191,6 +201,45 @@ describe("fetch — stylesheet loads (browser count, #4704)", () => {
     await worker.fetch(new Request("https://twiceover.io/pricing"), env);
     expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
     expect(env.SITE_METRICS.writeDataPoint.mock.calls[0][0].blobs[0]).toBe("/pricing");
+  });
+});
+
+describe("fetch — the blog search's data file (the box's first open, #4725)", () => {
+  const FILE = `${SELF}/js/blog-search-index.js`;
+  const js = (status = 200, type = "text/javascript; charset=utf-8") =>
+    new Response(status === 200 ? "export default {};" : null, { status, headers: status === 200 ? { "content-type": type } : {} });
+  async function load(url, response, init) {
+    const env = { SITE_METRICS: { writeDataPoint: vi.fn() }, ASSETS: { fetch: vi.fn().mockResolvedValue(response) } };
+    const request = new Request(url, init);
+    request.cf = { country: "US" };
+    const served = await worker.fetch(request, env);
+    return { served, writes: env.SITE_METRICS.writeDataPoint.mock.calls, env };
+  }
+
+  it("records one row: the literal path, no UTM and no referrer from our own page", async () => {
+    const { served, writes } = await load(`${FILE}?q=secret&utm_source=x`, js(), { headers: { referer: `${SELF}/blog/a-post?q=secret` } });
+    expect(await served.text()).toBe("export default {};");
+    expect(served.headers.get("content-security-policy")).toBeTruthy();
+    expect(writes).toEqual([[{ blobs: ["/js/blog-search-index.js", "", "", "", "", "US"], indexes: ["/js/blog-search-index.js"] }]]);
+  });
+
+  it.each([
+    ["a 304", FILE, js(304)],
+    ["a 404", FILE, js(404)],
+    ["a HEAD", FILE, js(), { method: "HEAD" }],
+    ["the search bundle", `${SELF}/js/blog-search.js`, js()],
+    ["a longer path", `${FILE}.map`, js()],
+  ])("records nothing for %s", async (_, url, response, init) => {
+    expect((await load(url, response, init)).writes).toEqual([]);
+  });
+
+  it("is not a load when the answer is not JavaScript", () => {
+    expect(isSearchDataLoad(new Request(FILE), js(200, "text/html"), "/js/blog-search-index.js")).toBe(false);
+  });
+
+  it("serves the file when the metrics write throws", async () => {
+    const env = { SITE_METRICS: { writeDataPoint: vi.fn(() => { throw new Error("quota"); }) }, ASSETS: { fetch: vi.fn().mockResolvedValue(js()) } };
+    expect((await worker.fetch(new Request(FILE), env)).status).toBe(200);
   });
 });
 

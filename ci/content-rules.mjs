@@ -411,8 +411,8 @@ const SEARCH_FORBIDDEN = Object.freeze([
   /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\bsrcdoc\b/, /javascript:/i,
   /setAttribute\(\s*["'`]on/i, /\.on[a-z]+\s*=(?!=)/,
 ]);
-const LINK_FUNCTION = /function analysisHref\(symbol\) \{[\s\S]*?\n\s*\}/g;
-const LINK_LITERALS = ["new URLSearchParams(", '["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"]', "`/go/try?${"];
+const LINK_FUNCTION = /function analysisHref\(symbol, hasPost\) \{[\s\S]*?\n\s*\}/g;
+const LINK_LITERALS = ["new URLSearchParams(", '["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"], ["utm_campaign", hasPost ? "has-post" : "no-post"]', "`/go/try?${"];
 const DATA_IMPORT = `import("${SEARCH_DATA}")`;
 
 /** @param {string} js the built /js/blog-search.js @returns {string[]} */

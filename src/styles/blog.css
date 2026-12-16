@@ -695,8 +695,9 @@
   .s-go small{grid-column:2;font:400 12.5px/1.3 var(--sfu);color:#6B6358}
   .s-go i{grid-column:3;grid-row:1/3;font-style:normal;font-size:19px;color:#23436F}
   .s-msg{margin:0;padding:13px 16px 4px;font:600 15px/1.35 var(--sfu);overflow-wrap:anywhere}
-  .s-msg+.s-go{margin-top:10px}
+  .s-msg+.s-go{position:static;margin-top:10px}
   .s-sub{margin:0;padding:2px 16px 10px;font:400 13.5px/1.4 var(--sfu);color:var(--smut)}
+  .s-go+.s-sub{padding-top:14px}
   .s-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 16px 16px}
   .s-chips a{display:inline-flex;align-items:center;min-height:30px;padding:7px 10px;border:1px solid var(--sline);border-radius:99px;font:400 11px/1.1 var(--sfu);letter-spacing:.07em;text-transform:uppercase;text-decoration:none}
   .s-cnt{margin:0;padding:9px 16px 7px;border-bottom:1px solid var(--sline);font:400 12px/1.2 var(--sfu);letter-spacing:.06em;text-transform:uppercase;color:var(--smut)}

@@ -13,7 +13,7 @@ const DATA = {
     post("oracle-cash", "Oracle and its free cash flow", { s: ["ORCL"], m: "oracle free cash flow orcl" }),
     post("play/coin", "Oracle coin game", { k: "game", m: "oracle coin game" }),
   ],
-  symbols: [["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
+  symbols: [["DAL", "DELTA AIR LINES, INC."], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
 };
 const HTML = `<div class="srch" data-search hidden><label for="blog-q">Search the blog</label><div class="s-box"><input id="blog-q" type="search" role="combobox" aria-expanded="false"></div><p class="vh" role="status"></p><template></template></div><p id="outside">x</p>`;
 const SPARE = `<svg class="gm"></svg><a href="/blog/topic/option-math" data-topic="option-math" data-chip>How options are priced</a><a href="/blog/topic/earnings" data-topic="earnings" data-chip>Earnings</a>`;
@@ -74,7 +74,7 @@ describe("before the reader does anything", () => {
 describe("suggestions", () => {
   it("lists the posts, then the one stock, with the first row selected", async () => {
     await type("oracle");
-    expect.soft(links()).toEqual(["/blog/oracle-cash", "/blog/play/coin", "/go/try?ticker=ORCL&utm_source=blog&utm_medium=search"]);
+    expect.soft(links()).toEqual(["/blog/oracle-cash", "/blog/play/coin", "/go/try?ticker=ORCL&utm_source=blog&utm_medium=search&utm_campaign=has-post"]);
     expect.soft(selected()).toBe("/blog/oracle-cash");
     expect.soft(input.getAttribute("aria-expanded")).toBe("true");
     expect.soft(input.getAttribute("aria-activedescendant")).toBe($('[aria-selected="true"]').id);
@@ -90,11 +90,24 @@ describe("suggestions", () => {
     await type("or");
     expect.soft(open()).toBe(true);
   });
-  it("says a stock has no post and offers its analysis", async () => {
-    await type("$tsla");
-    expect.soft($(".s-msg").textContent).toBe("No post on TSLA yet.");
-    expect.soft(links()).toEqual(["/go/try?ticker=TSLA&utm_source=blog&utm_medium=search"]);
-    expect.soft(selected()).toBe(links()[0]);
+  const GO = (symbol) => `/go/try?ticker=${symbol}&utm_source=blog&utm_medium=search&utm_campaign=no-post`;
+  const TOPIC_LINKS = ["/blog/topic/option-math", "/blog/topic/earnings"];
+  it.each([["$tsla", "TSLA"], ["delta", "DAL"]])("with no post for %s, offers the analysis and keeps the topics", async (query, symbol) => {
+    await type(query);
+    expect.soft($(".s-msg").textContent).toBe(`No post matches “${query}”.`);
+    expect.soft($(".s-sub").textContent).toBe("Or pick a topic:");
+    expect.soft(links()).toEqual([GO(symbol), ...TOPIC_LINKS]);
+    expect.soft(selected()).toBe(GO(symbol));
+    expect.soft(panel().classList.contains("has-go")).toBe(false); // the row is at the top, not sticky
+  });
+  it("moves from the analysis row through the topics and wraps", async () => {
+    await type("delta");
+    key("ArrowDown");
+    expect.soft(selected()).toBe(TOPIC_LINKS[0]);
+    key("ArrowUp");
+    expect.soft(selected()).toBe(GO("DAL"));
+    key("ArrowUp");
+    expect.soft(selected()).toBe(TOPIC_LINKS[1]);
   });
   it("offers the topics when nothing matches, the query shown as typed and never as markup", async () => {
     await type('<img src=x onerror="1">');
@@ -124,7 +137,7 @@ describe("keys and pointer", () => {
     key("ArrowUp");
     expect.soft(selected()).toContain("/go/try");
     key("Enter");
-    expect.soft(clicked).toEqual(["/go/try?ticker=ORCL&utm_source=blog&utm_medium=search"]);
+    expect.soft(clicked).toEqual(["/go/try?ticker=ORCL&utm_source=blog&utm_medium=search&utm_campaign=has-post"]);
   });
   it("does nothing on Enter when nothing is selected, or while an input method is composing", async () => {
     await type("zzqx");
