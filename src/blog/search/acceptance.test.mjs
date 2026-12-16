@@ -400,7 +400,12 @@ describe("re-test of the matching pass", () => {
     expect(offered(query)).toBe(stock);
   });
 
-  it.each(["open interest", "low iv", "cash secured put", "key levels", "gap up", "cost basis", "net debit", "all time high", "earnings play", "price target", "bull put spread", "options flow", "unusual options", "best options strategy"])(
+  it.each([
+    "open interest", "low iv", "cash secured put", "key levels", "gap up", "cost basis", "net debit", "all time high", "earnings play", "price target", "bull put spread", "options flow", "unusual options", "best options strategy",
+    // The PM's and the Architect's qualifier rows, and the Designer's: a word before "earnings" or "options" that is not on `cue`.
+    "next earnings", "next earnings date", "post earnings", "post earnings drift", "good earnings", "real earnings", "beat earnings", "fast earnings",
+    "tech earnings", "big tech earnings", "pre earnings", "call options", "stock options", "weekly options", "best options", "trade options", "real options", "hot options",
+  ])(
     "%s still offers no stock",
     (query) => {
       expect(offered(query)).toBeNull();

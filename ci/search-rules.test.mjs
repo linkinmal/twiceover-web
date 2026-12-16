@@ -65,7 +65,7 @@ describe("the search bundle", () => {
 
 describe("the data module", () => {
   const row = { u: "/blog/a-post", t: "T", d: "2026-10-01", k: "post", c: "option-math", s: ["ORCL"], m: "t" };
-  const LISTS = { stop: ["the"], plain: ["open"], everyday: ["market"] };
+  const LISTS = { stop: ["the"], plain: ["open"], everyday: ["market"], cue: ["hood"] };
   const module_ = (posts, symbols = [["ORCL", "ORACLE CORP"]], more = {}) =>
     `export default ${JSON.stringify({ posts, symbols, words: LISTS, aliases: [["oracle corp", "ORCL"]], pages: [], ...more })};`;
   const check = (text, pages = ["/blog/a-post"]) => searchDataFailures(text, pages).join("\n");
@@ -77,7 +77,7 @@ describe("the data module", () => {
     for (const text of [`${module_([row])}fetch("/x");`, "export default make();", "export default {posts:[]};", ""]) expect.soft(check(text), text).toMatch(/nothing else/);
     expect.soft(check('export default {"posts":[],"symbols":[],"run":"x"};', [])).toMatch(/nothing else/);
     expect.soft(check(module_([row], undefined, { run: "x" }))).toMatch(/nothing else/);
-    expect.soft(check(module_([row], undefined, { words: { stop: ["two words"], plain: [], everyday: [] } }))).toMatch(/single lower-case words/);
+    expect.soft(check(module_([row], undefined, { words: { stop: ["two words"], plain: [], everyday: [], cue: [] } }))).toMatch(/single lower-case words/);
     expect.soft(check(module_([row], undefined, { aliases: [["coke", "KO"]] }))).toMatch(/a listed symbol/);
     expect.soft(check(module_([row], undefined, { aliases: Array.from({ length: 61 }, () => ["x", "ORCL"]) }))).toMatch(/at most 60/);
     expect.soft(check(module_([{ ...row, extra: "x" }]))).toMatch(/another shape/);

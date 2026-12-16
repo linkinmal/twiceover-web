@@ -108,6 +108,7 @@ function context(data) {
     stop,
     plain: list("plain"),
     everyday: list("everyday"),
+    cue: list("cue"),
     alias: new Map((data.aliases ?? []).map(([k, s]) => [key(k), s])),
     targets: new Set((data.aliases ?? []).map(([, s]) => s)),
     declared: new Set(data.posts.flatMap((row) => row.s)),
@@ -157,8 +158,9 @@ function runStock(run, kept, several, ctx, cue = false) {
     if (ctx.pageWords.has(w)) return null;
     // With other words around it, a plain trading word ("open interest") or one of the blog's own words whose stock no
     // post is about ("kelly criterion") is the reader's subject, not a company.
-    // Right before "earnings" or "options" a word is the stock the reader asks about ("hood earnings", "plug options"),
-    // and it is offered as if typed with `$`, ahead of the stock the matched posts share (the PM's re-read of fcbae0e).
+    // Right before "earnings" or "options", a word on the `cue` list is the stock the reader asks about ("hood earnings",
+    // "plug options"), offered as if typed with `$`, ahead of the stock the matched posts share (the PM's re-read of
+    // fcbae0e). Only listed words: "post earnings" is not POST.
     if (several && ctx.plain.has(w) && !cue) return null;
     const stock = stockFor(run, ctx);
     if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0]) && !cue) return null;
@@ -249,7 +251,7 @@ export function search(raw, data, fixed = null) {
           if (!kept.length) continue;
           hit ??= edge
             ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true))
-            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && /^(earnings|options?)$/.test(all[i + 1] ?? ""));
+            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && ctx.cue.has(run[0]) && /^(earnings|options?)$/.test(all[i + 1] ?? ""));
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);

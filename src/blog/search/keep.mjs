@@ -7,3 +7,10 @@
 export const KEEP = Object.freeze(
   "apple meta visa spy mu tesla nvidia google oracle intel amazon netflix disney nike boeing ford adobe palantir micron broadcom costco walmart chevron exxon pfizer merck shopify uber airbnb paypal starbucks salesforce qualcomm".split(" "),
 );
+
+/**
+ * cue — word-tickers a trader means as the company right before "earnings" or "options" ("hood earnings", "plug
+ * options"), though each is on `plain`. Only these: "post earnings", "next earnings", "good earnings" and "hot options"
+ * stay the reader's words, not POST, NEXT, GOOD or a stock called Hot. The PM extends this list (#4725).
+ */
+export const CUE = Object.freeze("hood coin arm snow shop dis ba ge cat dash spot plug now gap snap target robinhood snowflake".split(" "));
