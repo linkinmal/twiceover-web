@@ -211,7 +211,7 @@ export function isStylesheetLoad(request, response, pathname) {
 }
 
 /**
- * A load of the blog search's data file (ADR 1197 Decision 9): a GET answered 200 with JavaScript for that one
+ * A load of the blog search's data file (ADR 1197 Decision 7): a GET answered 200 with JavaScript for that one
  * path. The box asks for it on first focus, so these rows count browsers that opened the box, once per browser
  * cache (a 304 is not counted). Nothing typed can ride on it: the request carries no query of the reader's.
  */
