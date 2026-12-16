@@ -27,20 +27,20 @@ export const TOPIC_LABELS = Object.freeze({
 /** One line under a topic page's heading; it is also its meta description. Growth's, `ai-team/growth/blog-site-copy.md` section 5. */
 export const TOPIC_DESCRIPTIONS = Object.freeze({
   "option-math": 'Why a call option can lose money when the stock rises. One cause is a fall in implied volatility, which traders call IV crush.',
-  "expiration-assignment": "What happens to an option on its last day. Assignment is when the option's seller has to deliver on the contract.",
+  "expiration-assignment": "Option expiration day and early assignment: what happens when an option's seller has to deliver.",
   "earnings": "How big a move the options market expected before a company's earnings report, and what the stock did after.",
-  "company-events": 'Mergers, tender offers and spin-offs, and what the stock prices say about them.',
+  "company-events": 'Merger offers, in cash or in stock, and what the merger spread says about them.',
   "reading-the-document": 'How to read an 8-K, a late filing notice, an earnings release and other documents filed with the SEC.',
-  "market-plumbing": 'Index rebalances, short trading days and market crashes, and how each one moves stocks.',
-  "macro-fed": 'Fed meetings, inflation reports and rate forecasts, with what the market expected and how prices moved after.',
+  "market-plumbing": 'Index rebalances, short trading days and market crashes: who has to trade, and how much stock changes hands.',
+  "macro-fed": 'Fed meetings, inflation reports and the dot plot: what the Fed forecast, what bond yields point to and how past forecasts turned out.',
   "policy-geopolitics": 'Tariffs, wars and speeches, and what they did to company earnings and stock prices.',
-  "other-markets": 'Markets outside stocks, such as oil and bonds, and what moves their prices.',
-  "sectors-industry": 'The industry numbers behind a move in one sector, such as the weekly oil inventory report.',
-  "risk-sizing-behaviour": 'Position sizing and the Kelly rule: how much of an account goes into one trade.',
+  "other-markets": 'Markets outside stocks, such as oil, and what moves their prices.',
+  "sectors-industry": 'The numbers one industry watches, such as the weekly oil inventory report, and what they measure.',
+  "risk-sizing-behaviour": 'Position sizing and the Kelly criterion: how much of an account goes into one trade.',
   "levels-patterns": 'Support and resistance, gap fills and round numbers, checked against price history.',
-  "positioning-flow": "What big funds' quarterly holdings (the 13F) show, and who is betting against a stock.",
+  "positioning-flow": "What a fund's 13F filing shows about its stocks and options, and what it leaves out.",
   "number-in-the-headline": 'Market statistics from the news, recomputed from the original data.',
-  "how-to-read": 'How to read the yield curve and other charts traders watch.',
+  "how-to-read": 'How to read the yield curve, and what it has signaled.',
 });
 
 /** The line under the index nameplate, and its blurb for page 2 on and the feed (`blog-site-copy.md` section 3). */

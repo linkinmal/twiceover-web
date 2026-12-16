@@ -6,6 +6,7 @@ import BlogBase from "../../layouts/BlogBase.astro";
 import Nameplate from "./Nameplate.astro";
 import Tile from "./Tile.astro";
 import { TOPIC_LABELS, TOPIC_DESCRIPTIONS, INDEX_DESCRIPTION } from "../../blog/labels.mjs";
+import { TOPIC_INTROS } from "../../blog/topic-intros.mjs";
 
 interface Props {
   title: string;
@@ -21,6 +22,8 @@ interface Props {
 const { title, description, topic, topics, items, numbers, basePath, pageNo, pageCount } = Astro.props;
 const href = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
 const label = topic ? TOPIC_LABELS[topic as keyof typeof TOPIC_LABELS] : "";
+// After the posts, never above them: the first post stays on a phone's first screen (blog.md §1 ruling 15).
+const intro = topic && pageNo === 1 ? TOPIC_INTROS[topic as keyof typeof TOPIC_INTROS] : undefined;
 const ds = topic ? TOPIC_DESCRIPTIONS[topic as keyof typeof TOPIC_DESCRIPTIONS] : INDEX_DESCRIPTION;
 ---
 <BlogBase title={title} description={description}>
@@ -44,6 +47,12 @@ const ds = topic ? TOPIC_DESCRIPTIONS[topic as keyof typeof TOPIC_DESCRIPTIONS] 
         {pageNo > 1 && <a href={href(pageNo - 1)} rel="prev">Newer posts<b>Page {pageNo - 1} of {pageCount}</b></a>}
         {pageNo < pageCount && <a href={href(pageNo + 1)} rel="next">Older posts<b>Page {pageNo + 1} of {pageCount}</b></a>}
       </nav>
+    )}
+    {intro && (
+      <section class="about" aria-labelledby="about-h">
+        <h2 id="about-h">About this topic</h2>
+        {intro.map((para) => <p>{para}</p>)}
+      </section>
     )}
     <section class="tops" id="topics" aria-labelledby="topics-h">
       <h2 id="topics-h">Topics</h2>
