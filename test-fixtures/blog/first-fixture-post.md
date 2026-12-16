@@ -11,6 +11,8 @@ figure:
   value: "−21%"
   note: "on a call, with the stock up 4%"
 sources: "Brady Report 1988 | https://archive.org/details/reportofpresiden01unit; NYSE"
+stocks: ""
+terms: ""
 ---
 
 ## What the price held

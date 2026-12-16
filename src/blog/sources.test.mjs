@@ -62,6 +62,8 @@ describe("the post schema requires `sources` and returns entries", () => {
     lens: "concept",
     build: "playable",
     look: "blueprint",
+    stocks: "",
+    terms: "",
   };
   it("parses to [{name, url?}]; a post without it fails, and so does a malformed one", () => {
     const r = postSchema.safeParse({ ...base, sources: `Brady Report 1988 | ${ARCHIVE}; NYSE` });

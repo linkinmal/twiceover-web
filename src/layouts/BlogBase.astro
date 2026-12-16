@@ -7,6 +7,7 @@
 import "../styles/blog-fonts.css";
 import "../styles/blog.css";
 import BlogMark from "../components/blog/BlogMark.astro";
+import SearchBox from "../components/blog/SearchBox.astro";
 import Disclaimer from "../components/Disclaimer.astro";
 import { assertShareImage } from "../blog/url.mjs";
 import { YEAR } from "../config.mjs";
@@ -77,6 +78,7 @@ const preloads = [...new Set([...shellFaces, ...preload])];
           <span class="brand"><a class="b-p" href="/"><BlogMark />TwiceOver</a><a class="b-b" href="/blog">Blog</a></span>
           <nav class="nav" aria-label="Blog"><a href="/blog">Posts</a>{hasHub && <a href={HUB_PATH} aria-current={onHub ? "page" : undefined}>Games and tools</a>}<a href="/blog#topics">Topics</a></nav>
           <a class="door" href={BAR_DOOR_HREF}>Analyze a stock →</a>
+          <SearchBox />
         </header>
         <slot name="meta" />
       </div>
@@ -95,5 +97,7 @@ const preloads = [...new Set([...shellFaces, ...preload])];
         </footer>
       </div>
     </div>
+    {/* The search box's bundle, on every blog page exactly once (ADR 1197). */}
+    <script is:inline defer src="/js/blog-search.js"></script>
   </body>
 </html>

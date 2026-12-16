@@ -1,0 +1,30 @@
+---
+// The blog's search box, the last row of the bar on every blog page (ADR 1197; design build reference
+// blog-search-4725-2026-12-16 section 7). The wrapper is `hidden` until /js/blog-search.js shows it, so a
+// reader with the script blocked meets no dead control; the row keeps its height, so nothing moves when it
+// appears. No form and no name: what is typed never leaves the page. The <template> holds what the panel
+// copies, the topics and the mark: it is inert, and no link in it is on the page until the reader searches.
+import { getPublished } from "../../blog/collection.mjs";
+import { TOPIC_LABELS } from "../../blog/labels.mjs";
+import { PLAYABLES } from "../../blog/playables.mjs";
+
+const posts = await getPublished();
+const withPosts = new Set(posts.map((p) => p.data.topic));
+// Every topic a row can name; a chip only for one that has a page.
+const topics = Object.entries(TOPIC_LABELS).filter(([t]) => withPosts.has(t) || PLAYABLES.some((p) => p.topic === t));
+// Written as a string: the compiler loses a map's variables inside a <template>. Keys and labels are our own constants.
+const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const mark = '<svg class="gm" width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><rect width="16" height="5.5" rx="2.75" fill="currentColor"/><rect x="5" y="8.5" width="16" height="5.5" rx="2.75" fill="currentColor" opacity=".5"/></svg>';
+const spare = mark + topics.map(([t, label]) => `<a href="/blog/topic/${t}" data-topic="${t}"${withPosts.has(t) ? " data-chip" : ""}>${escape(label)}</a>`).join("");
+---
+<div class="srow">
+  <div class="srch" role="search" data-search hidden>
+    <label class="vh" for="blog-q">Search the blog</label>
+    <div class="s-box">
+      <span class="s-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2" /><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+      <input id="blog-q" type="search" maxlength="64" placeholder="Search the blog: NVDA, IV crush" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+    </div>
+    <p class="vh" role="status"></p>
+    <template set:html={spare} />
+  </div>
+</div>

@@ -13,6 +13,7 @@ export default {
   description: "Option payoff calculator: pick one of six option structures, type strikes and premiums, and see profit or loss at expiration at every price.",
   look: "blueprint",
   topic: "option-math",
+  terms: "payoff diagram, profit and loss, breakeven, long call, long put, covered call, cash-secured put, vertical spread, straddle, max loss",
   updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A payoff line: flat, then rising">' +

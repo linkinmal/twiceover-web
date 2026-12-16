@@ -11,6 +11,8 @@
  *
  * Every importer runs under Vite (Astro, Vitest), never plain Node: `import.meta.glob` is Vite's.
  */
+import { readTerms } from "./search/keys.mjs";
+
 const entries = import.meta.glob("/src/playables/*/entry.mjs", { eager: true, import: "default" });
 const bodies = import.meta.glob("/src/playables/*/page.astro");
 
@@ -30,7 +32,10 @@ export function loadPlayable(file, entry, pageKeys) {
   if (entry.slug !== dir) throw new Error(`${file}: slug "${entry.slug}" must equal its directory name "${dir}"`);
   if (!Object.hasOwn(SECTION, entry.kind)) throw new Error(`${file}: kind "${entry.kind}" must be "game" or "tool"`);
   if (!pageKeys.includes(`/src/playables/${dir}/page.astro`)) throw new Error(`${file}: src/playables/${dir}/page.astro is missing`);
-  return Object.freeze({ ...entry, path: `/blog/${SECTION[entry.kind]}/${entry.slug}` });
+  // What blog search matches beyond the title and description (ADR 1197): one line, as in a post's front matter.
+  const terms = readTerms(entry.terms ?? "");
+  if (!terms.ok) throw new Error(`${file}: terms: ${terms.reason}`);
+  return Object.freeze({ ...entry, terms: terms.entries, path: `/blog/${SECTION[entry.kind]}/${entry.slug}` });
 }
 
 export const PLAYABLES = Object.freeze(orderPlayables(Object.entries(entries).map(([file, entry]) => loadPlayable(file, entry, Object.keys(bodies)))));

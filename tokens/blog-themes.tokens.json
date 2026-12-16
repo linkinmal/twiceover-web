@@ -78,6 +78,8 @@
     "ink":    { "$type": "color", "$value": "#16161A" },
     "muted":  { "$type": "color", "$value": "#6A6D75" },
     "rule":   { "$type": "color", "$value": "#DADAD5" },
+    "mark":   { "$type": "color", "$value": "#FBE7A1", "$description": "Blog search (#4725): the ground behind a matched word in the suggestion panel. Ink on it is 14.6:1." },
+    "hover":  { "$type": "color", "$value": "#F3F3EF", "$description": "Blog search (#4725): a suggestion row that is selected or under the pointer. shell.muted on it is 4.65:1." },
     "display": { "$type": "fontFamily", "$value": ["Newsreader", "Source Serif 4", "Georgia", "serif"] },
     "text":    { "$type": "fontFamily", "$value": ["Source Sans 3", "system-ui", "sans-serif"] }
   }

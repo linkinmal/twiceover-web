@@ -34,6 +34,11 @@ import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   toolBundleFailures,
+  SEARCH_DATA,
+  SEARCH_SCRIPT,
+  searchBundleFailures,
+  searchDataFailures,
+  searchWeightFailures,
   IN_APP_PAGES,
   badgeCreditFailures,
   chargeFailures,
@@ -144,6 +149,16 @@ for (const b of built) {
   const file = join(dist, "js", `blog-${slug}.js`);
   if (!existsSync(file)) failures.push(`[BLOG-DOOR] ${b.rel}: no built bundle dist/js/blog-${slug}.js to scan`);
   else failures.push(...toolBundleFailures([{ url: `/js/blog-${slug}.js`, js: readFileSync(file, "utf8") }]));
+}
+// The blog search (ADR 1197): its bundle and its data, as built. Its rows are the post and playable pages above.
+const searchFiles = [SEARCH_SCRIPT, SEARCH_DATA].map((u) => join(dist, u));
+if (!searchFiles.every((f) => existsSync(f))) failures.push(`[BLOG-SEARCH] dist is missing ${SEARCH_SCRIPT} or ${SEARCH_DATA}`);
+else {
+  const [bundle, data] = searchFiles.map((f) => readFileSync(f, "utf8"));
+  const pageUrls = built
+    .filter((b) => pageKind(b.rel, postSlugs) === "post" || /^blog\/(?:play|tools)\/[^/]+\/index\.html$/.test(b.rel))
+    .map((b) => `/${b.rel.replace(/\/index\.html$/, "")}`);
+  failures.push(...searchBundleFailures(bundle), ...searchDataFailures(data, pageUrls), ...searchWeightFailures({ bundle, data }));
 }
 failures.push(...badgeCreditFailures(built));
 failures.push(...dataCreditFailures(built));

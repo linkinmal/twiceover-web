@@ -16,6 +16,8 @@ const post = (over) => ({
   build: "text-led",
   look: "house",
   sources: "Brady Report 1988; NYSE",
+  stocks: "",
+  terms: "",
   ...over,
 });
 const listed = new Set(["NVDA", "ORCL", "MU", "NKE", "ACN", "AVGO", "ADBE", "COST", "CIEN"]);
@@ -69,8 +71,13 @@ describe("terms", () => {
 });
 
 describe("in the post schema", () => {
-  it("is optional, and parsed to lists when present", () => {
-    expect.soft(postSchema.safeParse(post()).success).toBe(true);
+  it("is on every post, \"\" for none, and parsed to lists", () => {
+    expect.soft(postSchema.safeParse(post()).data).toMatchObject({ stocks: [], terms: [] });
+    for (const key of ["stocks", "terms"]) {
+      const without = post();
+      delete without[key];
+      expect.soft(postSchema.safeParse(without).success, `${key} absent`).toBe(false);
+    }
     const r = postSchema.safeParse(post({ stocks: "NVDA", terms: "iv, implied volatility" }));
     expect.soft(r.data?.stocks).toEqual(["NVDA"]);
     expect.soft(r.data?.terms).toEqual(["iv", "implied volatility"]);

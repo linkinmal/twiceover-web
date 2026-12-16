@@ -13,6 +13,7 @@ export default {
   description: "Risk of ruin calculator: choose how much of a $10,000 account each of 100 trades risks, and see how often it falls to $5,000 first.",
   look: "newsprint",
   topic: "risk-sizing-behaviour",
+  terms: "position sizing, risk per trade, drawdown, bet sizing, kelly criterion, risk management",
   updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="Paired bars, one row per size">' +

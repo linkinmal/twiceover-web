@@ -864,3 +864,19 @@ describe("fetch — Content-Security-Policy", () => {
     expect(all[0][1]).not.toMatch(/default-src[\s\S]*default-src/);
   });
 });
+
+// Blog search (#4725) writes nothing into the address, but a reader can type one by hand: the site's measurement must
+// not keep it.
+describe("fetch — a blog address carrying a query", () => {
+  it("records the path without the query, and the referring page to its origin only", async () => {
+    const env = {
+      SITE_METRICS: { writeDataPoint: vi.fn() },
+      ASSETS: { fetch: vi.fn().mockResolvedValue(new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } })) },
+    };
+    const request = new Request("https://twiceover.io/blog?q=secret", { headers: { referer: "https://example.com/find?q=secret" } });
+    await worker.fetch(request, env);
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
+    expect(env.SITE_METRICS.writeDataPoint.mock.calls[0][0].blobs.slice(0, 2)).toEqual(["/blog", "https://example.com"]);
+    expect(JSON.stringify(env.SITE_METRICS.writeDataPoint.mock.calls[0][0])).not.toContain("secret");
+  });
+});

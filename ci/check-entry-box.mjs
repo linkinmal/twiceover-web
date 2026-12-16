@@ -72,7 +72,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { BLOG_SCRIPTS, BLOG_SCRIPT_PATTERN } from "./content-rules.mjs";
+import { BLOG_SCRIPTS, BLOG_SCRIPT_PATTERN, SEARCH_DATA, SEARCH_SCRIPT, readSearchData } from "./content-rules.mjs";
 
 // ── The declared script expectation ─────────────────────────────────────────
 // One row per built page. `inline` counts executable inline <script> blocks (data blocks
@@ -224,6 +224,12 @@ function scanBundleTree(src, readAsset, rel, seen, failures) {
   }
 
   for (const specifier of specifiers) {
+    // The one absolute import on the site (ADR 1197): the search bundle's data module. It is data, not a chunk, so it
+    // is read as JSON rather than walked — words in a post's row must not be read as calls or imports.
+    if (src === SEARCH_SCRIPT && specifier === SEARCH_DATA) {
+      if (!readSearchData(readAsset(SEARCH_DATA))) failures.push(`[security] ${rel}: ${SEARCH_DATA} is missing, or is not \`export default <JSON>;\` — the search may import data and nothing else`);
+      continue;
+    }
     const resolved = resolveSpecifier(src, specifier);
     if (resolved === null) {
       // A non-relative specifier in a BUILT bundle is either an unbundled dependency (which
@@ -262,7 +268,7 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
     seen.add(rel);
     // A page under blog/ is bound by a list, not a per-page row (ADR 1090 Decision 10, relaxing ADR 0810 condition
     // 4(iii); Security consult 1091): no inline executable script, and every external script is a bundle derived
-    // from a playable's client.mjs (BLOG_SCRIPTS). A post can add no script, so no row is needed, and a new page under
+    // from a playable's client.mjs (BLOG_SCRIPTS) or the search's one bundle. A post can add no script, so no row is needed, and a new page under
     // blog/ cannot ship unscanned. Every other check below applies to it unchanged.
     const blog = rel.startsWith("blog/");
     const declared = blog ? { inline: 0, external: null } : expected[rel];
@@ -295,7 +301,7 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
     const seenBundles = new Set();
     if (blog) {
       for (const e of external) {
-        if (!blogScripts.includes(e.src)) failures.push(`[scripts] ${rel}: script src "${e.src}" is not a bundle derived from a src/playables/<slug>/client.mjs`);
+        if (e.src !== SEARCH_SCRIPT && !blogScripts.includes(e.src)) failures.push(`[scripts] ${rel}: script src "${e.src}" is not a bundle derived from a src/playables/<slug>/client.mjs`);
       }
     }
     for (const e of external) {
@@ -347,7 +353,8 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
 /**
  * The blog's bundles are one set seen three ways (ADR 1127 Decision 4; Security's set-equality condition): the list
  * derived from the client files in the checkout, the bundles the build left in dist/js, and the scripts the built
- * pages load. Each page loads its own bundle and no other: /blog/{play,tools}/<slug> loads /js/blog-<slug>.js when a
+ * pages load. The search's two files are in the built set by name (ADR 1197): every blog page loads its bundle exactly
+ * once, and no page loads its data module as a script. Past that, each page loads its own bundle and no other: /blog/{play,tools}/<slug> loads /js/blog-<slug>.js when a
  * client file derives it, and every other page, on or off /blog, loads no blog bundle. A build that holds no playable
  * page at all (no post is published yet, ADR 1090 Decision 2) loads none, so "no page loads it" waits for the first.
  *
@@ -358,8 +365,10 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
 export function scanBlogScripts({ pages, bundles, derived }) {
   const failures = [];
   const built = bundles.map((b) => `/js/${b}`);
-  for (const u of built) if (!derived.includes(u)) failures.push(`[scripts] ${u}: built but not derived from a src/playables/<slug>/client.mjs — a bundle with no client file cannot ship`);
+  const search = [SEARCH_SCRIPT, SEARCH_DATA];
+  for (const u of built) if (!derived.includes(u) && !search.includes(u)) failures.push(`[scripts] ${u}: built but not derived from a src/playables/<slug>/client.mjs — a bundle with no client file cannot ship`);
   for (const u of derived) if (!built.includes(u)) failures.push(`[scripts] ${u}: derived from a client file but not built into dist/js`);
+  for (const u of search) if (!built.includes(u)) failures.push(`[scripts] ${u}: the search file is not built into dist/js`);
 
   const loaded = new Set();
   const playablePage = (rel) => /^blog\/(?:play|tools)\/[^/]+\/index\.html$/.test(rel);
@@ -370,7 +379,10 @@ export function scanBlogScripts({ pages, bundles, derived }) {
     }
     const own = rel.match(/^blog\/(?:play|tools)\/([^/]+)\/index\.html$/)?.[1];
     const ownUrl = own === undefined ? null : `/js/blog-${own}.js`;
-    const srcs = parseScripts(html).external.map((e) => e.src);
+    const all = parseScripts(html).external.map((e) => e.src);
+    const searches = all.filter((src) => src === SEARCH_SCRIPT).length;
+    if (searches !== 1) failures.push(`[scripts] ${rel}: must load ${SEARCH_SCRIPT} exactly once (found ${searches}) — every blog page carries the search box`);
+    const srcs = all.filter((src) => src !== SEARCH_SCRIPT);
     for (const src of srcs) {
       if (!BLOG_SCRIPT_PATTERN.test(src)) {
         if (/^\/js\/blog-/.test(src)) failures.push(`[scripts] ${rel}: script ${src} is outside the bundle pattern /js/blog-<slug>.js`);
