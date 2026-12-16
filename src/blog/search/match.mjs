@@ -178,7 +178,7 @@ function runStock(run, kept, several, ctx) {
  *   mark; `rest` the words a `rest` or `some` list is on, for its label. `via: "some"` is R12: no stock named, and the
  *   posts matching the most of the query's words.
  */
-export function search(raw, data, fixed = false) {
+export function search(raw, data, fixed = null) {
   const ctx = context(data);
   const typed = String(raw).normalize("NFKC").trim();
   let dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
@@ -286,7 +286,7 @@ export function search(raw, data, fixed = false) {
     const fix = (w) =>
       w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
-    if (again.join() !== all.join()) return search(again.join(" "), data, true);
+    if (again.join() !== all.join()) return search(again.join(" "), data, new Set(again.filter((w, i) => w !== all[i])));
   }
   // A query of several words never dead-ends while a real word of it matches a post (R12): the best group only, the
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
@@ -305,11 +305,21 @@ export function search(raw, data, fixed = false) {
     if (top.length) {
       const on = new Set(top.flatMap(([, hit]) => hit));
       rest = pool.filter((w) => on.has(w));
-      posts = order(top.map(([row]) => row), rest);
+      // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; then a
+      // post on a word fewer posts carry ("inflation" before "data"); then one whose title holds the words it matched;
+      // then the usual order, a post before a game or tool, newest first.
+      const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
+      const key = new Map(
+        top.map(([row, hit]) => [
+          row,
+          (fixed && hit.every((w) => fixed.has(w)) ? 1e6 : 0) + Math.min(...hit.map((w) => carry.get(w))) * 2 + (covers(words(row.t), hit) ? 0 : 1),
+        ]),
+      );
+      posts = order(top.map(([row]) => row), rest).sort((a, b) => key.get(a) - key.get(b));
       via = stock ? "rest" : "some";
     }
   }
-  return { open: true, words: via === "rest" || via === "some" ? rest : q, posts, stock, via, rest, pages, fixed };
+  return { open: true, words: via === "rest" || via === "some" ? rest : q, posts, stock, via, rest, pages, fixed: !!fixed };
 }
 
 // A word as the reader sees it in a title, so "S&P" or "10-Q" is marked whole.

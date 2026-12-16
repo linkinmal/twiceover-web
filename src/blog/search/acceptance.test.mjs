@@ -296,7 +296,8 @@ describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
     ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
-    ["selling puts", ["/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
+    // R15: "selling" is rarer than "puts", so the post on sellers leads; the puts posts, game and calculator follow.
+    ["selling puts", ["/blog/1987-crash-four-sellers", "/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
     ["why did oil go negative", ["/blog/oil-below-zero-april-2020"], null],
     ["how to calculate implied move", ["/blog/tools/implied-move-from-a-straddle"], null],
@@ -366,6 +367,15 @@ describe("re-test of the matching pass", () => {
     expect.soft(result.pages.length, query).toBe(1);
     expect.soft(result.posts, query).toEqual([]);
     expect.soft(result.stock, query).toBeNull();
+  });
+
+  // R15, Growth's re-test of fcbae0e: inside a several-word fallback, a post on a rarer word comes first.
+  it("orders a fallback list by the rarer word, a typed word before a guessed one", () => {
+    expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
+    expect.soft(urls("inflation data").slice(0, 2)).toContain("/blog/fed-decision-two-year-above-forecast");
+    expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record");
+    expect.soft(urls("fed meeting")[0]).toBe("/blog/fed-dot-plot-record");
+    expect.soft(urls("earnings play")[0]).toBe("/blog/earnings-this-week-micron-oracle-nike-accenture");
   });
 
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
