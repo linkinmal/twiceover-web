@@ -252,7 +252,7 @@ export function search(raw, data, fixed = null) {
           if (!kept.length) continue;
           hit ??= edge
             ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true))
-            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && ctx.cue.has(run[0]) && /^(earnings|options?)$/.test(all[i + 1] ?? ""));
+            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && ctx.cue.has(run[0]) && /^(earnings|options?|stock|shares|calls|puts)$/.test(all[i + 1] ?? ""));
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
@@ -302,16 +302,18 @@ export function search(raw, data, fixed = null) {
   }
   // A query of several words never dead-ends while a real word of it matches a post (R12): the best group only, the
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
-  // does not count alone. With a stock named, the same group lists the other words' posts; a stock never comes from it.
-  const pool = stock ? rest : q;
+  // counts alone only when it is a blog subject on `topic` ("theta gang", "coin toss"); else "real estate" or "stock
+  // split" would list an unrelated post. Every word is in the pool, a stock's included ("rut qqxqz" keeps the Russell
+  // post); a stock never comes from it.
+  const pool = q;
   // A page row is an answer, so R12 does not run under one ("options flow" is its row alone), as R7 does not.
   if (!posts.length && dollar === null && pool.length > 1 && !pages.length) {
+    const counts = (w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w));
     let best = 0;
     let top = [];
     for (const row of data.posts) {
       const hit = pool.filter((w) => covers(row.m.split(" "), [w]));
-      // A word on `plain` or `everyday` counts only beside one off them, unless it is a blog topic ("kelly", "gap").
-      if (!hit.some((w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w))) || hit.length < best) continue;
+      if (!hit.some(counts) || hit.length < best) continue;
       if (hit.length > best) [best, top] = [hit.length, []];
       top.push([row, hit]);
     }

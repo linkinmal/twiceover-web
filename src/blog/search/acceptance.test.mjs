@@ -176,7 +176,8 @@ describe("the matching pass", () => {
     ["chase", "JPM", [], null],
     ["j&j", "JNJ", [], null],
     ["johnson and johnson", "JNJ", [], null],
-    ["bank of montreal", "BMO", [], null],
+    // Every word is in the R12 pool, a name's own included, so the posts on "bank" follow the offer.
+    ["bank of montreal", "BMO", ["/blog/xiv-prospectus-zero-2018", "/blog/earnings-release-filed-or-furnished"], "rest"],
     ["s&p", "SPY", [], undefined],
     ["spx", "SPY", [], undefined],
     // R8: the kind is searchable.
@@ -296,8 +297,8 @@ describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
     ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
-    // R15: "selling" is rarer than "puts", so the post on sellers leads; the puts posts, game and calculator follow.
-    ["selling puts", ["/blog/1987-crash-four-sellers", "/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
+    // The assignment game is about a put the reader sold, and its terms say so (Growth's re-test of 48c9883).
+    ["selling puts", ["/blog/play/choose-your-path-assignment"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
     ["why did oil go negative", ["/blog/oil-below-zero-april-2020"], null],
     ["how to calculate implied move", ["/blog/tools/implied-move-from-a-straddle"], null],
@@ -483,4 +484,73 @@ describe("re-test of the matching pass", () => {
     // A guarded word still finds its posts; it only names no stock (Growth's re-test of 8e0102f).
     expect.soft(search("open gap", data).stock).toBeNull();
   });
+});
+
+// Growth's re-test of 48c9883 (Decision 5, R12; build reference 7.3 R12): held over every post published today. A
+// word that lists posts alone still lists them with a word nothing matches before or after it, a word naming a stock
+// included ("rut", "spx"). The exceptions are a word on `plain` or `everyday` off `topic` ("stock", "real", and
+// "silence", a company's name on `plain`), and a word that is a page row. A new post whose subject is such a word shows up here only once it is on `topic`.
+describe("a word that lists posts alone keeps them beside a word nothing matches", () => {
+  const today = publishedPosts(all.map((p) => ({ ...p, publishAt: p.data.publishAt })), new Date());
+  const live = searchData({ posts: buildRows({ posts: today, playables: PLAYABLES, symbols: symbolIndex.symbols }), symbols: symbolIndex.symbols });
+  const guarded = new Set([...live.words.plain, ...live.words.everyday]);
+  const common = (w) => guarded.has(w) && !live.words.topic.includes(w);
+  const vocab = [...new Set(live.posts.flatMap((row) => row.m.split(" ")))].filter((w) => /^[a-z0-9]{2,}$/.test(w));
+  const swept = [];
+  const lost = [];
+  for (const w of vocab) {
+    const alone = search(w, live);
+    if (!alone.posts.length || alone.pages.length || common(w)) continue;
+    swept.push(w);
+    for (const q of [`${w} qqxqz`, `qqxqz ${w}`]) {
+      const found = new Set(search(q, live).posts.map((p) => p.u));
+      const missing = alone.posts.filter((p) => !found.has(p.u)).map((p) => p.u);
+      if (missing.length) lost.push([q, missing]);
+    }
+  }
+
+  it("holds for every word that lists posts alone, in either order", () => {
+    expect(swept.length).toBeGreaterThan(100);
+    expect(swept).toEqual(expect.arrayContaining(["theta", "vega", "dte", "coin", "path", "kelly", "gap", "max", "rut", "spx"]));
+    expect(lost).toEqual([]);
+  });
+
+  it("leaves out only the plain words off topic, which show the topics beside a word nothing matches", () => {
+    for (const w of ["stock", "trade", "price", "news", "real", "top"]) expect.soft(common(w), w).toBe(true);
+    for (const q of ["stock split", "why is my stock down", "block trade", "gold price", "cost basis", "real estate", "top gainers", "low float", "beat estimates", "live price", "net debit"])
+      expect.soft(search(q, live).posts, q).toEqual([]);
+    expect.soft(urls("max pain").length).toBeGreaterThan(0);
+  });
+
+  it("reads Growth's eight rows as the word alone does", () => {
+    const OVERNIGHT = "/blog/tools/overnight-call";
+    for (const q of ["theta gang", "theta burn", "positive theta", "45 dte", "dte meaning"]) expect.soft(urls(q), q).toContain(OVERNIGHT);
+    for (const q of ["long vega", "vega exposure", "vega risk"]) expect.soft(urls(q), q).toContain("/blog/iv-crush-call-before-earnings");
+    expect.soft(urls("coin toss")).toEqual(expect.arrayContaining(["/blog/kelly-rule-bet-size", "/blog/play/coin"]));
+    expect.soft(urls("path dependent")).toContain("/blog/play/choose-your-path-assignment");
+  });
+
+  it("offers Citigroup for citi beside any word, and finds the assignment game for a sold put", () => {
+    for (const q of ["citi", "citi stock", "citi earnings", "citi qqxqz"]) expect.soft(offered(q), q).toBe("C");
+    for (const q of ["selling puts", "sold a put"]) expect.soft(urls(q)[0], q).toBe("/blog/play/choose-your-path-assignment");
+  });
+});
+
+// The PM's cue words (#4725, "PM: not yet, on 48c9883"): stock, shares, calls and puts join earnings and options.
+describe("a cue word before stock, shares, calls or puts names its stock", () => {
+  it.each([
+    ["hood stock", "HOOD"], ["coin stock", "COIN"], ["arm stock", "ARM"], ["snow stock", "SNOW"], ["shop stock", "SHOP"],
+    ["dis stock", "DIS"], ["cat stock", "CAT"], ["snap stock", "SNAP"], ["snowflake stock", "SNOW"], ["hood shares", "HOOD"],
+    ["hood calls", "HOOD"], ["coin puts", "COIN"], ["delta stock", "DAL"], ["zoom stock", "ZM"], ["alphabet stock", "GOOGL"],
+    ["intel stock", "INTC"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  it.each(["best stock", "penny stock", "growth stock", "meme stock", "short stock", "covered calls", "long calls", "selling puts", "naked puts", "cash secured puts", "buying calls"])(
+    "%s offers none",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
 });

@@ -13,12 +13,12 @@ export const KEEP = Object.freeze(
  * options"), though each is on `plain`. Only these: "post earnings", "next earnings", "good earnings" and "hot options"
  * stay the reader's words, not POST, NEXT, GOOD or a stock called Hot. The PM extends this list (#4725).
  */
-export const CUE = Object.freeze("hood coin arm snow shop dis ba ge cat dash spot plug now gap snap target robinhood snowflake".split(" "));
+export const CUE = Object.freeze("hood coin arm snow shop dis ba ge cat dash spot plug now gap snap target robinhood snowflake delta zoom alphabet intel".split(" "));
 
 /**
- * topic — words on `plain` that are also a subject of the blog ("kelly", "gap"), so in a query of several words they
- * find their posts on their own ("kelly fraction", "gap fill"). Every other word on `plain` or `everyday` ("stock",
- * "trade") finds posts only beside a word off those lists, or "stock split" would list every post on stocks (build
- * reference 7.3 R12). The Designer and Growth extend it (#4725).
+ * topic — words on `plain` or `everyday` that are a subject of the blog ("theta", "kelly", "coin"), so in a query of
+ * several words they find their posts on their own ("theta gang", "coin toss"). Every other such word finds posts
+ * only beside a word off those lists, or "real estate" and "top gainers" would list an unrelated post (build
+ * reference 7.3 R12, 2e63ee9cb). The Designer and Growth extend it as posts add subjects (#4725).
  */
-export const TOPIC = Object.freeze("kelly gap block target".split(" "));
+export const TOPIC = Object.freeze("kelly gap block target alpha beta delta gamma theta vega dte coin path max".split(" "));
