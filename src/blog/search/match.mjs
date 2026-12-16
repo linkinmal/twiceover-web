@@ -292,7 +292,8 @@ export function search(raw, data, fixed = false) {
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
   // does not count alone. With a stock named, the same group lists the other words' posts; a stock never comes from it.
   const pool = stock ? rest : q;
-  if (!posts.length && dollar === null && pool.length > 1) {
+  // A page row is an answer, so R12 does not run under one ("options flow" is its row alone), as R7 does not.
+  if (!posts.length && dollar === null && pool.length > 1 && !pages.length) {
     let best = 0;
     let top = [];
     for (const row of data.posts) {

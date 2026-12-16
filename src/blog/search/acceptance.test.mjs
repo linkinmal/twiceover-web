@@ -360,6 +360,14 @@ describe("re-test of the matching pass", () => {
     expect.soft(offered(query), query).toBeNull();
   });
 
+  // The Designer's gate on PR 252: a query that gives a page row and no full post match lists the row alone.
+  it.each(["options flow", "unusual options", "key levels", "price target"])("%s gives its page row and no partial posts", (query) => {
+    const result = search(query, data);
+    expect.soft(result.pages.length, query).toBe(1);
+    expect.soft(result.posts, query).toEqual([]);
+    expect.soft(result.stock, query).toBeNull();
+  });
+
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
     ["best buy", "BBY"],
