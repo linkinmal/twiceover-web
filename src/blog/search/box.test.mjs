@@ -288,3 +288,32 @@ describe("two boxes on one page (R10)", () => {
     expect.soft(new Set(ids).size).toBe(ids.length);
   });
 });
+
+// On a game or tool page the end box sits just above the footer: the page grows at its foot so the jump still lands.
+describe("the end box on a short page", () => {
+  it("brings its block to 8 px from the top, and gives the room back when the panel closes", async () => {
+    document.body.innerHTML = HTML.replace(/blog-q/g, "blog-q-end").replace("data-search", "data-search data-end");
+    const box = document.querySelector("[data-search]");
+    box.querySelector("template").innerHTML = SPARE;
+    let y = 580; // at the bottom of a 1000 px page in a 420 px window (a phone with its keyboard up)
+    const pad = () => parseFloat(document.querySelector(".s-pad")?.style.height || "0");
+    const height = () => 1000 + pad();
+    Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, get: height });
+    Object.defineProperty(window, "scrollY", { configurable: true, get: () => y });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 420 });
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation((x, d) => (y = Math.max(0, Math.min(height() - 420, y + d))));
+    box.getBoundingClientRect = () => ({ top: 900 - y, bottom: 960 - y });
+    box.querySelector(".s-box").getBoundingClientRect = () => ({ top: 910 - y, bottom: 954 - y });
+    mount(box, load);
+    const field = box.querySelector("input");
+    field.focus();
+    field.value = "oracle";
+    field.dispatchEvent(new Event("input"));
+    await flush();
+    expect.soft(box.getBoundingClientRect().top).toBe(8);
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect.soft(document.querySelector(".s-pad")).toBeNull();
+    scrollBy.mockRestore();
+    delete document.documentElement.scrollHeight;
+  });
+});

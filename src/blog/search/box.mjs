@@ -53,6 +53,7 @@ export function mount(root, load) {
   let typed = false; // the reader has typed: nothing is drawn before that, and so no analysis link
   let wanted = false; // the panel should be open: false once it is dismissed
   let timer = 0;
+  let pad = null; // room grown at the page's foot, so the end box can reach the top on a short page
   let ids = 0;
 
   function fetchData() {
@@ -243,8 +244,11 @@ export function mount(root, load) {
     const view = window.visualViewport;
     const foot = view ? view.offsetTop + view.height : window.innerHeight;
     if (end && document.activeElement === input && foot - field.getBoundingClientRect().bottom < 300) {
-      const top = root.getBoundingClientRect().top - (view ? view.offsetTop : 0);
-      window.scrollBy(0, top - 8);
+      const top = root.getBoundingClientRect().top - (view ? view.offsetTop : 0) - 8;
+      // A game or tool page ends just under the box: room at its foot lets the jump land, until the panel closes (7.3).
+      pad ??= document.body.appendChild(el("div", "s-pad"));
+      pad.style.height = `${top}px`;
+      window.scrollBy(0, top);
     }
     panel.style.maxHeight = `${Math.max(120, Math.min(460, foot - panel.getBoundingClientRect().top - 8))}px`;
   }
@@ -261,6 +265,8 @@ export function mount(root, load) {
 
   function hide() {
     if (panel) panel.hidden = true;
+    pad?.remove();
+    pad = null;
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-controls");
     input.removeAttribute("aria-activedescendant");
