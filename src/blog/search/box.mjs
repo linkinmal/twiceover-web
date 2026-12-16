@@ -183,7 +183,7 @@ export function mount(root, load) {
       const what = via === "some" ? asTyped(rest) : words.join(" ");
       return {
         nodes: [el("p", "s-sub s-lab", `Posts on “${what}”:`), list(rows), ...(stock ? [analysisRow(stock, true)] : [])],
-        line: `${many(posts.length, "post")} on ${what}${pages.length ? `, then ${pages[0].t}` : ""}${stock ? `, then Analyze ${stock[0]} in TwiceOver` : ""}. The first is selected.`,
+        line: `${many(posts.length, "post")} on ${what}${pages.length ? ", then a TwiceOver page" : ""}${stock ? `, then Analyze ${stock[0]} in TwiceOver` : ""}. The first is selected.`,
         first: 0,
       };
     }

@@ -574,7 +574,34 @@ describe("the words outside a page phrase are still looked up", () => {
     expect.soft(result.stock).toBeNull();
   });
 
-  it.each(["unusual options", "options flow", "price target", "key levels", "support and resistance", "stock forecast", "app store", "our pricing", "connect broker"])(
+  // The PM's rows of the same class (#4725, "PM: not yet, on f8eafcb"): a page row never replaces posts.
+  it.each([
+    ["fed support", "/blog/fed-dot-plot-record"],
+    ["oil resistance", "/blog/weekly-oil-report-adjustment"],
+    ["earnings rsi", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["kelly portfolio", "/blog/kelly-rule-bet-size"],
+    ["earnings app", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["fed pricing", "/blog/fed-dot-plot-record"],
+    ["earnings insiders", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+  ])("%s lists its posts, then the page row", (query, post) => {
+    const result = search(query, data);
+    expect.soft(result.posts.map((p) => p.u)).toContain(post);
+    expect.soft(result.pages.length).toBe(1);
+    expect.soft(result.stock).toBeNull();
+  });
+
+  it("fed outlook leads with a Fed post", () => {
+    expect(urls("fed outlook")[0]).toMatch(/^\/blog\/fed-/);
+  });
+
+  it("today, tomorrow, tonight and latest are filler: options flow today is its row alone, earnings today the earnings posts", () => {
+    expect.soft(search("options flow today", data).posts).toEqual([]);
+    expect.soft(search("options flow today", data).pages.length).toBe(1);
+    expect.soft(urls("earnings today")[0]).toBe(WEEK);
+    expect.soft(urls("latest earnings")[0]).toBe(WEEK);
+  });
+
+  it.each(["unusual options", "options flow", "price target", "key levels", "outlook", "support and resistance", "stock forecast", "app store", "our pricing", "connect broker"])(
     "%s is its page row alone",
     (query) => {
       const result = search(query, data);

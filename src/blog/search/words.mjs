@@ -12,7 +12,7 @@
  *   Alone, such a word is the reader's subject, not the company; its ticker still finds it.
  */
 export const STOP = Object.freeze(
-  "a an and are as at be best by calculate can did do does for from get go how i in is it its me my of on or should the to vs was what when where which who why with work works".split(" "),
+  "a an and are as at be best by calculate can did do does for from get go how i in is it its me my of on or should the to vs was what when where which who why with work works today tomorrow tonight latest".split(" "),
 );
 
 export const PLAIN = Object.freeze(
