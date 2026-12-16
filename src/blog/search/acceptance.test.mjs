@@ -371,6 +371,7 @@ describe("re-test of the matching pass", () => {
 
   // R15, Growth's re-test of fcbae0e: inside a several-word fallback, a post on a rarer word comes first.
   it("orders a fallback list by the rarer word, a typed word before a guessed one", () => {
+    expect.soft(urls("crash puts")[0]).toBe("/blog/1987-crash-four-sellers");
     expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
     expect.soft(urls("inflation data").slice(0, 2)).toContain("/blog/fed-decision-two-year-above-forecast");
     expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record");
@@ -379,6 +380,11 @@ describe("re-test of the matching pass", () => {
   });
 
   // The PM's re-read of fcbae0e, if cheap: a known real word is never corrected ("block" is not "black").
+  it("does not correct a word that finds a post on its own", () => {
+    expect.soft(urls("selling calls")).toContain("/blog/early-assignment-before-dividend");
+    expect.soft(search("selling calls", data).words).toContain("calls");
+  });
+
   it("does not correct a known real word", () => {
     expect.soft(search("block trade", data).words).toContain("block");
     expect.soft(search("block trade", data).fixed).toBe(false);

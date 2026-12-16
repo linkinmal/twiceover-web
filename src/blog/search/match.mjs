@@ -287,9 +287,10 @@ export function search(raw, data, fixed = null) {
   if (!fixed && dollar === null && !posts.length && !pages.length) {
     // One wrong letter (R7) first, then one more search, which ends in R12 if it must. A word is corrected to the blog
     // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock,
-    // nor a known real word on `plain` or `everyday` ("block" is not "black").
+    // nor a known real word on `plain` or `everyday` ("block" is not "black"), nor a word that finds a post on its own
+    // ("calls", a plural of the blog's "call", is not "falls").
     const fix = (w) =>
-      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || ctx.plain.has(w) || ctx.everyday.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
+      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || ctx.plain.has(w) || ctx.everyday.has(w) || held.has(w) || find([w]).length ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
     if (again.join() !== all.join()) return search(again.join(" "), data, new Set(again.filter((w, i) => w !== all[i])));
   }
@@ -311,13 +312,13 @@ export function search(raw, data, fixed = null) {
       const on = new Set(top.flatMap(([, hit]) => hit));
       rest = pool.filter((w) => on.has(w));
       // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; then a
-      // post on a word fewer posts carry ("inflation" before "data"); then one whose title holds the words it matched;
+      // post on a word fewer posts carry ("inflation" before "data"); then one whose title holds a word it matched;
       // then the usual order, a post before a game or tool, newest first.
       const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
       const key = new Map(
         top.map(([row, hit]) => [
           row,
-          (fixed && hit.every((w) => fixed.has(w)) ? 1e6 : 0) + Math.min(...hit.map((w) => carry.get(w))) * 2 + (covers(words(row.t), hit) ? 0 : 1),
+          (fixed && hit.every((w) => fixed.has(w)) ? 1e6 : 0) + Math.min(...hit.map((w) => carry.get(w))) * 2 + (hit.some((w) => covers(words(row.t), [w])) ? 0 : 1),
         ]),
       );
       posts = order(top.map(([row]) => row), rest).sort((a, b) => key.get(a) - key.get(b));
