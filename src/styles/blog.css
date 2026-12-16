@@ -681,7 +681,8 @@
   .s-pan ul{list-style:none;margin:0;padding:0}
   .s-it{display:block;text-decoration:none;padding:11px 16px 12px;border-top:1px solid var(--sline)}
   .s-pan li:first-child .s-it{border-top:0}
-  .s-it:hover,.s-it.on,.s-chips a:hover,.s-chips a.on{background:var(--shover);box-shadow:inset 3px 0 0 var(--sink)}
+  .s-it:hover,.s-it.on{background:var(--shover);box-shadow:inset 3px 0 0 var(--sink)}
+  .s-chips a:hover,.s-chips a.on{background:var(--shover);border-color:var(--sink)}
   .s-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 16.5px/1.27 var(--sfd);letter-spacing:-.004em}
   .s-m{display:block;margin-top:4px;font:400 12.5px/1.4 var(--sfu);color:var(--smut)}
   .s-sym{font-family:"Source Code Pro",ui-monospace,monospace;font-weight:600;font-size:.96em;letter-spacing:0}
