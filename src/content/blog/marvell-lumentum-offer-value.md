@@ -16,6 +16,8 @@ image:
   source: "Lumentum SEC filing, 2 Nov 2026; Nasdaq closing prices"
   licence: "Own chart"
 sources: "Lumentum SEC filing | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169d8k.htm; Merger agreement | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169dex21.htm; Joint release | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169dex991.htm; Nasdaq closing prices"
+stocks: "MRVL, LITE"
+terms: "stock-for-stock merger, exchange ratio, fixed exchange ratio, merger arbitrage, deal spread, acquisition, takeover, 8-k, collar, termination fee"
 ---
 
 Marvell's offer for Lumentum is paid in Marvell shares, so the offer's dollar value moves every day Marvell trades. Each Lumentum share becomes 4.5 Marvell shares when the deal closes. The joint release priced that at "approximately $1,132", using Marvell's close on 28 October. At Monday's close, Marvell stood at $171.41 and the same 4.5 shares were worth $771.35.

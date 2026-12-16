@@ -13,6 +13,8 @@ image:
   source: "Credit Suisse; US Court of Appeals, Second Circuit, 2021"
   licence: "Own chart"
 sources: "Credit Suisse terms for XIV, 29 Jan 2018 | https://www.sec.gov/Archives/edgar/data/1053092/000095010318000969/dp85741_424b2-vix48.htm; Credit Suisse terms for XIV, 30 Nov 2010 | https://www.sec.gov/Archives/edgar/data/1053092/000095010310003543/dp20129_424b2-vlsetn1.htm; Credit Suisse notice, 6 Feb 2018 | https://www.sec.gov/Archives/edgar/data/1053092/000095010318001572/dp86358_ex9901.htm; Second Circuit, Set Capital v. Credit Suisse | https://www.courtlistener.com/opinion/4877428/set-capital-llc-v-credit-suisse-group-ag/; Cboe VIX, via FRED | https://fred.stlouisfed.org/series/VIXCLS"
+stocks: ""
+terms: "volmageddon, etn, exchange-traded note, inverse vix, vix futures, pricing supplement, prospectus, acceleration event, vix, credit suisse, velocityshares, short vol"
 ---
 
 XIV was a popular bet against market fear, and its own terms said, from the day it launched in 2010, that its long-term expected value was zero. On 5 February 2018 it lost 96% of its value in a few hours. Traders still call that day Volmageddon.

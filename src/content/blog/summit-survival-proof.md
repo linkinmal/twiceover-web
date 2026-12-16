@@ -13,6 +13,8 @@ image:
   source: "Interactive Brokers daily closes"
   licence: "Own chart"
 sources: "FDA letter, 13 Nov 2026 | https://download.open.fda.gov/crl/CRL_BLA761524_20261113.pdf; Summit release, 30 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1599298/000159929826000097/a2026_prx1130xharmoni-3s.htm; Summit quarterly report, Sept 2026 | https://www.sec.gov/Archives/edgar/data/1599298/000159929826000090/smmt-20260930.htm; AstraZeneca purchase filing, Sept 2026 | https://www.sec.gov/Archives/edgar/data/1599298/000119312526405776/d178892d8k.htm; Summit call transcript, 30 Nov 2026 | https://stockanalysis.com/stocks/smmt/transcripts/806277-investor-update/"
+stocks: "SMMT"
+terms: "progression-free survival, pfs, overall survival, fda refusal, clinical trial data, biotech stock, nsclc, trial results"
 ---
 
 Summit Therapeutics closed at $20.41 on Monday, up 92% from $10.63. Among 603 lung cancer patients, its drug plus chemotherapy kept the cancer from growing longer than Keytruda plus chemotherapy did. Keytruda is the drug doctors already use. Summit has not yet shown that its patients live longer.

@@ -8,6 +8,8 @@ build: "text-led"
 look: "night-desk"
 hit: "short"
 sources: "Cboe market volume | https://www.cboe.com/markets/us/equities/market-statistics/historical-market-volume; NYSE hours | https://www.nyse.com/trade/hours-calendars; FRED S&P 500 | https://fred.stlouisfed.org/series/SP500; WHO, 26 Nov 2021; FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360"
+stocks: ""
+terms: "early close, black friday trading, trading volume, options expiration early close, low volume, omicron"
 ---
 
 The day after Thanksgiving is one of the two quietest trading days in most years, because the market is open for only half of it. On average, hour for hour, it trades about as many shares as a normal day. This year the session runs from 9:30 a.m. to 1:00 p.m. New York time, on Friday 27 November.

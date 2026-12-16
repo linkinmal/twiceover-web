@@ -8,6 +8,8 @@ build: "text-led"
 look: "risograph"
 hit: "Broadcom"
 sources: "Broadcom notice | https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026; Synopsys notice | https://news.synopsys.com/2026-11-05-Synopsys-Announces-Earnings-Release-Date-For-Fourth-Quarter-and-Fiscal-Year-2026; Company announcements; Interactive Brokers daily prices; SEC EDGAR | https://www.sec.gov/edgar/search/"
+stocks: "AVGO, ADBE, COST, CIEN"
+terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---
 
 Broadcom is the report that matters most this week. It reports after the close on Wednesday 9 December, and its stock moved more than 11% the session after two of its last four reports. Ciena reports before the open the next morning. So Ciena's own report lands on a stock that has already traded Broadcom's numbers for a whole evening. That pairing is what makes Wednesday night the week's main event. The table has the reports traders will watch most, Tuesday to Thursday, with the move after each of its last four.

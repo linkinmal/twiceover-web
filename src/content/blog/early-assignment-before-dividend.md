@@ -13,6 +13,8 @@ image:
   source: "TwiceOver’s Position section"
   licence: "Own chart"
 sources: "Cboe on dividend risk | https://www.cboe.com/insights/posts/dont-get-stuck-paying-the-dividend-on-your-short-trade/; OIC on covered calls | https://www.optionseducation.org/strategies/all-strategies/covered-call-buy-write; OIC on T+1 | https://www.optionseducation.org/news/understanding-t-1-conversion; FINRA Notice 24-04 | https://www.finra.org/rules-guidance/notices/24-04; FINRA on assignment | https://www.finra.org/investors/insights/trading-options-understanding-assignment"
+stocks: ""
+terms: "dividend risk, covered call, extrinsic value, early exercise, t+1"
 ---
 
 You sold a call, and it can be exercised before it expires. Exercise is most likely on the last day before the stock goes ex-dividend, when the call is in the money and the dividend is worth more than its time value.

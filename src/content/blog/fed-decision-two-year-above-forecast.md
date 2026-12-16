@@ -13,6 +13,8 @@ image:
   source: "Federal Reserve and US Treasury data, drawn as TwiceOver’s macro section"
   licence: "Own chart"
 sources: "Fed statement, 16 Sep 2026 | https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm; Fed projections, Sep 2026 | https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm; US Treasury yield curve; BLS CPI release | https://www.bls.gov/news.release/cpi.nr0.htm; FRED | https://fred.stlouisfed.org"
+stocks: ""
+terms: "fomc, federal funds rate, 2-year treasury yield, treasury yields, fed rate hike, fed projections, 10-year yield, inflation"
 ---
 
 Bond traders expect the Fed to take interest rates higher than its own forecast says. On Monday the US government paid 4.68% a year to borrow for two years. The Fed’s September forecast has the Fed’s rate ending this year near 4.1% and staying there through 2027. The Fed announces today’s decision at 2:00 p.m. New York time.

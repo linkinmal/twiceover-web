@@ -16,6 +16,8 @@ image:
   source: "Silence Therapeutics SEC filing, 19 Oct 2026"
   licence: "Own chart"
 sources: "Silence Therapeutics SEC filing | https://www.sec.gov/Archives/edgar/data/1479615/000119312526424695/d172259d8k.htm; Transaction agreement | https://www.sec.gov/Archives/edgar/data/1479615/000119312526424695/d172259dex21.htm; US Treasury bill rates; Stock Analysis | https://stockanalysis.com/stocks/sln/history/; Takeover Code Rule 21.2 | https://code.thetakeoverpanel.org.uk/tp/rules/rule-21/rule-21-2.html"
+stocks: "SLN"
+terms: "merger arbitrage, merger spread, deal spread, scheme of arrangement, termination fee, takeover, american depositary share, adr, 8-k"
 ---
 
 Silence Therapeutics closed Monday at $19.58, 42 cents under the $20.00 in cash that Merck KGaA, the German drug group, has agreed to pay for each Silence share listed on Nasdaq. The same $19.58 put in a six-month Treasury bill would earn about 38 cents by the end of March. That leaves about 4 cents for the risk that the deal breaks, so the price treats it as close to done. The company's own filing lists what still has to happen first.

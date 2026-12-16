@@ -8,6 +8,8 @@ build: "text-led"
 look: "night-desk"
 hit: "loses money"
 sources: "Haghani and Dewey, 2017 | https://arxiv.org/abs/1701.01427; Kelly, 1956"
+stocks: ""
+terms: "kelly criterion, position sizing, bet sizing, optimal bet size, over-betting, risk management, kelly formula, victor haghani, richard dewey, john kelly"
 ---
 
 ## In plain words

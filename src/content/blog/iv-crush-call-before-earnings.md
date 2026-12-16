@@ -8,6 +8,8 @@ build: "text-led"
 look: "neon"
 hit: "can lose 21%"
 sources: "Black and Scholes, 1973; Overnight call calculator | https://twiceover.io/blog/tools/overnight-call; Own calculation"
+stocks: ""
+terms: "implied volatility, volatility crush, earnings options, call option, option time decay, vol crush, vega"
 ---
 
 A call bought the night before earnings has the expected jump built into its price. Once the news is out, that part of the price drains away. Traders call the drain IV crush, where IV stands for implied volatility. In the example below the stock rises 4% overnight, and the call loses 21% of its value.

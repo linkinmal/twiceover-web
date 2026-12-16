@@ -11,6 +11,8 @@ figure:
   value: "6 of 14"
   note: "earnings releases put under the extra rule"
 sources: "Citigroup 8-K | https://www.sec.gov/Archives/edgar/data/831001/000110465926115323/c-20261013x8k.htm; SEC Form 8-K | https://www.sec.gov/files/form8-k.pdf; Exchange Act Section 18 | https://www.law.cornell.edu/uscode/text/15/78r; SEC EDGAR"
+stocks: "C"
+terms: "8-k, form 8-k, item 2.02, filed vs furnished, exhibit 99.1, non-gaap, regulation g, edgar, jane fraser"
 ---
 
 ## In plain words
