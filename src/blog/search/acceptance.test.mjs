@@ -13,7 +13,7 @@ import { publishedPosts } from "../publish.mjs";
 import { postSchema } from "../schema.mjs";
 import { buildRows, searchData } from "./index.mjs";
 import { KEEP } from "./keep.mjs";
-import { companyName, search, starts } from "./match.mjs";
+import { companyName, search } from "./match.mjs";
 
 const DIR = join(process.cwd(), "src/content/blog");
 const all = readdirSync(DIR).map((file) => {
@@ -176,7 +176,7 @@ describe("the matching pass", () => {
     ["chase", "JPM", [], null],
     ["j&j", "JNJ", [], null],
     ["johnson and johnson", "JNJ", [], null],
-    // R16: every word is in the pool, a name's own included, so the posts on "bank" follow the offer.
+    // Every word is in the R12 pool, a name's own included, so the posts on "bank" follow the offer.
     ["bank of montreal", "BMO", ["/blog/xiv-prospectus-zero-2018", "/blog/earnings-release-filed-or-furnished"], "rest"],
     ["s&p", "SPY", [], undefined],
     ["spx", "SPY", [], undefined],
@@ -296,7 +296,7 @@ describe("one wrong letter", () => {
 describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
-    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings", "play"]], // the games follow, on "play"
+    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
     // The assignment game is about a put the reader sold, and its terms say so (Growth's re-test of 48c9883).
     ["selling puts", ["/blog/play/choose-your-path-assignment"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
@@ -486,16 +486,15 @@ describe("re-test of the matching pass", () => {
   });
 });
 
-// R16 (Decision 5 at 0b34d71), from Growth's re-test of 48c9883: the class behind "half kelly", held as an invariant
-// over every post published today, so a later post's word is covered without a list to extend. A word that lists
-// posts alone still lists them with a word nothing matches before or after it. The exceptions are a common word on
-// `plain` or `everyday`, carried by more than an eighth of the posts ("stock", "price"), and a word that is a page row.
+// Growth's re-test of 48c9883 (Decision 5, R12; build reference 7.3 R12): held over every post published today. A
+// word that lists posts alone still lists them with a word nothing matches before or after it, a word naming a stock
+// included ("rut", "spx"). The exceptions are a word on `plain` or `everyday` off `topic` ("stock", "real", and
+// "silence", a company's name on `plain`), and a word that is a page row. A new post whose subject is such a word shows up here only once it is on `topic`.
 describe("a word that lists posts alone keeps them beside a word nothing matches", () => {
   const today = publishedPosts(all.map((p) => ({ ...p, publishAt: p.data.publishAt })), new Date());
   const live = searchData({ posts: buildRows({ posts: today, playables: PLAYABLES, symbols: symbolIndex.symbols }), symbols: symbolIndex.symbols });
   const guarded = new Set([...live.words.plain, ...live.words.everyday]);
-  const carry = (w) => live.posts.filter((row) => row.m.split(" ").some((v) => starts(v, w))).length;
-  const common = (w) => guarded.has(w) && carry(w) * 8 > live.posts.length;
+  const common = (w) => guarded.has(w) && !live.words.topic.includes(w);
   const vocab = [...new Set(live.posts.flatMap((row) => row.m.split(" ")))].filter((w) => /^[a-z0-9]{2,}$/.test(w));
   const swept = [];
   const lost = [];
@@ -512,13 +511,15 @@ describe("a word that lists posts alone keeps them beside a word nothing matches
 
   it("holds for every word that lists posts alone, in either order", () => {
     expect(swept.length).toBeGreaterThan(100);
-    expect(swept).toEqual(expect.arrayContaining(["theta", "vega", "dte", "coin", "path", "kelly", "gap", "silence"]));
+    expect(swept).toEqual(expect.arrayContaining(["theta", "vega", "dte", "coin", "path", "kelly", "gap", "max", "rut", "spx"]));
     expect(lost).toEqual([]);
   });
 
-  it("leaves out only the common words, which show the topics beside a word nothing matches", () => {
-    for (const w of ["stock", "trade", "price", "news"]) expect.soft(common(w), w).toBe(true);
-    for (const q of ["stock split", "why is my stock down", "block trade", "gold price"]) expect.soft(search(q, live).posts, q).toEqual([]);
+  it("leaves out only the plain words off topic, which show the topics beside a word nothing matches", () => {
+    for (const w of ["stock", "trade", "price", "news", "real", "top"]) expect.soft(common(w), w).toBe(true);
+    for (const q of ["stock split", "why is my stock down", "block trade", "gold price", "cost basis", "real estate", "top gainers", "low float", "beat estimates", "live price", "net debit"])
+      expect.soft(search(q, live).posts, q).toEqual([]);
+    expect.soft(urls("max pain").length).toBeGreaterThan(0);
   });
 
   it("reads Growth's eight rows as the word alone does", () => {
@@ -527,7 +528,6 @@ describe("a word that lists posts alone keeps them beside a word nothing matches
     for (const q of ["long vega", "vega exposure", "vega risk"]) expect.soft(urls(q), q).toContain("/blog/iv-crush-call-before-earnings");
     expect.soft(urls("coin toss")).toEqual(expect.arrayContaining(["/blog/kelly-rule-bet-size", "/blog/play/coin"]));
     expect.soft(urls("path dependent")).toContain("/blog/play/choose-your-path-assignment");
-    for (const q of ["cost basis", "net debit"]) expect.soft(offered(q), q).toBeNull();
   });
 
   it("offers Citigroup for citi beside any word, and finds the assignment game for a sold put", () => {
