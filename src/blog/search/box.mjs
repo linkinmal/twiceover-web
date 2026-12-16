@@ -121,11 +121,17 @@ export function mount(root, load) {
     return a;
   }
 
-  // One of our own pages (R9): drawn as a post row is, its address written whole in the data module.
+  // One of our own pages (R9): a result row, its address written whole in the data module, its title never marked. A
+  // section names its page after the pill (build reference 7.3).
   function pageRow(page) {
     const a = option(el("a", "s-it"));
     a.href = page.u;
-    a.append(el("span", "s-t", page.t), el("span", "s-m", "A TwiceOver page"));
+    const meta = el("span", "s-m");
+    meta.append(el("span", "s-k", "TwiceOver page"));
+    const [path, section] = page.u.split("#");
+    const parent = section && data.pages.find((p) => p.u === path);
+    if (parent) meta.append(parent.t);
+    a.append(el("span", "s-t", page.t), meta);
     const li = el("li");
     li.setAttribute("role", "none");
     li.append(a);
@@ -161,7 +167,7 @@ export function mount(root, load) {
     const { open, words, posts, stock, via, rest, pages } = search(input.value, data);
     if (!open) return null;
     const typedText = input.value.trim();
-    const rows = [...posts.map((p) => row(p, words)), ...pages.map(pageRow)];
+    const rows = [...posts.map((p) => row(p, words)), ...pages.slice(0, 1).map(pageRow)];
     const none = el("p", "s-msg", `No post matches “${typedText}”.`);
     const follow = `${many(chipLinks.length, "topic")} follow.`;
     // The whole query matched: its posts, our pages under them, and the Analyze row last.
@@ -177,12 +183,19 @@ export function mount(root, load) {
       const then = stock ? `, then Analyze ${stock[0]} in TwiceOver` : "";
       return { nodes, line: `${many(rows.length, "result")}${then}. The first is selected.`, first: 0 };
     }
-    // A stock with other words and no full match (R1): its Analyze row, then the closest posts under a label.
+    // A stock with other words and no full match (R1). Posts on that stock: they come first under their label, and the
+    // Analyze row is last and sticky. Posts on the other words: the Analyze row first and selected, then those posts.
     if (stock && posts.length) {
       const head = el("p", "s-sub s-lab", "Posts on ");
       let what = stock[0];
-      if (via === "stock") head.append(el("span", "s-sym", stock[0]), ":");
-      else {
+      if (via === "stock") {
+        head.append(el("span", "s-sym", stock[0]), ":");
+        return {
+          nodes: [none, head, list(rows), analysisRow(stock, true)],
+          line: `No post matches. ${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
+          first: 0,
+        };
+      } else {
         const kept = new Set(rest);
         const said = typedText.split(/\s+/).filter((t) => {
           const w = wordsOf(t.replace(/^\$/, ""));

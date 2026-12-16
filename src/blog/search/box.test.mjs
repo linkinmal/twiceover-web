@@ -18,7 +18,11 @@ const DATA = {
   symbols: [["DAL", "DELTA AIR LINES, INC."], ["NVDA", "NVIDIA CORP"], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
   words: { stop: ["the", "is", "what"], plain: ["open"], everyday: [] },
   aliases: [],
-  pages: [{ u: "/pricing?utm_source=blog&utm_medium=search", t: "Pricing", w: ["pricing"] }],
+  pages: [
+    { u: "/pricing?utm_source=blog&utm_medium=search", t: "Pricing", w: ["pricing"] },
+    { u: "/how-our-analysis-works?utm_source=blog&utm_medium=search", t: "How our analysis works", w: ["twiceover"] },
+    { u: "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders", t: "Insiders", w: ["insider"] },
+  ],
 };
 const HTML = `<div class="srch" data-search hidden><label for="blog-q">Search the blog</label><div class="s-box"><input id="blog-q" type="search" role="combobox" aria-expanded="false"></div><p class="vh" role="status"></p><template></template></div><p id="outside">x</p>`;
 const SPARE = `<svg class="gm"></svg><a href="/blog/topic/option-math" data-topic="option-math" data-chip>How options are priced</a><a href="/blog/topic/earnings" data-topic="earnings" data-chip>Earnings</a>`;
@@ -233,16 +237,28 @@ describe("a stock with other words, and our own pages", () => {
     await new Promise((r) => setTimeout(r, 550));
     expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^No post matches\. Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
   });
-  it("nvda earnings: the posts on the stock under its symbol", async () => {
+  it("nvda earnings: the posts on the stock under its symbol first, the analysis last and sticky", async () => {
     await type("NVDA earnings");
+    expect.soft($(".s-msg").textContent).toBe("No post matches “NVDA earnings”.");
     expect.soft($(".s-lab").textContent).toBe("Posts on NVDA:");
-    expect.soft(links()).toEqual([GO("NVDA", "has-post"), "/blog/nvidia-filing"]);
+    expect.soft(links()).toEqual(["/blog/nvidia-filing", GO("NVDA", "has-post")]);
+    expect.soft(selected()).toBe("/blog/nvidia-filing");
+    expect.soft(panel().classList.contains("has-go")).toBe(true);
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("No post matches. 1 post on NVDA, then Analyze NVDA in TwiceOver. The first is selected.");
   });
   it("shows a page of ours under the posts that match, as a TwiceOver page, and no stock", async () => {
     await type("pricing");
     expect.soft(links()).toEqual(["/pricing?utm_source=blog&utm_medium=search"]);
-    expect.soft($(".s-it .s-m").textContent).toBe("A TwiceOver page");
-    expect.soft(root.querySelector(".s-go")).toBeNull();
+    expect.soft($(".s-it .s-m .s-k").textContent).toBe("TwiceOver page");
+    expect.soft($(".s-it .s-m").textContent).toBe("TwiceOver page");
+    expect.soft(selected()).toBe("/pricing?utm_source=blog&utm_medium=search");
+    expect.soft(root.querySelector(".s-go, .s-cnt, mark")).toBeNull();
+  });
+  it("names the page a section belongs to", async () => {
+    await type("insider");
+    expect.soft($(".s-it .s-t").textContent).toBe("Insiders");
+    expect.soft($(".s-it .s-m").textContent).toBe("TwiceOver pageHow our analysis works");
   });
   it("drops filler, so a question finds its post", async () => {
     await type("what is the oracle");
