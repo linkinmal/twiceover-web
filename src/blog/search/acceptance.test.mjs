@@ -373,7 +373,7 @@ describe("re-test of the matching pass", () => {
   it("orders a fallback list by the rarer word, a typed word before a guessed one", () => {
     expect.soft(urls("crash puts")[0]).toBe("/blog/1987-crash-four-sellers");
     expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
-    expect.soft(urls("inflation data").slice(0, 2)).toContain("/blog/fed-decision-two-year-above-forecast");
+    expect.soft(urls("inflation data")).toContain("/blog/fed-decision-two-year-above-forecast");
     expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record");
     expect.soft(urls("fed meeting")[0]).toBe("/blog/fed-dot-plot-record");
     expect.soft(urls("earnings play")[0]).toBe("/blog/earnings-this-week-micron-oracle-nike-accenture");
@@ -386,7 +386,7 @@ describe("re-test of the matching pass", () => {
   });
 
   it("does not correct a known real word", () => {
-    expect.soft(search("block trade", data).words).toContain("block");
+    expect.soft(search("block trade", data).words).not.toContain("black");
     expect.soft(search("block trade", data).fixed).toBe(false);
   });
 
@@ -411,6 +411,35 @@ describe("re-test of the matching pass", () => {
       expect(offered(query)).toBeNull();
     },
   );
+
+  // Growth's re-test of 8e0102f: a title that holds the word beats rarity; a guarded word still finds its posts.
+  it("leads with the posts whose titles hold the reader's word, and keeps a guarded word's posts", () => {
+    const EARN = /^\/blog\/earnings-/;
+    for (const q of ["earnings date", "aapl earnings date", "amd earnings date", "earnings today", "earnings season", "earnings play"]) expect.soft(urls(q)[0], q).toMatch(EARN);
+    expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
+    for (const q of ["half kelly", "full kelly", "kelly fraction"]) expect.soft(urls(q)[0], q).toBe("/blog/kelly-rule-bet-size");
+    expect.soft(urls("gap fill")[0]).toBe("/blog/play/guess-the-gap");
+    for (const q of ["half kelly", "kelly fraction", "gap fill", "target price", "gold price", "block trade", "cost basis", "net debit"]) expect.soft(offered(q), q).toBeNull();
+    // The Designer's 7.3 R12 (e7ac5fdb6): a generic word alone does not fill a list.
+    for (const q of ["stock split", "why is my stock down", "block trade"]) expect.soft(urls(q), q).toEqual([]);
+  });
+
+  // The Designer's (c) ruling (7.3 R5, d93864f3b): with two or more words, the first post's title must hold them all.
+  it.each([
+    ["jensen huang", "NVDA"],
+    ["michael burry", "PLTR"],
+    ["free cash flow", "ORCL"],
+    ["legal risk", "C"],
+    ["survival data", "SMMT"],
+    ["put options", null],
+    ["net earnings", null],
+    ["top earnings", null],
+    ["bank earnings", null],
+    ["fcf", "ORCL"],
+    ["burry", "PLTR"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
 
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
@@ -451,6 +480,7 @@ describe("re-test of the matching pass", () => {
 
   it("matches nothing on filler alone, nor on a trading word that is a symbol alone", () => {
     expect.soft(urls("why does it work")).toEqual([]);
-    expect.soft(search("open gap", data).via).toBeNull();
+    // A guarded word still finds its posts; it only names no stock (Growth's re-test of 8e0102f).
+    expect.soft(search("open gap", data).stock).toBeNull();
   });
 });
