@@ -12,7 +12,7 @@ import { PLAYABLES } from "../playables.mjs";
 import { publishedPosts } from "../publish.mjs";
 import { postSchema } from "../schema.mjs";
 import { buildRows } from "./index.mjs";
-import { search } from "./match.mjs";
+import { companyName, search } from "./match.mjs";
 
 const DIR = join(process.cwd(), "src/content/blog");
 const all = readdirSync(DIR).map((file) => {
@@ -91,6 +91,12 @@ describe("the acceptance table", () => {
       expect(offered(query)).toBe(stock);
     },
   );
+
+  it("shows a company's name with nothing dangling at its end", () => {
+    const stock = search("jpmorgan", data).stock;
+    expect.soft(stock?.[0]).toBe("JPM");
+    expect.soft(companyName(stock?.[1])).toBe("JPMORGAN CHASE");
+  });
 
   it("a single character opens the panel only for a symbol a post is about, or after $", () => {
     expect.soft(search("c", data)).toMatchObject({ open: true, stock: null, posts: [{ u: "/blog/earnings-release-filed-or-furnished" }] });

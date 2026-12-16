@@ -134,6 +134,10 @@ describe("names and marks", () => {
     expect.soft(companyName("COSTCO WHOLESALE CORP /NEW")).toBe("COSTCO WHOLESALE");
     expect.soft(companyName("FIRST COMMONWEALTH FINANCIAL CORP /PA/")).toBe("FIRST COMMONWEALTH FINANCIAL");
     expect.soft(companyName("Lumentum Holdings Inc.")).toBe("Lumentum");
+    expect.soft(companyName("JPMORGAN CHASE & CO")).toBe("JPMORGAN CHASE");
+    expect.soft(companyName("Merck & Co., Inc.")).toBe("Merck");
+    expect.soft(companyName("Example and Co")).toBe("Example");
+    expect.soft(companyName("Example Island")).toBe("Example Island"); // ends in "and", and is a whole word
   });
 
   it("marks whole matched words and leaves the text as it was", () => {

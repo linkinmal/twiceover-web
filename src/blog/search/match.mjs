@@ -53,7 +53,8 @@ export function companyWords(name) {
 export function companyName(name) {
   const parts = String(name ?? "").replace(TAG, "").trim().split(/\s+/);
   while (parts.length > 1 && LEGAL.has(parts[parts.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) parts.pop();
-  return parts.join(" ").replace(/,$/, "");
+  // "DEERE & CO" must not be left as "DEERE &". The space before "and" keeps "Island" whole.
+  return parts.join(" ").replace(/,$/, "").replace(/(\s*&|\s+and)$/i, "").replace(/,$/, "");
 }
 
 /** Whether `word` answers the query word `q`: it starts with it, a plural ignored. */

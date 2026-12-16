@@ -469,7 +469,7 @@ export function searchDataFailures(text, pageUrls) {
   return out;
 }
 
-/** What the search may cost a reader, gzipped (ADR 1197 Decision 9). */
+/** What the search may cost a reader, gzipped (ADR 1197 Decision 8). */
 export const SEARCH_BUDGETS = Object.freeze({ bundle: 6 * 1024, data: 170 * 1024, posts: 40 * 1024 });
 
 /** @returns {string[]} @param {{bundle:string, data:string}} files the two built files */
