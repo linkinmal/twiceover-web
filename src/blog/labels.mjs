@@ -27,7 +27,7 @@ export const TOPIC_LABELS = Object.freeze({
 /** One line under a topic page's heading; it is also its meta description. Growth's, `ai-team/growth/blog-site-copy.md` section 5. */
 export const TOPIC_DESCRIPTIONS = Object.freeze({
   "option-math": 'Why a call option can lose money when the stock rises. One cause is a fall in implied volatility, which traders call IV crush.',
-  "expiration-assignment": "Option expiration day and early assignment: what happens when an option's seller has to deliver.",
+  "expiration-assignment": "Option expiration day and early assignment: what happens when an option's seller is assigned.",
   "earnings": "How big a move the options market expected before a company's earnings report, and what the stock did after.",
   "company-events": 'Merger offers, in cash or in stock, and what the merger spread says about them.',
   "reading-the-document": 'How to read an 8-K, a late filing notice, an earnings release and other documents filed with the SEC.',
