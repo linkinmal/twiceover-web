@@ -543,7 +543,7 @@ export function searchDataFailures(text, pageUrls, readPage = () => null) {
   if (!data) return bad("must be `export default ` followed by JSON and `;`, and nothing else"), out;
   if (Object.keys(data).sort().join() !== SEARCH_DATA_KEYS || !Array.isArray(data.posts) || !Array.isArray(data.symbols)) return bad(`must hold ${SEARCH_DATA_KEYS}, and nothing else`), out;
   const words = data.words;
-  if (!words || Object.keys(words).sort().join() !== "cue,everyday,plain,stop" || !Object.values(words).every((l) => Array.isArray(l) && l.every((w) => isText(w) && /^[\p{Ll}\p{N}]+$/u.test(w)))) bad("`words` must be the stop, plain, everyday and cue lists of single lower-case words");
+  if (!words || Object.keys(words).sort().join() !== "cue,everyday,plain,stop,topic" || !Object.values(words).every((l) => Array.isArray(l) && l.every((w) => isText(w) && /^[\p{Ll}\p{N}]+$/u.test(w)))) bad("`words` must be the stop, plain, everyday, cue and topic lists of single lower-case words");
   const symbols = new Set(data.symbols.map((e) => e?.[0]));
   if (!Array.isArray(data.aliases) || data.aliases.length > 60) bad("`aliases` must be a list of at most 60");
   else for (const a of data.aliases) if (!Array.isArray(a) || a.length !== 2 || !a.every(isText) || !/^[A-Z]{1,6}$/.test(a[1]) || !symbols.has(a[1]) || /[<>]/.test(a[0])) bad(`alias ${JSON.stringify(a)} must be [name, a listed symbol]`);

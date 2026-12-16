@@ -14,3 +14,11 @@ export const KEEP = Object.freeze(
  * stay the reader's words, not POST, NEXT, GOOD or a stock called Hot. The PM extends this list (#4725).
  */
 export const CUE = Object.freeze("hood coin arm snow shop dis ba ge cat dash spot plug now gap snap target robinhood snowflake".split(" "));
+
+/**
+ * topic — words on `plain` that are also a subject of the blog ("kelly", "gap"), so in a query of several words they
+ * find their posts on their own ("kelly fraction", "gap fill"). Every other word on `plain` or `everyday` ("stock",
+ * "trade") finds posts only beside a word off those lists, or "stock split" would list every post on stocks (build
+ * reference 7.3 R12). The Designer and Growth extend it (#4725).
+ */
+export const TOPIC = Object.freeze("kelly gap block target".split(" "));

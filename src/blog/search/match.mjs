@@ -109,6 +109,7 @@ function context(data) {
     plain: list("plain"),
     everyday: list("everyday"),
     cue: list("cue"),
+    topic: list("topic"),
     alias: new Map((data.aliases ?? []).map(([k, s]) => [key(k), s])),
     targets: new Set((data.aliases ?? []).map(([, s]) => s)),
     declared: new Set(data.posts.flatMap((row) => row.s)),
@@ -309,7 +310,8 @@ export function search(raw, data, fixed = null) {
     let top = [];
     for (const row of data.posts) {
       const hit = pool.filter((w) => covers(row.m.split(" "), [w]));
-      if (!hit.length || hit.length < best) continue;
+      // A word on `plain` or `everyday` counts only beside one off them, unless it is a blog topic ("kelly", "gap").
+      if (!hit.some((w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w))) || hit.length < best) continue;
       if (hit.length > best) [best, top] = [hit.length, []];
       top.push([row, hit]);
     }
@@ -319,7 +321,7 @@ export function search(raw, data, fixed = null) {
       // Within the group (R15, Decision 5 at 2f490f3): a post on a word the reader typed before one only on a word a
       // correction guessed; then one whose title holds a word it matched ("earnings date" before the yield curve); then a
       // post on a word fewer posts carry ("inflation" before "data"); then the usual order, a post before a game or tool,
-      // newest first. A guarded word ("kelly", "gap") still finds its posts; the guard only keeps it from naming a stock.
+      // newest first.
       const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
       const key = new Map(
         top.map(([row, hit]) => [

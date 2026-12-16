@@ -295,7 +295,7 @@ describe("one wrong letter", () => {
 describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
-    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings", "play"]], // the games follow, on "play"
+    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
     // R15: "selling" is rarer than "puts", so the post on sellers leads; the puts posts, game and calculator follow.
     ["selling puts", ["/blog/1987-crash-four-sellers", "/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
@@ -420,7 +420,8 @@ describe("re-test of the matching pass", () => {
     for (const q of ["half kelly", "full kelly", "kelly fraction"]) expect.soft(urls(q)[0], q).toBe("/blog/kelly-rule-bet-size");
     expect.soft(urls("gap fill")[0]).toBe("/blog/play/guess-the-gap");
     for (const q of ["half kelly", "kelly fraction", "gap fill", "target price", "gold price", "block trade", "cost basis", "net debit"]) expect.soft(offered(q), q).toBeNull();
-    for (const q of ["target price", "gold price", "block trade"]) expect.soft(urls(q).length, q).toBeGreaterThan(0);
+    // The Designer's 7.3 R12 (e7ac5fdb6): a generic word alone does not fill a list.
+    for (const q of ["stock split", "why is my stock down", "block trade"]) expect.soft(urls(q), q).toEqual([]);
   });
 
   // The Designer's (c) ruling (7.3 R5, d93864f3b): with two or more words, the first post's title must hold them all.

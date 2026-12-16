@@ -15,7 +15,7 @@ import { parsePublishTime } from "../publish.mjs";
 import { ALIASES } from "./aliases.mjs";
 import { companyWords, words } from "./match.mjs";
 import { SITE_PAGES } from "./site-pages.mjs";
-import { CUE, KEEP } from "./keep.mjs";
+import { CUE, KEEP, TOPIC } from "./keep.mjs";
 import SWEPT from "./plain-words.json" with { type: "json" };
 import { EVERYDAY, PLAIN, STOP } from "./words.mjs";
 
@@ -65,7 +65,7 @@ export const LIMITS = Object.freeze({ aliases: 60, pages: 8, phraseWords: 4 });
  * symbol, a key that is not unique once normalized, outside 2 to 40 characters or holding `<` or `>`; more than 60
  * aliases; a list word that is not one normalized word; more than 8 pages, or a phrase of more than 4 words.
  */
-export function searchData({ posts, symbols, lists = { stop: STOP, plain: PLAIN_ALL, everyday: EVERYDAY, cue: CUE }, aliases = ALIASES, pages = SITE_PAGES }) {
+export function searchData({ posts, symbols, lists = { stop: STOP, plain: PLAIN_ALL, everyday: EVERYDAY, cue: CUE, topic: TOPIC }, aliases = ALIASES, pages = SITE_PAGES }) {
   const fail = (msg) => {
     throw new Error(`blog search data: ${msg}`);
   };
@@ -82,5 +82,5 @@ export function searchData({ posts, symbols, lists = { stop: STOP, plain: PLAIN_
   }
   if (pages.length > LIMITS.pages) fail(`${pages.length} site pages, over ${LIMITS.pages}`);
   for (const p of pages) for (const w of p.w) if (!words(w).length || words(w).length > LIMITS.phraseWords) fail(`page phrase "${w}" must be 1 to ${LIMITS.phraseWords} words`);
-  return { posts, symbols, words: { stop: [...lists.stop], plain: [...lists.plain], everyday: [...lists.everyday], cue: [...(lists.cue ?? [])] }, aliases: aliases.map(([k, s]) => [k, s]), pages: pages.map(({ u, t, w }) => ({ u, t, w: [...w] })) };
+  return { posts, symbols, words: { stop: [...lists.stop], plain: [...lists.plain], everyday: [...lists.everyday], cue: [...(lists.cue ?? [])], topic: [...(lists.topic ?? [])] }, aliases: aliases.map(([k, s]) => [k, s]), pages: pages.map(({ u, t, w }) => ({ u, t, w: [...w] })) };
 }
