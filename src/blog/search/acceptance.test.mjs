@@ -310,6 +310,56 @@ describe("re-test of the matching pass", () => {
     expect.soft(result.via, `${query} lists via`).toMatch(/^(query|some)$/);
   });
 
+  // R5 (c) after the R13 sweep (Decision 5, d7dbe55): a company's whole name that no matched post declares offers nothing.
+  it.each([
+    ["merck", null],
+    ["nasdaq", null],
+    ["target", null],
+    ["csp", null],
+    ["fcf", "ORCL"],
+    ["citi", "C"],
+    ["jensen huang", "NVDA"],
+    ["burry", "PLTR"],
+    ["nvidia", "NVDA"],
+    ["oracle", "ORCL"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  // Growth's read of the typo deploy: a wrong letter is corrected before the several-word fallback, beside a stock too.
+  it("corrects a wrong letter beside a stock, and prefers a word with the same first letter", () => {
+    expect.soft(offered("tsla earnigns")).toBe("TSLA");
+    expect.soft(urls("tsla earnigns")).toContain("/blog/earnings-this-week-micron-oracle-nike-accenture");
+    expect.soft(offered("aapl earnings date")).toBe("AAPL");
+    expect.soft(urls("aapl earnings date")).toContain("/blog/earnings-this-week-micron-oracle-nike-accenture");
+    expect.soft(urls("fomc metting")).toContain("/blog/fed-dot-plot-record");
+    expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record"); // "meeting" is no blog word; the Fed posts lead
+    expect.soft(offered("apple")).toBe("AAPL"); // a word naming the stock is never corrected
+    expect.soft(offered("rut")).toBe("IWM");
+    expect.soft(offered("russell 2000")).toBe("IWM");
+    expect.soft(urls("rut")).toContain("/blog/russell-rebalance-two-trillion");
+  });
+
+  // The PM's added site-page phrases: each gives its row and offers no stock without `$`.
+  it.each([
+    ["support", "#s-technicals-and-levels"],
+    ["resistance", "#s-technicals-and-levels"],
+    ["support and resistance", "#s-technicals-and-levels"],
+    ["fibonacci", "#s-technicals-and-levels"],
+    ["fib", "#s-technicals-and-levels"],
+    ["moving average", "#s-technicals-and-levels"],
+    ["rsi", "#s-technicals-and-levels"],
+    ["unusual options activity", "#s-large-options-trades"],
+    ["options activity", "#s-large-options-trades"],
+    ["uoa", "#s-large-options-trades"],
+    ["forecast", "#s-projected-prices"],
+    ["price forecast", "#s-projected-prices"],
+    ["projected prices", "#s-projected-prices"],
+  ])("%s gives the page row %s and no stock", (query, anchor) => {
+    expect.soft(search(query, data).pages.map((p) => p.u).join(), query).toContain(anchor);
+    expect.soft(offered(query), query).toBeNull();
+  });
+
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
     ["best buy", "BBY"],

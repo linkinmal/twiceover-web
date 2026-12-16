@@ -5,11 +5,13 @@
  * is not. Trip-wire: near 60, ask whether a rule should replace the list.
  *
  * Left out, and why: names the listed name already gives (googl, coca-cola, mcdonalds, jnj, at&t, jpm, wells fargo,
- * eli lilly, super micro, procter); russell 2000 and rut, until IWM has posts to show; berkshire, which has no symbol
+ * eli lilly, super micro, procter); berkshire, which has no symbol
  * of the form the site accepts.
  */
 export const ALIASES = Object.freeze([
   ["google", "GOOGL"],
+  ["russell 2000", "IWM"],
+  ["rut", "IWM"],
   ["facebook", "META"],
   ["fb", "META"],
   ["disney", "DIS"],

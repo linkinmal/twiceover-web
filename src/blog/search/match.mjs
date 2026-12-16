@@ -224,6 +224,8 @@ export function search(raw, data, fixed = false) {
   // The named stock, and the query's other words.
   let named = null;
   let plainly = false;
+  let byName = false; // the stock was named by the company's whole name, not its symbol or leading words
+  let held = new Set(); // the words that named it, which a correction leaves alone
   let rest = q;
   if (dollar !== null) {
     named = entry(ctx, dollar.toUpperCase());
@@ -247,6 +249,8 @@ export function search(raw, data, fixed = false) {
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
+        held = new Set(all.slice(i, i + n));
+        byName = companyWords(ctx.names.get(named[0])).join(" ") === all.slice(i, i + n).filter((w) => !filler(w)).join(" ");
         rest = [...all.slice(0, i), ...all.slice(i + n)].filter((w) => !filler(w));
         break found;
       }
@@ -261,7 +265,10 @@ export function search(raw, data, fixed = false) {
   const aboutOne = shared.length === 1 && matched.every((row) => row.s.length || row.k !== "post");
   let stock = null;
   if (plainly || !matched.length || (named && shared.includes(named[0]))) stock = named;
-  else if (aboutOne && !fixed) stock = entry(ctx, shared[0]);
+  // (c) is not for a query that is a company's whole name no matched post declares: "merck" in a post about Silence
+  // offers neither (Decision 5, d7dbe55).
+  // Nor is it for a query that matched one of our pages: "rsi" is the Key levels row, not the stock its posts share.
+  else if (aboutOne && !fixed && !byName && !pages.length) stock = entry(ctx, shared[0]);
 
   let posts = matched;
   let via = matched.length ? "query" : null;
@@ -273,9 +280,11 @@ export function search(raw, data, fixed = false) {
       via = posts.length ? "rest" : null;
     }
   }
-  if (!fixed && dollar === null && !posts.length && !stock && !pages.length) {
-    // One wrong letter (R7) first: the blog word one edit away, then one more search, which ends in R12 if it must.
-    const fix = (w) => (w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) ? w : ctx.long.find((v) => near(w, v)) ?? w);
+  if (!fixed && dollar === null && !posts.length && !pages.length) {
+    // One wrong letter (R7) first, then one more search, which ends in R12 if it must. A word is corrected to the blog
+    // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock.
+    const fix = (w) =>
+      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
     if (again.join() !== all.join()) return search(again.join(" "), data, true);
   }

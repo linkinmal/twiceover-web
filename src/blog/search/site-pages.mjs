@@ -15,8 +15,8 @@ export const SITE_PAGES = Object.freeze([
   { u: `/pricing${TAG}`, t: "Pricing", w: ["pricing", "plans", "subscription"] },
   { u: `/app${TAG}`, t: "The app", w: ["app", "ios", "iphone", "android"] },
   { u: `/your-portfolio${TAG}`, t: "Your portfolio", w: ["portfolio", "broker", "connect"] },
-  { u: `/how-our-analysis-works${TAG}#s-large-options-trades`, t: "Large options trades", w: ["options flow", "unusual options"] },
+  { u: `/how-our-analysis-works${TAG}#s-large-options-trades`, t: "Large options trades", w: ["options flow", "unusual options", "unusual options activity", "options activity", "uoa"] },
   { u: `/how-our-analysis-works${TAG}#s-insiders`, t: "Insiders", w: ["insider", "insiders"] },
-  { u: `/how-our-analysis-works${TAG}#s-technicals-and-levels`, t: "Key levels", w: ["key levels", "support resistance"] },
-  { u: `/how-our-analysis-works${TAG}#s-projected-prices`, t: "Projected prices", w: ["outlook", "price target", "projection"] },
+  { u: `/how-our-analysis-works${TAG}#s-technicals-and-levels`, t: "Key levels", w: ["key levels", "support resistance", "support", "resistance", "support and resistance", "fibonacci", "fib", "moving average", "rsi"] },
+  { u: `/how-our-analysis-works${TAG}#s-projected-prices`, t: "Projected prices", w: ["outlook", "price target", "projection", "forecast", "price forecast", "projected prices"] },
 ]);
