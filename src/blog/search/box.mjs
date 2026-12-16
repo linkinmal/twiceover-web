@@ -188,7 +188,6 @@ export function mount(root, load) {
     // Analyze row is last and sticky. Posts on the other words: the Analyze row first and selected, then those posts.
     if (stock && posts.length) {
       const head = el("p", "s-sub s-lab", "Posts on ");
-      let what = stock[0];
       if (via === "stock") {
         head.append(el("span", "s-sym", stock[0]), ":");
         return {
@@ -196,15 +195,10 @@ export function mount(root, load) {
           line: `No post matches. ${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
           first: 0,
         };
-      } else {
-        const kept = new Set(rest);
-        const said = typedText.split(/\s+/).filter((t) => {
-          const w = wordsOf(t.replace(/^\$/, ""));
-          return w.length && w.every((x) => kept.has(x));
-        });
-        what = said.join(" ") || rest.join(" ");
-        head.append(`“${what}”:`);
       }
+      // The other words as the reader typed them.
+      const what = typedText.split(/\s+/).filter((t) => wordsOf(t).every((x) => rest.includes(x))).join(" ");
+      head.append(`“${what}”:`);
       return {
         nodes: [none, analysisRow(stock, true), head, list(rows)],
         line: `No post matches. Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what} ${posts.length === 1 ? "follows" : "follow"}.`,
