@@ -217,6 +217,15 @@ describe("Growth's page copy (blog-site-copy.md)", () => {
     expect.soft(d.querySelector(".mast .ds").textContent).toMatch(/^Why a call option can lose money when the stock rises\./);
     expect.soft(read(dist, "blog/feed.xml")).toContain("What moved in the markets, why it moved, and the math under it.");
   });
+  it("puts a topic's intro after its posts and before Topics, so the first post stays on a phone's first screen (blog.md §1 ruling 15)", () => {
+    const d = dom(dist, "blog/topic/option-math/index.html");
+    const about = d.querySelector("section.about");
+    expect.soft(about.querySelector("h2").textContent).toBe("About this topic");
+    expect.soft(about.querySelectorAll("p")).toHaveLength(2);
+    const order = [...d.querySelectorAll(".page > section, .page > .wall")].map((el) => el.className.split(" ")[0]);
+    expect.soft(order).toEqual(["mast", "wall", "about", "tops"]);
+    expect.soft(dom(dist, "blog/index.html").querySelector("section.about"), "the front page has no intro").toBeNull();
+  });
   it("words the coin game for a reader who does not trade: balance, play money, the paper's own figures", () => {
     const d = dom(dist, "blog/play/coin/index.html");
     expect.soft(d.querySelector(".deck").textContent).toContain("$25 in play money");

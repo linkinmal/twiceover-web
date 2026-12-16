@@ -702,9 +702,11 @@
   .s-cnt{margin:0;padding:9px 16px 7px;border-bottom:1px solid var(--sline);font:400 12px/1.2 var(--sfu);letter-spacing:.06em;text-transform:uppercase;color:var(--smut)}
   .s-wait{margin:0;padding:14px 16px;font:400 14px/1.4 var(--sfu);color:var(--smut)}
   /* the topics, below the posts on every list page, so the first screen shows the box and the first title */
-  .tops{max-width:1020px;margin:30px auto 0;padding-top:26px;border-top:1px solid var(--sline);text-align:center}
-  .tops h2{margin:0;font:500 26px/1.1 var(--sfd);letter-spacing:-.015em}
+  .tops,.about{max-width:1020px;margin:30px auto 0;padding-top:26px;border-top:1px solid var(--sline);text-align:center}
+  .tops h2,.about h2{margin:0;font:500 26px/1.1 var(--sfd);letter-spacing:-.015em}
   .tops .filt{padding:16px 0 6px}
+  .about h2{margin-bottom:4px}
+  .about p{max-width:30em;margin:12px auto 0;font:400 16px/1.6 var(--sfu);color:var(--sink);text-align:left}
 }
 /* no script, no box: the bar is as it was */
 @media (scripting:none){
