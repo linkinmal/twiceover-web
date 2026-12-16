@@ -13,6 +13,8 @@ image:
   source: "TwiceOver analysis of Nvidia, 23 Nov 2026, 10:56 a.m. New York"
   licence: "Own chart"
 sources: "Nvidia release, 23 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm; Nvidia release, 12 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvidiaannouncesceotransiti.htm; Nvidia Q3 results, 17 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm; Interactive Brokers daily prices"
+stocks: "NVDA"
+terms: "nvidia ceo, ceo resignation, ceo return, 10-q, 8-k, 200-day moving average, 50-day moving average, colette kress, harvey jones"
 ---
 
 Nvidia’s board put Jensen Huang back in charge on Sunday, 11 days after he resigned. The release that announced it also says the board’s own investigation “will proceed to conclusion.” So he returns as chief executive and director while that work is still running. The board gives no date for its end.

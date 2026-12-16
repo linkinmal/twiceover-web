@@ -13,6 +13,8 @@ image:
   source: "EIA daily oil futures prices"
   licence: "Own chart"
 sources: "CFTC staff report, 2020 | https://www.cftc.gov/PressRoom/PressReleases/8315-20; EIA oil futures prices | https://www.eia.gov/dnav/pet/hist/RCLC1D.htm; EIA Cushing stocks | https://www.eia.gov/dnav/pet/pet_stoc_wstk_dcu_YCUOK_w.htm; EIA oil spot price | https://www.eia.gov/dnav/pet/hist/RWTCD.htm; CME notice, 8 Apr 2020"
+stocks: ""
+terms: "negative oil price, wti, wti crude, crude oil futures, futures expiration, cushing, settlement price, black-scholes, cftc"
 ---
 
 On 20 April 2020, the US oil contract for May delivery settled at minus $37.63 a barrel. The settle is the exchange's official price for the day. The contract expired the next day, and anyone still holding it then had to take the barrels in Oklahoma, where the tanks were close to full. So holders paid other traders to take the oil off their hands.

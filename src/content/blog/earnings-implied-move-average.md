@@ -16,6 +16,8 @@ image:
   source: "SEC EDGAR filings and daily stock and option closes, July to October 2026"
   licence: "Own chart"
 sources: "SEC EDGAR | https://www.sec.gov/edgar/search/; Daily stock and option closes; Own calculation"
+stocks: ""
+terms: "implied move, expected move, straddle, atm straddle, earnings volatility, implied volatility, iv, earnings reaction, earnings straddle"
 ---
 
 Before a company reports earnings, its options carry a price for the size of the next move. That price is the average size of move the market expects. A few big days pull an average up. So most stocks finish inside the priced move, and the ones that break out go far.

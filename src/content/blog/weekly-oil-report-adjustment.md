@@ -13,6 +13,8 @@ image:
   source: "U.S. Energy Information Administration, Weekly Petroleum Status Report"
   licence: "Own chart"
 sources: "EIA Weekly Petroleum Status Report | https://www.eia.gov/petroleum/supply/weekly/; EIA Today in Energy, June 2015; EIA weekly supply estimates | https://www.eia.gov/dnav/pet/pet_sum_sndw_dcus_nus_w.htm; EIA explanatory notes | https://www.eia.gov/petroleum/supply/weekly/pdf/appendixb.pdf"
+stocks: ""
+terms: "eia weekly petroleum status report, eia report, crude inventories, crude oil stocks, oil inventory, eia adjustment, unaccounted-for crude, strategic petroleum reserve, crude oil balance"
 ---
 
 Oil traders watch one number every Wednesday: how much crude US companies added to their tanks or took out. The same report carries a line called the adjustment, for oil its own figures cannot place. From January 2024 to 6 November 2026, the adjustment was the bigger of the two in 41% of weeks. This year the share has fallen, to 27% so far.

@@ -16,6 +16,8 @@ image:
   source: "Scion Asset Management SEC filing, 3 Nov 2025; Burry on X, Nov 2025"
   licence: "Own chart"
 sources: "Scion holdings filing | https://www.sec.gov/Archives/edgar/data/1649339/000164933925000007/0001649339-25-000007-index.htm; SEC Form 13F instructions | https://www.sec.gov/files/form13f.pdf; SEC Form 13F FAQ | https://www.sec.gov/rules-regulations/staff-guidance/division-investment-management-frequently-asked-questions/frequently-asked-questions-about-form-13f; Michael Burry on X"
+stocks: "PLTR"
+terms: "13f, form 13f, scion asset management, put options, options notional value, short bet, 13f filing, scion"
 ---
 
 Michael Burry's fund reported puts on $912 million of Palantir shares in November 2025. Burry said the puts cost him $9.2 million. A fund's holdings report values the shares an option covers, at their price on the quarter's last day.

@@ -13,6 +13,8 @@ image:
   source: "TwiceOver’s Earnings history section, 17 Nov 2026, before the open"
   licence: "Own chart"
 sources: "Home Depot Q3 2026 release | https://ir.homedepot.com/news-releases/2026/11-17-2026-110221331; Home Depot CEO release | https://ir.homedepot.com/news-releases/2026/11-17-2026-104320345; Home Depot Q2 2026 release | https://www.sec.gov/Archives/edgar/data/0000354950/000035495026000145/hd_exhibit991x08022026.htm"
+stocks: "HD"
+terms: "guidance, earnings guidance, eps guidance, operating margin, comparable sales, implied move, richard mcphail, ted decker"
 ---
 
 Home Depot raised what it expects to sell this year and narrowed what it expects to earn per share to the middle of its old range. Its margin forecast slipped to the bottom. That is the plain reading of the third-quarter report it put out before Tuesday's open, on the same morning it named a new chief executive. The picture above shows what options priced for its last eight reports, read in section 5.

@@ -13,6 +13,8 @@ image:
   source: "Interactive Brokers daily prices"
   licence: "Own chart"
 sources: "Micron notice | https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx; Oracle notice | https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Interactive Brokers daily prices"
+stocks: "MU, ORCL, NKE, ACN"
+terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---
 
 First, last week. Broadcom, the largest company that reported, rose 2.0% on Thursday 10 December, the session after its results. That is smaller than its move after any of its previous four reports, which ran from 2.7% to 12.6%.

@@ -16,6 +16,8 @@ image:
   source: "Oracle results release, 14 Dec 2026"
   licence: "Own chart"
 sources: "Oracle results, 14 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm; Oracle annual report 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm; Interactive Brokers daily prices"
+stocks: "ORCL"
+terms: "fcf, negative free cash flow, capex, capital expenditures, depreciation, net income, share dilution, oracle earnings, datacenter spending"
 ---
 
 Oracle reported on Monday 14 December, after the close. Profit for the three months to 30 November was $4.96 billion. Free cash flow for the same three months was minus $24.4 billion. Both figures are in the same release. The gap between them comes from when each one counts the cost of a datacenter.

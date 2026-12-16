@@ -8,6 +8,8 @@ build: "text-led"
 look: "printout"
 hit: "wrong"
 sources: "FRED, 10-year minus 2-year | https://fred.stlouisfed.org/series/T10Y2Y; NBER business cycle dates | https://www.nber.org/research/data/us-business-cycle-expansions-and-contractions; FRED, real GDP | https://fred.stlouisfed.org/series/GDPC1; FRED, payrolls | https://fred.stlouisfed.org/series/PAYEMS; FRED, unemployment | https://fred.stlouisfed.org/series/UNRATE"
+stocks: ""
+terms: "inverted yield curve, 2s10s, 10-year 2-year spread, nber, recession indicator, treasury yields"
 ---
 
 The bond market’s best-known recession warning went off in April 2022, and 55 months later no recession has been dated.

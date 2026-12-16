@@ -13,6 +13,8 @@ image:
   source: "Interactive Brokers daily prices"
   licence: "Own chart"
 sources: "Nvidia late-filing notice, 4 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm; SEC Rule 12b-25 | https://www.law.cornell.edu/cfr/text/17/240.12b-25; Super Micro Nasdaq notice, 2024 | https://www.sec.gov/Archives/edgar/data/1375365/000137536524000033/smci-pressreleasenasdaqdef.htm; Reuters, 4 Dec 2026; Interactive Brokers daily prices"
+stocks: "NVDA"
+terms: "12b-25, nt 10-q, 10-q, material weakness, icfr, death cross, rsi, nasdaq listing deficiency, jensen huang, colette kress"
 ---
 
 Nvidia told the SEC after Friday’s close that investors should no longer rely on its findings that its internal controls worked. That covers its own findings for last year and this year’s first two quarters, and its auditor’s opinion on last year. The same notice says these failures caused no misstatement in the accounts Nvidia has already filed. The quarterly report it could not file on time is due by today, Wednesday 9 December. It had not been filed by Tuesday morning, when this post was written.

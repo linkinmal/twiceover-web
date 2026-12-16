@@ -16,6 +16,8 @@ image:
   source: "Federal Reserve projections and rate decisions"
   licence: "Own chart"
 sources: "Fed projections, Dec 2025 | https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20251210.htm; Fed projections, Sep 2026 | https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm; Fed rate decisions | https://www.federalreserve.gov/monetarypolicy/openmarket.htm; Fed meeting calendar | https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+stocks: ""
+terms: "fomc projections, federal funds rate, fed forecast accuracy, fed rate path, rate cuts, fomc, fed projections"
 ---
 
 In six of the last ten years, the Fed’s December dot plot landed within a quarter point of where the Fed’s rate really ended the next year. In the other four it was off by 0.75 to 3.5 points. The dot plot is a chart on which each Fed official puts a dot where they think the rate should be at the end of each coming year. This post scores the median dot.

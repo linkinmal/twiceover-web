@@ -11,6 +11,8 @@ figure:
   value: "57 days"
   note: "from this yearly CPI rate to the next one"
 sources: "BLS CPI release | https://www.bls.gov/news.release/cpi.nr0.htm; BLS shutdown notes | https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm; BLS data; Federal Reserve | https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm; RBC Economics"
+stocks: ""
+terms: "consumer price index, core cpi, bls, government shutdown, seasonal adjustment, cpi release date"
 ---
 
 The yearly inflation rate you get at 8:30 a.m. New York time on Wednesday 14 October is the last one until 10 December. That is 57 days, where the usual wait is about a month. The US central bank sets interest rates twice in that gap.
