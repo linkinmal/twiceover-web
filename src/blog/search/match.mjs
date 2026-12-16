@@ -19,9 +19,12 @@
  * offered; else `rest`, the posts matching the query's other words; else nothing, and the box shows the topics.
  *
  * One wrong letter (R7). When nothing at all matched, each word of five or more letters that is not one of the blog's
- * own words becomes the blog word one edit away (a letter changed, two swapped, one added or dropped), or one whose
- * start is one edit away, and the search runs once more. Only the blog's words, never the SEC's names, so a typo can
- * name only a stock the blog speaks of: "nvdia" is Nvidia, "tesal" is nothing.
+ * own words becomes the first, in alphabetical order, of the blog's words of five or more letters one edit away (a
+ * letter changed, two swapped, one added or dropped), and the search runs once more, marked `fixed`. Only the blog's
+ * words, never the SEC's names, so a typo can name only a stock the blog speaks of: "nvdia" is Nvidia, "tesal" is
+ * nothing. After a correction a stock is offered only when the query names it and R5 would offer it so named, never
+ * because the matched posts share one (R5 c): "naked" read as "named" offers none, nor "belly" read as "kelly"
+ * (build reference 7.3).
  */
 
 /** Whether `a` and `b` differ by one edit: a letter changed, two neighbours swapped, one added or dropped. */
@@ -114,6 +117,7 @@ function context(data) {
     pages,
     pageWords: new Set(pages.flatMap((p) => p.k.map((k) => k.trim()).filter((k) => !k.includes(" ")))),
   };
+  ctx.long = [...ctx.vocab].filter((v) => v.length > 4).sort();
   contexts.set(data, ctx);
   return ctx;
 }
@@ -250,7 +254,7 @@ export function search(raw, data, fixed = false) {
   const aboutOne = shared.length === 1 && matched.every((row) => row.s.length || row.k !== "post");
   let stock = null;
   if (plainly || !matched.length || (named && shared.includes(named[0]))) stock = named;
-  else if (aboutOne) stock = entry(ctx, shared[0]);
+  else if (aboutOne && !fixed) stock = entry(ctx, shared[0]);
 
   let posts = matched;
   let via = matched.length ? "query" : null;
@@ -264,11 +268,11 @@ export function search(raw, data, fixed = false) {
   }
   if (!fixed && dollar === null && !posts.length && !stock && !pages.length) {
     // One wrong letter (R7): the blog word one edit away, or whose start is, then one more search.
-    const fix = (w) => (w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) ? w : [...ctx.vocab].find((v) => near(w, v) || (v.length > w.length && near(w, v.slice(0, w.length)))) ?? w);
+    const fix = (w) => (w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) ? w : ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
     if (again.join() !== all.join()) return search(again.join(" "), data, true);
   }
-  return { open: true, words: via === "rest" ? rest : q, posts, stock, via, rest, pages };
+  return { open: true, words: via === "rest" ? rest : q, posts, stock, via, rest, pages, fixed };
 }
 
 // A word as the reader sees it in a title, so "S&P" or "10-Q" is marked whole.

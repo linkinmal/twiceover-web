@@ -268,6 +268,17 @@ describe("one wrong letter", () => {
     },
   );
 
+  // The Designer's gate on PR 248: a real word read as a blog word must not bring a stock the posts merely declare.
+  it.each(["naked", "accept", "audio", "gross", "depth", "national", "cancel", "belly", "beady", "agreed"])("%s offers no stock", (query) => {
+    expect(offered(query)).toBeNull();
+  });
+
+  it("marks a corrected search, and says what it read", () => {
+    expect.soft(search("nvdia", data)).toMatchObject({ fixed: true, via: "query", words: ["nvidia"] });
+    expect.soft(offered("nvdia")).toBe("NVDA");
+    expect.soft(search("nvidia", data).fixed).toBe(false);
+  });
+
   it("names no stock the blog does not speak of, and leaves a $ query and a match alone", () => {
     expect.soft(offered("tesal")).toBeNull();
     expect.soft(offered("tesla")).toBe("TSLA");

@@ -15,6 +15,7 @@ const DATA = {
     post("earnings-week", "Earnings this week", { m: "earnings this week" }),
     post("nvidia-filing", "Nvidia files late", { s: ["NVDA"], m: "nvidia files late nvda" }),
     post("reading-filings", "Reading a 10-Q", { m: "reading a 10q" }),
+    post("named-post", "The post that is named", { s: ["ORCL"], m: "the post that is named orcl" }),
   ],
   symbols: [["DAL", "DELTA AIR LINES, INC."], ["NVDA", "NVIDIA CORP"], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
   words: { stop: ["the", "is", "what"], plain: ["open"], everyday: [] },
@@ -325,5 +326,26 @@ describe("the end box on a short page", () => {
     expect.soft(document.querySelector(".s-pad")).toBeNull();
     scrollBy.mockRestore();
     delete document.documentElement.scrollHeight;
+  });
+});
+
+// R7 in the panel (build reference 7.3): say what was read; a stock only when the corrected query names it.
+describe("one wrong letter, in the panel", () => {
+  const GO = (symbol) => `/go/try?ticker=${symbol}&utm_source=blog&utm_medium=search&utm_campaign=has-post`;
+  it("nvdia: says what it read, lists its posts, and offers the stock last and sticky", async () => {
+    await type("nvdia");
+    expect.soft($(".s-msg").textContent).toBe("No post matches “nvdia”.");
+    expect.soft($(".s-lab").textContent).toBe("Posts on “nvidia”:");
+    expect.soft(links()).toEqual(["/blog/nvidia-filing", GO("NVDA")]);
+    expect.soft(selected()).toBe("/blog/nvidia-filing");
+    expect.soft(panel().classList.contains("has-go")).toBe(true);
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("No post matches nvdia. 1 post on nvidia, then Analyze NVDA in TwiceOver. The first is selected.");
+  });
+  it("naked: read as named, its post listed, and no stock the post merely declares", async () => {
+    await type("naked");
+    expect.soft($(".s-lab").textContent).toBe("Posts on “named”:");
+    expect.soft(links()).toEqual(["/blog/named-post"]);
+    expect.soft(root.querySelector(".s-go")).toBeNull();
   });
 });
