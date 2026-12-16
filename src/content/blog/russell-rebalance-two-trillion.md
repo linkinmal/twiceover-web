@@ -17,7 +17,7 @@ image:
   licence: "Own chart"
 sources: "Cboe market volume | https://www.cboe.com/markets/us/equities/market-statistics/historical-market-volume; FTSE Russell, 1 Sep 2026 | https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-announces-december-2026-russell-us-indexes-reconstitution-schedule; FTSE Russell, 13 Nov 2026 | https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-begins-december-2026-semi-annual-russell-us-indexes-reconstitution"
 stocks: ""
-terms: "russell reconstitution, index rebalance, russell 2000, russell 1000, russell 3000, closing auction, index fund, trading volume, ftse russell"
+terms: "russell reconstitution, index rebalance, russell 2000, russell 1000, russell 3000, closing auction, index fund, trading volume, ftse russell, rut"
 ---
 
 Index funds now move so much money on Russell’s rebalance day that it was the busiest trading day of 2026 by dollars. The rebalance resets which companies belong in Russell’s US stock indexes. On 11 December it runs in December for the first time in more than three decades. The funds will trade at that Friday’s closing price.

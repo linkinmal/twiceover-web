@@ -17,7 +17,7 @@ image:
   licence: "Own chart"
 sources: "Brady Report 1988 | https://archive.org/details/reportofpresiden01unit; NYSE | https://www.nyse.com/markets/nyse/trading-info"
 stocks: ""
-terms: "portfolio insurance, brady report, circuit breakers, trading halt, index futures, stock market crash, market crash, program selling, nicholas brady, ronald reagan"
+terms: "portfolio insurance, brady report, circuit breakers, trading halt, index futures, stock market crash, program selling, nicholas brady, ronald reagan, s&p 500, sp500, spx"
 ---
 
 "In the stock market, the top four sellers alone accounted for $2.85 billion, or 14 percent of total sales." That is about $710 million each, in one day. The same report says "an investor transacting $10 million on a normal day would be considered an active trader."
