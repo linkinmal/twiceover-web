@@ -316,17 +316,15 @@ export function search(raw, data, fixed = null) {
     if (top.length) {
       const on = new Set(top.flatMap(([, hit]) => hit));
       rest = pool.filter((w) => on.has(w));
-      // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; a post on
-      // a word off `plain` and `everyday` before one only on such words ("earnings play" before the games); one whose
-      // title holds a word it matched ("earnings date" before the yield curve); then a post on a word fewer posts carry
-      // ("inflation" before "data"); then the usual order, a post before a game or tool, newest first. A guarded word
-      // ("kelly", "gap") still finds its posts; the guard only keeps it from naming a stock.
+      // Within the group (R15, Decision 5 at 2f490f3): a post on a word the reader typed before one only on a word a
+      // correction guessed; then one whose title holds a word it matched ("earnings date" before the yield curve); then a
+      // post on a word fewer posts carry ("inflation" before "data"); then the usual order, a post before a game or tool,
+      // newest first. A guarded word ("kelly", "gap") still finds its posts; the guard only keeps it from naming a stock.
       const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
       const key = new Map(
         top.map(([row, hit]) => [
           row,
-          (fixed && hit.every((w) => fixed.has(w)) ? 4e6 : 0) +
-            (hit.every((w) => ctx.plain.has(w) || ctx.everyday.has(w)) ? 2e6 : 0) +
+          (fixed && hit.every((w) => fixed.has(w)) ? 2e6 : 0) +
             (hit.some((w) => covers(words(row.t), [w])) ? 0 : 1e6) +
             Math.min(...hit.map((w) => carry.get(w))),
         ]),

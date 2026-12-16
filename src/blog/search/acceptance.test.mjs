@@ -415,13 +415,12 @@ describe("re-test of the matching pass", () => {
   // Growth's re-test of 8e0102f: a title that holds the word beats rarity; a guarded word still finds its posts.
   it("leads with the posts whose titles hold the reader's word, and keeps a guarded word's posts", () => {
     const EARN = /^\/blog\/earnings-/;
-    for (const q of ["earnings date", "aapl earnings date", "earnings today", "earnings season"]) expect.soft(urls(q)[0], q).toMatch(EARN);
+    for (const q of ["earnings date", "aapl earnings date", "amd earnings date", "earnings today", "earnings season", "earnings play"]) expect.soft(urls(q)[0], q).toMatch(EARN);
     expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
-    expect.soft(urls("half kelly")).toContain("/blog/kelly-rule-bet-size");
-    expect.soft(urls("kelly fraction")[0]).toBe("/blog/kelly-rule-bet-size");
-    expect.soft(urls("gap fill")).toContain("/blog/play/guess-the-gap");
-    expect.soft(urls("earnings play")[0]).toMatch(EARN);
-    for (const q of ["half kelly", "kelly fraction", "gap fill"]) expect.soft(offered(q), q).toBeNull();
+    for (const q of ["half kelly", "full kelly", "kelly fraction"]) expect.soft(urls(q)[0], q).toBe("/blog/kelly-rule-bet-size");
+    expect.soft(urls("gap fill")[0]).toBe("/blog/play/guess-the-gap");
+    for (const q of ["half kelly", "kelly fraction", "gap fill", "target price", "gold price", "block trade", "cost basis", "net debit"]) expect.soft(offered(q), q).toBeNull();
+    for (const q of ["target price", "gold price", "block trade"]) expect.soft(urls(q).length, q).toBeGreaterThan(0);
   });
 
   // The Designer's (c) ruling (7.3 R5, d93864f3b): with two or more words, the first post's title must hold them all.
