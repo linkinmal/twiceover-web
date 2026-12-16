@@ -13,6 +13,7 @@ export const ALIASES = Object.freeze([
   ["russell 2000", "IWM"],
   ["rut", "IWM"],
   ["robinhood", "HOOD"],
+  ["citi", "C"],
   ["facebook", "META"],
   ["fb", "META"],
   ["disney", "DIS"],

@@ -302,16 +302,20 @@ export function search(raw, data, fixed = null) {
   }
   // A query of several words never dead-ends while a real word of it matches a post (R12): the best group only, the
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
-  // does not count alone. With a stock named, the same group lists the other words' posts; a stock never comes from it.
+  // counts alone only when it is a subject: on `topic`, or carried by at most a tenth of the posts ("theta", "vega",
+  // "coin"), so a word that finds a post alone keeps it beside a word nothing matches. A broad word ("stock", "trade",
+  // "price") does not, or "stock split" would list every post on stocks. With a stock named, the same group lists the
+  // other words' posts; a stock never comes from it.
   const pool = stock ? rest : q;
   // A page row is an answer, so R12 does not run under one ("options flow" is its row alone), as R7 does not.
   if (!posts.length && dollar === null && pool.length > 1 && !pages.length) {
+    const few = (w) => data.posts.filter((row) => covers(row.m.split(" "), [w])).length * 10 <= data.posts.length;
+    const counts = (w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w)) || few(w);
     let best = 0;
     let top = [];
     for (const row of data.posts) {
       const hit = pool.filter((w) => covers(row.m.split(" "), [w]));
-      // A word on `plain` or `everyday` counts only beside one off them, unless it is a blog topic ("kelly", "gap").
-      if (!hit.some((w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w))) || hit.length < best) continue;
+      if (!hit.some(counts) || hit.length < best) continue;
       if (hit.length > best) [best, top] = [hit.length, []];
       top.push([row, hit]);
     }
