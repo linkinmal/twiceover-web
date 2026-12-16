@@ -35,9 +35,14 @@ describe("the playables loader", () => {
       if (Date.parse(a.updatedAt) === Date.parse(b.updatedAt)) expect.soft(PLAYABLES.indexOf(a), `${a.slug} and ${b.slug} tie: PLAYABLES order`).toBeLessThan(PLAYABLES.indexOf(b));
     }
   });
-  it("keeps the five written first in their order on the hub, whatever else is added", () => {
+  it("keeps the five written first in their order on the hub wherever they share an update time, whatever else is added", () => {
+    // A real update moves a page up (newest first, above); among pages updated at the same moment the written order holds.
     const five = ["guess-the-gap", "implied-move-from-a-straddle", "coin", "overnight-call", "option-payoff-calculator"];
-    expect.soft(playablesNewestFirst().map((p) => p.slug).filter((s) => five.includes(s))).toEqual(five);
+    const hub = playablesNewestFirst().filter((p) => five.includes(p.slug));
+    for (const at of new Set(hub.map((p) => p.updatedAt))) {
+      const same = hub.filter((p) => p.updatedAt === at).map((p) => p.slug);
+      expect.soft(same, at).toEqual(five.filter((s) => same.includes(s)));
+    }
   });
   it("shows at most two other playables in the More to play strip, never the page itself", () => {
     for (const p of PLAYABLES) {

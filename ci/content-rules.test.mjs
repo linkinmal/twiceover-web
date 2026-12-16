@@ -30,6 +30,7 @@ import {
   removedAddresses,
   scanPage,
   sitemapLocs,
+  toolBundleFailures,
 } from "./content-rules.mjs";
 
 const disclaimer = readFileSync(new URL("../src/content/disclaimer.txt", import.meta.url), "utf8").trim();
@@ -650,5 +651,44 @@ describe("no bare plan charge on any built page (ADR 0453; stock-analyst-platfor
     expect.soft(chargeFailures([{ rel: "pricing/index.html", html: html("<p>Plans.</p>") }]).join()).toMatch(/check is blind/);
     const tagsOnly = { rel: "pricing/index.html", html: html("<p>$39/mo</p>", { head: offers("39") }) };
     expect.soft(chargeFailures([tagsOnly]).join()).toMatch(/no sentence charging \$39/);
+  });
+});
+
+describe("a tool page's door (lab line 25; Security on stock-analyst-platform#3046, 16 Dec)", () => {
+  const tool = "option-payoff-calculator";
+  const rel = `blog/tools/${tool}/index.html`;
+  const page = (body) => ({ rel, html: html(`<div id="blog" data-shell="c"><article data-look="blueprint"><h1>t</h1><div data-js><input id="k" name="strike"></div></article>${body}</div>`) });
+  const fails = (p) => scan(p).filter((f) => f.includes("[BLOG-DOOR]"));
+
+  it("passes the pinned door with the tool's slug and the literals blog / tool, outside the article", () => {
+    expect(fails(page(`<section>${door(tool, { medium: "tool" })}</section>`))).toEqual([]);
+  });
+
+  it("refuses a tool door that differs from the pin", () => {
+    const cases = {
+      "post medium": door(tool),
+      "wrong campaign": door("overnight-call", { medium: "tool" }),
+      "other source": door(tool, { source: "site", medium: "tool" }),
+      "two forms": door(tool, { medium: "tool" }) + door(tool, { medium: "tool" }),
+      "no form": "",
+      "inside a data root": `<div data-br-play>${door(tool, { medium: "tool" })}</div>`,
+      "shares a name with the tool": door(tool, { medium: "tool" }).replace('name="ticker"', 'name="ticker"') + '<input name="ticker">',
+    };
+    for (const [name, body] of Object.entries(cases)) expect.soft(fails(page(body)).length, name).toBeGreaterThan(0);
+    const inArticle = { rel, html: html(`<article><h1>t</h1>${door(tool, { medium: "tool" })}</article>`) };
+    expect.soft(fails(inArticle).length, "inside the article").toBeGreaterThan(0);
+  });
+
+  it("still refuses a form on a game page and on the tools hub", () => {
+    expect.soft(fails({ rel: "blog/play/coin/index.html", html: html(door("coin", { medium: "tool" })) }).length).toBeGreaterThan(0);
+    expect.soft(fails({ rel: "blog/tools/index.html", html: html(door("tools", { medium: "tool" })) }).length).toBeGreaterThan(0);
+  });
+
+  it("scans the tool's bundle for anything that could reach the door or the network, and lets ordinary words pass", () => {
+    const ok = "const s=format(performance.now());el.innerHTML=allocation;";
+    expect.soft(toolBundleFailures([{ url: "/js/blog-x.js", js: ok }])).toEqual([]);
+    for (const bad of ["fetch(u)", "location.href=1", "document.forms[0].action='x'", "f.requestSubmit()", "q('[name=ticker]')", "'utm_source'", "import('./x.js')", "localStorage.x", "navigator.sendBeacon(u)"]) {
+      expect.soft(toolBundleFailures([{ url: "/js/blog-x.js", js: bad }]).length, bad).toBeGreaterThan(0);
+    }
   });
 });

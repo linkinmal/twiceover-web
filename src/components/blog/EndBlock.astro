@@ -5,14 +5,17 @@
 // fields: two fixed literals and the post's own slug (ADR 1088 Decision 7). No script reads it; the
 // content gate pins its exact shape on every post page (ci/content-rules.mjs).
 import disclaimer from "../../content/disclaimer.txt?raw";
-import { DOOR_UTM } from "../../blog/door.mjs";
+import { DOOR_UTM, TOOL_DOOR_UTM } from "../../blog/door.mjs";
 import BlogMark from "./BlogMark.astro";
 import { APP_COPY, APP_PAGE_PATH } from "../../app-launch.mjs";
 
 interface Props {
   slug: string;
+  /** "tool" on a calculator page (lab line 25); a post's door otherwise. */
+  kind?: "post" | "tool";
 }
-const { slug } = Astro.props;
+const { slug, kind = "post" } = Astro.props;
+const utm = kind === "tool" ? TOOL_DOOR_UTM : DOOR_UTM;
 ---
 <section class="endblk" aria-labelledby="endh">
   <div class="col">
@@ -23,8 +26,8 @@ const { slug } = Astro.props;
       <label for="door-ticker">Analyze a stock in TwiceOver</label>
       <div class="e-row">
         <input id="door-ticker" type="text" name="ticker" placeholder="AAPL" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" />
-        <input type="hidden" name="utm_source" value={DOOR_UTM.source} />
-        <input type="hidden" name="utm_medium" value={DOOR_UTM.medium} />
+        <input type="hidden" name="utm_source" value={utm.source} />
+        <input type="hidden" name="utm_medium" value={utm.medium} />
         <input type="hidden" name="utm_campaign" value={slug} />
         <button type="submit">Analyze</button>
         <a href="/">or go to twiceover.io</a><span class="e-sep" aria-hidden="true">·</span><a href={APP_PAGE_PATH}>{APP_COPY.blogEndLink}</a>

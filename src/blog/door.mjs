@@ -6,6 +6,13 @@
 export const DOOR_UTM = Object.freeze({ source: "blog", medium: "post" });
 
 /**
+ * A tool page ends with the same door (lab line 25, the PM's condition of 15 Dec): the same source, its own medium so
+ * Analytics can tell a calculator's reader from a post's, and the tool's slug as `utm_campaign` (card R9). Pinned by
+ * `ci/content-rules.mjs` on every /blog/tools/<slug> page exactly as the post door is.
+ */
+export const TOOL_DOOR_UTM = Object.freeze({ source: "blog", medium: "tool" });
+
+/**
  * The top bar's "Analyze a stock" link goes to the same `/go/try` as the post's door form, with all three UTM keys and
  * no ticker (`ci/content-rules.mjs` allows a `/go/try` link only with zero keys or exactly these three). The bar sits in
  * the shared layout, so it has no slug: `utm_medium` says it is the bar and `utm_campaign` is one literal for every page.

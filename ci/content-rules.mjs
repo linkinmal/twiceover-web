@@ -343,6 +343,54 @@ function markupFailures(doc, rel, kind, slug, allowedScripts) {
   return out;
 }
 
+/** A tool page's address, and the literals its door carries (src/blog/door.mjs TOOL_DOOR_UTM; lab line 25). */
+const TOOL_PAGE = /^blog\/tools\/([a-z0-9]+(?:-[a-z0-9]+)*)\/index\.html$/;
+const TOOL_DOOR = Object.freeze({ source: "blog", medium: "tool" });
+
+/**
+ * A tool page's door stands apart from the tool (Security on #3046, 16 Dec): it sits inside no element carrying a
+ * data- attribute (the roots a tool's script queries and rewrites), and no id or name of the door is also used by a
+ * control outside it.
+ * @returns {string[]}
+ */
+export function toolDoorIsolation(doc, form) {
+  const bad = [];
+  for (let el = form.parentElement; el; el = el.parentElement) {
+    if (el.tagName === "ARTICLE") bad.push("the door sits inside the tool's article");
+    // The blog frame's own wrapper (`#blog[data-shell]`, BlogBase.astro) holds every page and is no tool's root.
+    const data = el.getAttributeNames().find((n) => n.startsWith("data-") && !(n === "data-shell" && el.id === "blog"));
+    if (data) bad.push(`the door sits inside an element with ${data}, a tool's root`);
+  }
+  const inside = new Set(form.querySelectorAll("*"));
+  inside.add(form);
+  const doorIds = new Set([...inside].map((e) => e.getAttribute("id")).filter(Boolean));
+  const doorNames = new Set([...inside].map((e) => e.getAttribute("name")).filter(Boolean));
+  for (const el of doc.querySelectorAll("[id], [name]")) {
+    if (inside.has(el)) continue;
+    if (doorIds.has(el.getAttribute("id"))) bad.push(`id "${el.getAttribute("id")}" is used by the door and outside it`);
+    if (doorNames.has(el.getAttribute("name"))) bad.push(`name "${el.getAttribute("name")}" is used by the door and outside it`);
+  }
+  return bad;
+}
+
+/**
+ * What a tool page's bundle may not contain, now that the page carries the door (Security on #3046, 16 Dec): nothing
+ * that talks to the network, navigates, stores, evaluates code or touches a form. Scanned on the built bundle, shared
+ * kit included. Word boundaries keep `format` or `allocation` from counting.
+ */
+export const BUNDLE_FORBIDDEN = Object.freeze([
+  /\bfetch\b/, /\bXMLHttpRequest\b/, /\bsendBeacon\b/, /\bWebSocket\b/, /\bEventSource\b/, /\blocation\b/,
+  /\bwindow\.open\b/, /\bdocument\.cookie\b/, /\blocalStorage\b/, /\bsessionStorage\b/, /\beval\(/, /\bnew Function\b/,
+  /\bimport\(/, /go\/try/, /utm_/, /ticker/i, /<form/i, /\.submit\b/, /\brequestSubmit\b/, /\.action\b/,
+]);
+
+/** @param {{url:string, js:string}[]} bundles the built /js/blog-<slug>.js of every tool page @returns {string[]} */
+export function toolBundleFailures(bundles) {
+  const out = [];
+  for (const { url, js } of bundles) for (const re of BUNDLE_FORBIDDEN) if (re.test(js)) out.push(`[BLOG-DOOR] ${url}: a tool bundle on a page with the door contains ${re}`);
+  return out;
+}
+
 /** Door literals on a post page, or null when it has no door. */
 function doorOf(doc) {
   const form = doc.querySelector("form");
@@ -466,7 +514,20 @@ export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = 
     const slug = kind === "post" ? /^blog\/([^/]+)\//.exec(rel)[1] : null;
     failures.push(...markupFailures(doc, rel, kind, slug, allowedScripts));
     const forms = doc.querySelectorAll("form");
-    if (kind !== "post" && forms.length) failures.push(`[BLOG-DOOR] ${rel}: a form on a page that is not a post`);
+    // A tool page (/blog/tools/<slug>) carries the post's door too (lab line 25), pinned the same way, with its own
+    // slug as the campaign and the literals blog / tool.
+    const tool = TOOL_PAGE.exec(rel)?.[1] ?? null;
+    if (kind !== "post" && !tool && forms.length) failures.push(`[BLOG-DOOR] ${rel}: a form on a page that is not a post or a tool`);
+    if (tool) {
+      if (forms.length !== 1) failures.push(`[BLOG-DOOR] ${rel}: a tool page carries exactly one form, the door (found ${forms.length})`);
+      else {
+        for (const p of doorProblems(forms[0], tool)) failures.push(`[BLOG-DOOR] ${rel}: ${p}`);
+        const v = (n) => forms[0].querySelector(`input[name="${n}"]`)?.getAttribute("value");
+        if (v("utm_source") !== TOOL_DOOR.source || v("utm_medium") !== TOOL_DOOR.medium) failures.push(`[BLOG-DOOR] ${rel}: a tool door's utm_source/utm_medium are not "${TOOL_DOOR.source}"/"${TOOL_DOOR.medium}"`);
+      }
+      if (doc.querySelector("[form]")) failures.push(`[BLOG-DOOR] ${rel}: a control attached to a form from outside it`);
+      if (forms.length === 1) failures.push(...toolDoorIsolation(doc, forms[0]).map((p) => `[BLOG-DOOR] ${rel}: ${p}`));
+    }
     if (kind === "post") {
       if (forms.length > 1) failures.push(`[BLOG-DOOR] ${rel}: more than one form`);
       else if (forms.length === 1) for (const p of doorProblems(forms[0], slug)) failures.push(`[BLOG-DOOR] ${rel}: ${p}`);

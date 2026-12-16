@@ -6,6 +6,7 @@
 // address a blog page may load (ADR 1127 Decision 4).
 import BlogBase from "../../layouts/BlogBase.astro";
 import MorePlay from "./MorePlay.astro";
+import EndBlock from "./EndBlock.astro";
 import { LOOKS } from "../../blog/vocabulary.mjs";
 import { TOPIC_LABELS } from "../../blog/labels.mjs";
 import { formatStamp, toNewYorkIso } from "../../blog/format.mjs";
@@ -19,11 +20,14 @@ interface Props {
 const { p } = Astro.props;
 const look = LOOKS[p.look as keyof typeof LOOKS];
 const kind = p.kind === "game" ? "Game" : "Tool";
+// A tool page ends with the post's door into an analysis (lab line 25), and the door's end block carries the
+// disclaimer, so the footer leaves it out there, as on a post.
+const isTool = p.kind === "tool";
 // A subject gets its page only once it has a published post, so the bar links it only then (#4498: the coin
 // game linked a page that 404s until its first post lands).
 const topicLive = topicsWithPosts(await getPublished(), TOPICS).includes(p.topic);
 ---
-<BlogBase title={`${p.title} — TwiceOver`} description={p.description} preload={[look.display]}>
+<BlogBase title={`${p.title} — TwiceOver`} description={p.description} preload={[look.display]} footerDisclaimer={!isTool}>
   <nav slot="meta" class="meta" aria-label="This page">
     {p.kind === "game" ? <a href={p.path}>Playable</a> : <a href={p.path}>Tool</a>}
     {p.kind === "game" && <span>Game</span>}
@@ -38,6 +42,7 @@ const topicLive = topicsWithPosts(await getPublished(), TOPICS).includes(p.topic
       <slot />
     </div>
   </article>
+  {isTool && <EndBlock slug={p.slug} kind="tool" />}
   <div class="page">
     <MorePlay slug={p.slug} />
   </div>

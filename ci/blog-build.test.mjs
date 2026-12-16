@@ -330,7 +330,7 @@ describe("the option payoff calculator page", () => {
   it("is one column of three open steps with the one reviewed script and the opening long call in the served HTML", () => {
     const d = dom(dist, PAGE);
     expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-option-payoff-calculator.js"]);
-    expect.soft(d.querySelector("h1").textContent).toBe("The option payoff calculator");
+    expect.soft(d.querySelector("h1").textContent).toBe("Option payoff calculator");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("blueprint");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
     expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent)).toEqual(["Step 1 · Pick a structure", "Step 2 · Drag the price", "Step 3 · Change its numbers"]);
@@ -418,7 +418,7 @@ describe("the implied move from a straddle page", () => {
   it("is one column of two open steps with the one reviewed script and the opening example worked out in the served HTML", () => {
     const d = dom(dist, PAGE);
     expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-implied-move-from-a-straddle.js"]);
-    expect.soft(d.querySelector("h1").textContent).toBe("Implied move from a straddle");
+    expect.soft(d.querySelector("h1").textContent).toBe("Implied move calculator (from a straddle price)");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("riso");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
     expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Step"))).toEqual(["Step 1 · Drag the stock price", "Step 2 · Type your own numbers"]);
@@ -428,13 +428,16 @@ describe("the implied move from a straddle page", () => {
     expect.soft(d.querySelector("[data-chart]").getAttribute("aria-label")).toContain("The shaded band runs from $91.00 to $109.00");
     expect.soft(d.querySelector("#sd-end").getAttribute("type")).toBe("range");
     expect.soft(d.querySelectorAll("button.stp"), "no minus and plus buttons").toHaveLength(0);
-    expect.soft(d.querySelectorAll("input, button").length, "four controls: the slider, the button and two boxes").toBe(4);
+    expect.soft(d.querySelectorAll("article input, article button").length, "four controls: the slider, the button and two boxes").toBe(4);
+    expect.soft(d.querySelectorAll(".endblk form").length, "the door after the tool (lab line 25)").toBe(1);
     expect.soft(d.body.textContent).toContain("The page takes the strike to be the stock price.");
     expect.soft(d.body.textContent).toContain("This is a hypothetical illustration of option math.");
   });
   it("hides every control until the script runs, and shows the example as a page of its own without it", () => {
     const d = dom(dist, PAGE);
-    const controls = [...d.querySelectorAll("input, button")];
+    // The tool's own controls; the door after the article works without script, like a post's.
+    const controls = [...d.querySelectorAll("article input, article button")];
+    expect.soft(controls.length).toBeGreaterThan(0);
     expect.soft(controls.every((c) => c.closest("[data-js]")?.hasAttribute("hidden"))).toBe(true);
     expect.soft([...d.querySelectorAll("[data-nojs]")].some((n) => n.hasAttribute("hidden"))).toBe(false);
     const w = live();
@@ -574,7 +577,7 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
     const d = hub();
     expect.soft([...d.querySelectorAll("h1")].map((h) => h.textContent)).toEqual(["Games and tools"]);
     expect.soft(d.querySelector("p.nm")).not.toBeNull();
-    expect.soft(d.querySelector(".mast .ds").textContent).toBe("Every game and calculator on the blog, in one place.");
+    expect.soft(d.querySelector(".mast .ds").textContent).toBe("Every game and calculator on the blog, in one place. The calculators have a page of their own.");
     expect.soft(d.title).toBe("Games and tools — TwiceOver Blog");
     expect.soft(d.querySelector('meta[name="description"]').content).toBe("Every game and calculator on the TwiceOver Blog: position sizing, option pricing and payoff at expiration.");
     expect.soft(d.querySelector(".endblk"), "no end block").toBeNull();
@@ -598,10 +601,10 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
     const rows = new Map([...hub().querySelectorAll(".wall a.tile")].map((a) => [a.getAttribute("href"), a]));
     const five = [
       ["/blog/play/guess-the-gap", "Game", "Earnings", "Guess the gap", "ticket"],
-      ["/blog/tools/implied-move-from-a-straddle", "Tool", "Earnings", "Implied move from a straddle", "riso"],
+      ["/blog/tools/implied-move-from-a-straddle", "Tool", "Earnings", "Implied move calculator (from a straddle price)", "riso"],
       ["/blog/play/coin", "Game", "Risk and position sizing", "The 60% coin", "neon"],
-      ["/blog/tools/overnight-call", "Tool", "How options are priced", "The overnight call calculator", "exhibit"],
-      ["/blog/tools/option-payoff-calculator", "Tool", "How options are priced", "The option payoff calculator", "blueprint"],
+      ["/blog/tools/overnight-call", "Tool", "How options are priced", "IV crush calculator: what a call is worth the morning after", "exhibit"],
+      ["/blog/tools/option-payoff-calculator", "Tool", "How options are priced", "Option payoff calculator", "blueprint"],
     ];
     for (const [href, no, topic, title, look] of five) {
       const a = rows.get(href);
@@ -614,7 +617,11 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
     }
     expect.soft(rows.get("/blog/play/coin")?.querySelector(".t-deck").textContent).toBe("A coin lands heads 60% of the time. You start with $25 in play money and bet on heads every flip. You pick only how much to bet.");
     const hrefs = [...rows.keys()].filter((h) => five.some(([f]) => f === h));
-    expect.soft(hrefs, "their order is unchanged").toEqual(five.map(([h]) => h));
+    // The hub is newest update first: the three tools renamed on 16 Dec (lab line 25) moved up, in written order, and the
+    // two games keep theirs below them.
+    const renamed = ["/blog/tools/implied-move-from-a-straddle", "/blog/tools/overnight-call", "/blog/tools/option-payoff-calculator"];
+    const order = [...renamed, ...five.map(([h]) => h).filter((h) => !renamed.includes(h))];
+    expect.soft(hrefs, "the written order, after the renamed tools moved up").toEqual(order);
   });
   it("is in the sitemap and is marked as the current page in the bar", () => {
     expect.soft(read(dist, "sitemap-0.xml")).toContain("https://twiceover.io/blog/play</loc>");
@@ -630,7 +637,8 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
       const file = `${p.path.slice(1)}/index.html`;
       const cells = [...dom(dist, file).querySelectorAll('.pnav[aria-label="More to play"] a')];
       const others = otherPlayables(p.slug).map((m) => m.path);
-      expect.soft(cells.map((a) => a.getAttribute("href")), file).toEqual([...others, "/blog/play"]);
+      // A tool page also opens the calculators' hub just before the last cell (Designer, twiceover-web PR #240).
+      expect.soft(cells.map((a) => a.getAttribute("href")), file).toEqual([...others, ...(p.kind === "tool" ? ["/blog/tools"] : []), "/blog/play"]);
       expect.soft(cells.at(-1).firstChild.textContent, file).toBe("All");
       expect.soft(cells.at(-1).querySelector("b").textContent, file).toBe("Games and tools");
     }
@@ -809,8 +817,8 @@ describe("the gates over the built fixture site", { timeout: 30_000 }, () => {
   });
   it("passes the isolation gate, with blog pages present so its blindness controls run", () => {
     const r = node("ci/blog-isolation.mjs", "--dist", dist);
-    // ten blog pages are not playables (the fixture site, the hub among them); each playable adds one
-    expect(r.stdout).toMatch(new RegExp(`Blog isolation check passed: \\d+ site page\\(s\\) carry no blog styles; ${10 + PLAYABLES.length} blog page\\(s\\)`));
+    // eleven blog pages are not playables (the fixture site, the two hubs among them); each playable adds one
+    expect(r.stdout).toMatch(new RegExp(`Blog isolation check passed: \\d+ site page\\(s\\) carry no blog styles; ${11 + PLAYABLES.length} blog page\\(s\\)`));
     expect(r.status).toBe(0);
   });
   it("fails the isolation gate when a site page is made to load the blog's stylesheet (known positive)", () => {
