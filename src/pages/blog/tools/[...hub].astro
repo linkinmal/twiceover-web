@@ -1,0 +1,31 @@
+---
+// /blog/tools: the calculators' own hub (lab line 25; strategy/free-tools.md: a cluster with a page that lists it beats
+// scattered pages). The games-and-tools hub's template, with only the tools, newest update first. Like every page it
+// lists, it exists only once a post is published (ADR 1090 Decision 2), and it keeps the full content scan.
+import BlogBase from "../../../layouts/BlogBase.astro";
+import Nameplate from "../../../components/blog/Nameplate.astro";
+import PlayTile from "../../../components/blog/PlayTile.astro";
+import { getPublished } from "../../../blog/collection.mjs";
+import { HUB_PATH, PLAYABLES, playablesNewestFirst } from "../../../blog/playables.mjs";
+
+export async function getStaticPaths() {
+  if ((await getPublished()).length === 0 || !PLAYABLES.some((p) => p.kind === "tool")) return [];
+  return [{ params: { hub: undefined } }];
+}
+const rows = playablesNewestFirst().filter((p) => p.kind === "tool");
+---
+<BlogBase
+  title="Free options and trading calculators — TwiceOver"
+  description="Free calculators for options and stock traders: option payoff, implied move from a straddle, IV crush, and risk of ruin. No signup."
+>
+  <div class="page">
+    <section class="mast">
+      <Nameplate />
+      <h1 class="fh">Options and trading calculators</h1>
+      <p class="ds">Every calculator on the blog, free and with no signup. The games are on <a href={HUB_PATH}>Games and tools</a>.</p>
+    </section>
+    <div class="wall">
+      {rows.map((p) => <PlayTile p={p} />)}
+    </div>
+  </div>
+</BlogBase>

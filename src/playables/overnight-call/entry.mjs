@@ -7,13 +7,13 @@
 export default {
   slug: "overnight-call",
   kind: "tool",
-  title: "The overnight call calculator",
-  label: "The overnight call calculator",
+  title: "IV crush calculator: what a call is worth the morning after",
+  label: "IV crush calculator: what a call is worth the morning after",
   deck: "You hold a call overnight. The stock moves and implied volatility changes. See what the call is worth the next morning and where the change came from.",
-  description: "A tool: set the stock move, the volatility and the days that pass, and see what a call is worth the next morning and where the change came from.",
+  description: "IV crush calculator: set the stock move, the change in implied volatility and the days that pass, and see what a call is worth the next morning.",
   look: "exhibit",
   topic: "option-math",
-  updatedAt: "2026-10-11T09:00:00-04:00",
+  updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" preserveAspectRatio="none" role="img" aria-label="A grid of cases, some shaded">' +
     '<g fill="#CFCFC9"><rect x="0" y="0" width="36" height="22"/><rect x="41" y="0" width="36" height="22"/><rect x="0" y="26" width="36" height="22"/>' +

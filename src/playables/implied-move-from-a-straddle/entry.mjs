@@ -7,13 +7,13 @@
 export default {
   slug: "implied-move-from-a-straddle",
   kind: "tool",
-  title: "Implied move from a straddle",
-  label: "Implied move from a straddle",
+  title: "Implied move calculator (from a straddle price)",
+  label: "Implied move calculator (from a straddle price)",
   deck: "A straddle's price tells you how big a move the options market is pricing. Type the two numbers and see the range.",
-  description: "A tool: drag the stock price on a straddle's last day, or type your own stock price and straddle price, and see the implied move, the two breakevens and the profit or loss.",
+  description: "Implied move calculator: type the stock price and the straddle price, and see the move options are pricing and the two breakevens.",
   look: "risograph",
   topic: "earnings",
-  updatedAt: "2026-10-12T12:00:00-04:00",
+  updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A V-shaped payoff line inside a shaded band">' +
     '<rect x="48" y="0" width="104" height="100" fill="#FFB511" opacity=".45"/>' +

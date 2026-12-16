@@ -33,6 +33,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  toolBundleFailures,
   IN_APP_PAGES,
   badgeCreditFailures,
   chargeFailures,
@@ -135,6 +136,15 @@ if (homePage && postTitles.length && markedTitleCount(homePage.html) === 0) {
   failures.push("[BLOG-STRIP] control: index.html has posts to show but no data-post-title element — the exemption is blind");
 }
 failures.push(...crossPageFailures(built, postSlugs));
+// Every tool page carries the door, so its bundle is scanned as built (Security on #3046, 16 Dec). A tool page with no
+// bundle on disk fails: the scan would otherwise pass on a file it never read.
+for (const b of built) {
+  const slug = /^blog\/tools\/([a-z0-9-]+)\/index\.html$/.exec(b.rel)?.[1];
+  if (!slug) continue;
+  const file = join(dist, "js", `blog-${slug}.js`);
+  if (!existsSync(file)) failures.push(`[BLOG-DOOR] ${b.rel}: no built bundle dist/js/blog-${slug}.js to scan`);
+  else failures.push(...toolBundleFailures([{ url: `/js/blog-${slug}.js`, js: readFileSync(file, "utf8") }]));
+}
 failures.push(...badgeCreditFailures(built));
 failures.push(...dataCreditFailures(built));
 failures.push(...chargeFailures(built));

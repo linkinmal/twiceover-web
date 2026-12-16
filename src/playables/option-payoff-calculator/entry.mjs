@@ -7,13 +7,13 @@
 export default {
   slug: "option-payoff-calculator",
   kind: "tool",
-  title: "The option payoff calculator",
-  label: "The option payoff calculator",
+  title: "Option payoff calculator",
+  label: "Option payoff calculator",
   deck: "Pick an option structure. See what it is worth on its last day at every stock price, and where it breaks even. Then change its strikes and premiums.",
-  description: "A tool: pick one of six option structures, type its strikes and premiums, and see its profit or loss on the last day at every stock price.",
+  description: "Option payoff calculator: pick one of six option structures, type strikes and premiums, and see profit or loss at expiration at every price.",
   look: "blueprint",
   topic: "option-math",
-  updatedAt: "2026-10-11T09:00:00-04:00",
+  updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A payoff line: flat, then rising">' +
     '<line x1="0" y1="60" x2="200" y2="60" stroke="#7FA3D1" stroke-width="1" stroke-dasharray="3 4"/>' +
