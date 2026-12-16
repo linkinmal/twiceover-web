@@ -309,21 +309,26 @@ export function search(raw, data, fixed = null) {
     let top = [];
     for (const row of data.posts) {
       const hit = pool.filter((w) => covers(row.m.split(" "), [w]));
-      if (!hit.some((w) => !ctx.plain.has(w) && !ctx.everyday.has(w)) || hit.length < best) continue;
+      if (!hit.length || hit.length < best) continue;
       if (hit.length > best) [best, top] = [hit.length, []];
       top.push([row, hit]);
     }
     if (top.length) {
       const on = new Set(top.flatMap(([, hit]) => hit));
       rest = pool.filter((w) => on.has(w));
-      // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; then a
-      // post on a word fewer posts carry ("inflation" before "data"); then one whose title holds a word it matched;
-      // then the usual order, a post before a game or tool, newest first.
+      // Within the group (R15): a post on a word the reader typed before one only on a word a correction guessed; a post on
+      // a word off `plain` and `everyday` before one only on such words ("earnings play" before the games); one whose
+      // title holds a word it matched ("earnings date" before the yield curve); then a post on a word fewer posts carry
+      // ("inflation" before "data"); then the usual order, a post before a game or tool, newest first. A guarded word
+      // ("kelly", "gap") still finds its posts; the guard only keeps it from naming a stock.
       const carry = new Map(rest.map((w) => [w, data.posts.filter((row) => covers(row.m.split(" "), [w])).length]));
       const key = new Map(
         top.map(([row, hit]) => [
           row,
-          (fixed && hit.every((w) => fixed.has(w)) ? 1e6 : 0) + Math.min(...hit.map((w) => carry.get(w))) * 2 + (hit.some((w) => covers(words(row.t), [w])) ? 0 : 1),
+          (fixed && hit.every((w) => fixed.has(w)) ? 4e6 : 0) +
+            (hit.every((w) => ctx.plain.has(w) || ctx.everyday.has(w)) ? 2e6 : 0) +
+            (hit.some((w) => covers(words(row.t), [w])) ? 0 : 1e6) +
+            Math.min(...hit.map((w) => carry.get(w))),
         ]),
       );
       posts = order(top.map(([row]) => row), rest).sort((a, b) => key.get(a) - key.get(b));

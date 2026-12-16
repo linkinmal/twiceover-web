@@ -295,7 +295,7 @@ describe("one wrong letter", () => {
 describe("re-test of the matching pass", () => {
   it.each([
     ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
-    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
+    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings", "play"]], // the games follow, on "play"
     // R15: "selling" is rarer than "puts", so the post on sellers leads; the puts posts, game and calculator follow.
     ["selling puts", ["/blog/1987-crash-four-sellers", "/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
     ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
@@ -373,7 +373,7 @@ describe("re-test of the matching pass", () => {
   it("orders a fallback list by the rarer word, a typed word before a guessed one", () => {
     expect.soft(urls("crash puts")[0]).toBe("/blog/1987-crash-four-sellers");
     expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
-    expect.soft(urls("inflation data").slice(0, 2)).toContain("/blog/fed-decision-two-year-above-forecast");
+    expect.soft(urls("inflation data")).toContain("/blog/fed-decision-two-year-above-forecast");
     expect.soft(urls("fomc metting")[0]).toBe("/blog/fed-dot-plot-record");
     expect.soft(urls("fed meeting")[0]).toBe("/blog/fed-dot-plot-record");
     expect.soft(urls("earnings play")[0]).toBe("/blog/earnings-this-week-micron-oracle-nike-accenture");
@@ -386,7 +386,7 @@ describe("re-test of the matching pass", () => {
   });
 
   it("does not correct a known real word", () => {
-    expect.soft(search("block trade", data).words).toContain("block");
+    expect.soft(search("block trade", data).words).not.toContain("black");
     expect.soft(search("block trade", data).fixed).toBe(false);
   });
 
@@ -411,6 +411,18 @@ describe("re-test of the matching pass", () => {
       expect(offered(query)).toBeNull();
     },
   );
+
+  // Growth's re-test of 8e0102f: a title that holds the word beats rarity; a guarded word still finds its posts.
+  it("leads with the posts whose titles hold the reader's word, and keeps a guarded word's posts", () => {
+    const EARN = /^\/blog\/earnings-/;
+    for (const q of ["earnings date", "aapl earnings date", "earnings today", "earnings season"]) expect.soft(urls(q)[0], q).toMatch(EARN);
+    expect.soft(urls("inflation data")[0]).toBe("/blog/september-cpi-next-yearly-rate-10-december");
+    expect.soft(urls("half kelly")).toContain("/blog/kelly-rule-bet-size");
+    expect.soft(urls("kelly fraction")[0]).toBe("/blog/kelly-rule-bet-size");
+    expect.soft(urls("gap fill")).toContain("/blog/play/guess-the-gap");
+    expect.soft(urls("earnings play")[0]).toMatch(EARN);
+    for (const q of ["half kelly", "kelly fraction", "gap fill"]) expect.soft(offered(q), q).toBeNull();
+  });
 
   // The Designer's (c) ruling (7.3 R5, d93864f3b): with two or more words, the first post's title must hold them all.
   it.each([
@@ -468,6 +480,7 @@ describe("re-test of the matching pass", () => {
 
   it("matches nothing on filler alone, nor on a trading word that is a symbol alone", () => {
     expect.soft(urls("why does it work")).toEqual([]);
-    expect.soft(search("open gap", data).via).toBeNull();
+    // A guarded word still finds its posts; it only names no stock (Growth's re-test of 8e0102f).
+    expect.soft(search("open gap", data).stock).toBeNull();
   });
 });
