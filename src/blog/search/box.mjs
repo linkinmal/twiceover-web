@@ -165,12 +165,22 @@ export function mount(root, load) {
         first: -1,
       };
     }
-    const { open, words, posts, stock, via, rest, pages } = search(input.value, data);
+    const { open, words, posts, stock, via, rest, pages, fixed } = search(input.value, data);
     if (!open) return null;
     const typedText = input.value.trim();
     const rows = [...posts.map((p) => row(p, words)), ...pages.slice(0, 1).map(pageRow)];
     const none = el("p", "s-msg", `No post matches “${typedText}”.`);
     const follow = `${many(chipLinks.length, "topic")} follow.`;
+    // Read with one wrong letter fixed (R7): say what was read, then its posts, and a stock the query names last.
+    if (fixed && via === "query") {
+      const read = words.join(" ");
+      const then = stock ? `, then Analyze ${stock[0]} in TwiceOver` : "";
+      return {
+        nodes: [none, el("p", "s-sub s-lab", `Posts on “${read}”:`), list(rows), ...(stock ? [analysisRow(stock, true)] : [])],
+        line: `No post matches ${typedText}. ${many(posts.length, "post")} on ${read}${then}. The first is selected.`,
+        first: 0,
+      };
+    }
     // The whole query matched: its posts, our pages under them, and the Analyze row last.
     if (via === "query" || (!stock && rows.length)) {
       const nodes = [];
