@@ -109,7 +109,6 @@ function context(data) {
     plain: list("plain"),
     everyday: list("everyday"),
     cue: list("cue"),
-    topic: list("topic"),
     alias: new Map((data.aliases ?? []).map(([k, s]) => [key(k), s])),
     targets: new Set((data.aliases ?? []).map(([, s]) => s)),
     declared: new Set(data.posts.flatMap((row) => row.s)),
@@ -302,13 +301,14 @@ export function search(raw, data, fixed = null) {
   }
   // A query of several words never dead-ends while a real word of it matches a post (R12): the best group only, the
   // posts matching the most of its words, carrying the words they match for the label. A word on `plain` or `everyday`
-  // counts alone only when it is a blog subject on `topic` ("theta gang", "coin toss"); else "real estate" or "stock
-  // split" would list an unrelated post. Every word is in the pool, a stock's included ("rut qqxqz" keeps the Russell
-  // post); a stock never comes from it.
+  // counts alone unless it is common, carried by more than an eighth of the posts ("stock", "price"), so a word that
+  // finds a post alone keeps it beside a word nothing matches ("theta gang", "coin toss"), and "stock split" shows the
+  // topics (R16, Decision 5 at 0b34d71). Every word is in the pool, a stock's included; a stock never comes from it.
   const pool = q;
   // A page row is an answer, so R12 does not run under one ("options flow" is its row alone), as R7 does not.
   if (!posts.length && dollar === null && pool.length > 1 && !pages.length) {
-    const counts = (w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w));
+    const common = (w) => data.posts.filter((row) => covers(row.m.split(" "), [w])).length * 8 > data.posts.length;
+    const counts = (w) => (!ctx.plain.has(w) && !ctx.everyday.has(w)) || !common(w);
     let best = 0;
     let top = [];
     for (const row of data.posts) {
