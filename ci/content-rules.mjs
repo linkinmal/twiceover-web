@@ -20,6 +20,7 @@
  *
  *   - Charge sentences: a built page that states what a plan charges says "plus any applicable sales tax" (ADR 0453).
  */
+import { gzipSync } from "node:zlib";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -130,8 +131,14 @@ export const PLAYABLE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** The one shape a blog bundle's address may take (ADR 1127 Decision 4). */
 export const BLOG_SCRIPT_PATTERN = /^\/js\/blog-[a-z0-9]+(?:-[a-z0-9]+)*\.js$/;
 
+/** The blog search's one bundle and the data module it imports (ADR 1197). Neither is a playable's. */
+export const SEARCH_SCRIPT = "/js/blog-search.js";
+export const SEARCH_DATA = "/js/blog-search-index.js";
+/** Playable slugs that would be built over the search's two files. */
+const RESERVED_PLAYABLE_SLUGS = ["search", "search-index"];
+
 /**
- * Scripts a blog page may load, derived from the client files: `src/playables/<slug>/client.mjs` is built to
+ * Scripts a playable page may load, derived from the client files: `src/playables/<slug>/client.mjs` is built to
  * `/js/blog-<slug>.js` by scripts/build-blog-scripts.mjs (ADR 1127 Decision 4). Only a directory listing is read, no
  * file under src/playables is imported, so the verify job (which must not reach it, ci/pipeline.test.mjs) can call
  * this on its fresh checkout. Fails on anything in the folder that is not a slug directory or the shared `_kit`.
@@ -145,6 +152,7 @@ export function deriveBlogScripts(playablesDir = fileURLToPath(new URL("../src/p
     if (!entry.isDirectory() || !PLAYABLE_SLUG.test(entry.name)) {
       throw new Error(`src/playables/${entry.name}: a playable is a directory named by its slug (lowercase words joined by hyphens) — this name is outside the slug pattern`);
     }
+    if (RESERVED_PLAYABLE_SLUGS.includes(entry.name)) throw new Error(`src/playables/${entry.name}: the slug is reserved for the blog search (ADR 1197)`);
     if (readdirSync(join(playablesDir, entry.name)).includes("client.mjs")) urls.push(`/js/blog-${entry.name}.js`);
   }
   return Object.freeze(urls.sort());
@@ -311,7 +319,7 @@ function markupFailures(doc, rel, kind, slug, allowedScripts) {
           add("JSON-LD block is not valid JSON");
         }
       }
-    } else if (!allowedScripts.includes(src)) add(`script src "${src}" is not a bundle derived from a src/playables/<slug>/client.mjs`);
+    } else if (src !== SEARCH_SCRIPT && !allowedScripts.includes(src)) add(`script src "${src}" is not a bundle derived from a src/playables/<slug>/client.mjs`);
   }
   for (const el of doc.querySelectorAll("*")) {
     const handler = el.getAttributeNames().find((n) => n.startsWith("on"));
@@ -389,6 +397,88 @@ export function toolBundleFailures(bundles) {
   const out = [];
   for (const { url, js } of bundles) for (const re of BUNDLE_FORBIDDEN) if (re.test(js)) out.push(`[BLOG-DOOR] ${url}: a tool bundle on a page with the door contains ${re}`);
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The blog search (ADR 1197): its bundle, its data module, and what a reader downloads for them
+// ---------------------------------------------------------------------------------------------
+
+// The search bundle holds what a tool bundle may not in two places only: the data module's import, and the one link
+// function's address. Those three rules are checked on their own below; every other tool rule applies unchanged.
+const SEARCH_EXCUSED = new Set(["\\bimport\\(", "go\\/try", "utm_", "ticker"]);
+const SEARCH_FORBIDDEN = Object.freeze([
+  ...BUNDLE_FORBIDDEN.filter((re) => !SEARCH_EXCUSED.has(re.source)),
+  /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\bsrcdoc\b/, /javascript:/i,
+  /setAttribute\(\s*["'`]on/i, /\.on[a-z]+\s*=(?!=)/,
+]);
+const LINK_FUNCTION = /function analysisHref\(symbol\) \{[\s\S]*?\n\s*\}/g;
+const LINK_LITERALS = ["new URLSearchParams(", '["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"]', "`/go/try?${"];
+const DATA_IMPORT = `import("${SEARCH_DATA}")`;
+
+/** @param {string} js the built /js/blog-search.js @returns {string[]} */
+export function searchBundleFailures(js) {
+  const out = [];
+  const bad = (msg) => out.push(`[BLOG-SEARCH] ${SEARCH_SCRIPT}: ${msg}`);
+  for (const re of SEARCH_FORBIDDEN) if (re.test(js)) bad(`contains ${re}`);
+  if ((js.match(/\bimport\s*\(/g) ?? []).length !== 1 || !js.includes(DATA_IMPORT)) bad(`must import one thing, as ${DATA_IMPORT}`);
+  if ((js.match(/\.click\(/g) ?? []).length !== 1) bad("must press a link in exactly one place (Enter on the selected suggestion)");
+  const links = js.match(LINK_FUNCTION) ?? [];
+  if (links.length !== 1) bad(`must build the analysis address in exactly one function, analysisHref (found ${links.length})`);
+  else for (const literal of LINK_LITERALS) if (!links[0].includes(literal)) bad(`analysisHref must hold ${literal}`);
+  const rest = js.replace(LINK_FUNCTION, "");
+  for (const re of [/go\/try/, /utm_/, /ticker/i]) if (re.test(rest)) bad(`contains ${re} outside analysisHref`);
+  return out;
+}
+
+/** The object in the data module, or null when the file is anything but `export default <JSON>;`. */
+export function readSearchData(text) {
+  const m = /^export default (\{[\s\S]*\});\s*$/.exec(text ?? "");
+  if (!m) return null;
+  try {
+    return JSON.parse(m[1]);
+  } catch {
+    return null;
+  }
+}
+
+const ROW_KEYS = "c,d,k,m,s,t,u";
+const isText = (v) => typeof v === "string";
+
+/**
+ * The data module is data, and its rows are the built post and playable pages: a future post has no page, so it can
+ * have no row either.
+ * @param {string} text dist/js/blog-search-index.js
+ * @param {string[]} pageUrls the address of every built post, game and tool page
+ */
+export function searchDataFailures(text, pageUrls) {
+  const out = [];
+  const bad = (msg) => out.push(`[BLOG-SEARCH] ${SEARCH_DATA}: ${msg}`);
+  const data = readSearchData(text);
+  if (!data) return bad("must be `export default ` followed by JSON and `;`, and nothing else"), out;
+  if (Object.keys(data).sort().join() !== "posts,symbols" || !Array.isArray(data.posts) || !Array.isArray(data.symbols)) return bad("must hold `posts` and `symbols`, and nothing else"), out;
+  if (!data.symbols.every((e) => Array.isArray(e) && e.length === 2 && e.every(isText))) bad("every symbol must be a [symbol, name] pair of strings");
+  for (const row of data.posts) {
+    const shaped = row && Object.keys(row).sort().join() === ROW_KEYS && [row.u, row.t, row.d, row.k, row.c, row.m].every(isText) && Array.isArray(row.s) && row.s.every(isText);
+    if (!shaped) bad(`a row has another shape: ${JSON.stringify(row).slice(0, 120)}`);
+    else if (!/^\/blog\/[a-z0-9/-]+$/.test(row.u)) bad(`row address "${row.u}" is not a blog path`);
+  }
+  const rows = new Set(data.posts.map((r) => r?.u));
+  if (rows.size !== data.posts.length) bad("two rows share an address");
+  for (const u of pageUrls) if (!rows.has(u)) bad(`${u} has a page and no row, so no reader can find it`);
+  for (const u of rows) if (!pageUrls.includes(u)) bad(`row ${u} has no built page`);
+  return out;
+}
+
+/** What the search may cost a reader, gzipped (ADR 1197 Decision 8). */
+export const SEARCH_BUDGETS = Object.freeze({ bundle: 6 * 1024, data: 170 * 1024, posts: 40 * 1024 });
+
+/** @returns {string[]} @param {{bundle:string, data:string}} files the two built files */
+export function searchWeightFailures({ bundle, data }) {
+  const size = (s) => gzipSync(s).length;
+  const measured = { bundle: size(bundle), data: size(data), posts: size(JSON.stringify(readSearchData(data)?.posts ?? [])) };
+  return Object.entries(SEARCH_BUDGETS)
+    .filter(([part, limit]) => measured[part] > limit)
+    .map(([part, limit]) => `[BLOG-SEARCH] the search ${part} is ${measured[part]} bytes gzipped, over its ${limit} byte budget`);
 }
 
 /** Door literals on a post page, or null when it has no door. */

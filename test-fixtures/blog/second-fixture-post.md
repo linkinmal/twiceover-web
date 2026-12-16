@@ -14,6 +14,8 @@ image:
   source: "TwiceOver"
   licence: "Own work"
 sources: "Brady Report 1988; NYSE"
+stocks: ""
+terms: ""
 ---
 
 ## The day

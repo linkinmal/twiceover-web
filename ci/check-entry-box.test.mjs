@@ -418,11 +418,12 @@ describe("scanWorkerSource", () => {
 describe("scanBlogScripts: the derived list, the built bundles and the scripts the pages load are one set (ADR 1127 Decision 4)", () => {
   const PAGE = (slug, kind = "play", srcs = [`/js/blog-${slug}.js`]) => ({
     rel: `blog/${kind}/${slug}/index.html`,
-    html: `<html><body>${srcs.map((s) => `<script src="${s}" defer></script>`).join("")}</body></html>`,
+    html: `<html><body>${[...srcs, "/js/blog-search.js"].map((s) => `<script src="${s}" defer></script>`).join("")}</body></html>`,
   });
+  const SEARCH = '<script defer src="/js/blog-search.js"></script>';
   const DERIVED = ["/js/blog-coin.js", "/js/blog-overnight-call.js"];
-  const BUNDLES = ["blog-coin.js", "blog-overnight-call.js"];
-  const PAGES = [PAGE("coin"), PAGE("overnight-call", "tools"), { rel: "blog/play/index.html", html: "<html></html>" }, { rel: "blog/a-post/index.html", html: "<html></html>" }];
+  const BUNDLES = ["blog-coin.js", "blog-overnight-call.js", "blog-search.js", "blog-search-index.js"];
+  const PAGES = [PAGE("coin"), PAGE("overnight-call", "tools"), { rel: "blog/play/index.html", html: SEARCH }, { rel: "blog/a-post/index.html", html: SEARCH }];
   const scan = (over = {}) => scanBlogScripts({ pages: PAGES, bundles: BUNDLES, derived: DERIVED, ...over });
 
   it("passes when the three agree and each page loads its own bundle", () => {
@@ -432,7 +433,7 @@ describe("scanBlogScripts: the derived list, the built bundles and the scripts t
     expect(scan({ bundles: [...BUNDLES, "blog-extra.js"] }).join("\n")).toMatch(/blog-extra\.js.*built but not derived/);
   });
   it("fails a derived script with no built bundle", () => {
-    expect(scan({ bundles: ["blog-coin.js"] }).join("\n")).toMatch(/blog-overnight-call\.js.*not built into dist/);
+    expect(scan({ bundles: BUNDLES.filter((b) => b !== "blog-overnight-call.js") }).join("\n")).toMatch(/blog-overnight-call\.js.*not built into dist/);
   });
   it("fails a derived bundle that no page loads", () => {
     expect(scan({ pages: [PAGE("coin")] }).join("\n")).toMatch(/blog-overnight-call\.js.*no page loads/);
@@ -462,14 +463,44 @@ describe("scanBlogScripts: the derived list, the built bundles and the scripts t
     expect.soft(scan({ pages: none, bundles: [...BUNDLES, "blog-extra.js"] }).join("\n"), "the set check still runs").toMatch(/blog-extra\.js.*built but not derived/);
   });
   it("fails any script that is not the page's own on a page that is not a playable", () => {
-    expect.soft(scan({ pages: [...PAGES, { rel: "blog/a-post/index.html", html: '<script src="/js/blog-coin.js"></script>' }] }).join("\n")).toMatch(/blog\/a-post.*loads \/js\/blog-coin\.js/);
-    expect.soft(scan({ pages: [...PAGES, { rel: "blog/play/index.html", html: '<script src="/js/blog-coin.js"></script>' }] }).join("\n")).toMatch(/blog\/play\/index\.html.*loads \/js\/blog-coin\.js/);
+    expect.soft(scan({ pages: [...PAGES, { rel: "blog/a-post/index.html", html: `${SEARCH}<script src="/js/blog-coin.js"></script>` }] }).join("\n")).toMatch(/blog\/a-post.*loads \/js\/blog-coin\.js/);
+    expect.soft(scan({ pages: [...PAGES, { rel: "blog/play/index.html", html: `${SEARCH}<script src="/js/blog-coin.js"></script>` }] }).join("\n")).toMatch(/blog\/play\/index\.html.*loads \/js\/blog-coin\.js/);
   });
   it("fails a playable page whose own bundle the client files do not derive, even when nothing was built for it", () => {
     expect(scan({ pages: [...PAGES, PAGE("ghost")] }).join("\n")).toMatch(/blog\/play\/ghost.*no src\/playables\/ghost\/client\.mjs derives/);
   });
   it("lets a derived playable with no page of its own fail as 'no page loads', so a client file cannot ship unreachable", () => {
     expect(scan({ derived: [...DERIVED, "/js/blog-ghost.js"], bundles: [...BUNDLES, "blog-ghost.js"] }).join("\n")).toMatch(/blog-ghost\.js.*no page loads/);
+  });
+});
+
+// The blog search (ADR 1197): one bundle on every blog page, one data module behind one literal import.
+describe("the blog search's two files", () => {
+  const SEARCH = '<script defer src="/js/blog-search.js"></script>';
+  const BUNDLES = ["blog-search.js", "blog-search-index.js"];
+  const sets = (html) => scanBlogScripts({ pages: [{ rel: "blog/a-post/index.html", html }], bundles: BUNDLES, derived: [] }).join("\n");
+
+  it("holds every blog page to its bundle exactly once", () => {
+    expect.soft(sets(SEARCH)).toBe("");
+    expect.soft(sets("<p>no box</p>")).toMatch(/exactly once \(found 0\)/);
+    expect.soft(sets(SEARCH + SEARCH)).toMatch(/exactly once \(found 2\)/);
+    expect.soft(sets(`${SEARCH}<script src="/js/blog-search-index.js"></script>`)).toMatch(/blog-search-index\.js, which is not this page's own bundle/);
+    expect.soft(scanBlogScripts({ pages: [], bundles: ["blog-search.js"], derived: [] }).join("\n")).toMatch(/blog-search-index\.js: the search file is not built/);
+  });
+
+  const DATA = 'export default {"posts":[{"m":"a word from\\" then fetch( it"}],"symbols":[]};';
+  const tree = (bundle, data = DATA, src = "/js/blog-search.js") =>
+    scanPages([{ rel: "blog/a-post/index.html", html: `<script src="${src}"></script>` }], {}, (u) => ({ [src]: bundle, "/js/blog-search-index.js": data })[u] ?? null, [src]).join("\n");
+  const IMPORT = 'const load = () => import("/js/blog-search-index.js");';
+
+  it("lets that one bundle import that one module, and reads it as data, so words in it are not code", () => {
+    expect(tree(IMPORT)).toBe("");
+  });
+  it("fails a module that is not plain data, another address, or the same import from another script", () => {
+    expect.soft(tree(IMPORT, 'export default {"posts":[]}; fetch("/x");')).toMatch(/nothing else/);
+    expect.soft(tree(IMPORT, null)).toMatch(/nothing else/);
+    expect.soft(tree('import("/js/other.js")')).toMatch(/non-relative specifier/);
+    expect.soft(tree(IMPORT, DATA, "/js/blog-coin.js")).toMatch(/non-relative specifier/);
   });
 });
 

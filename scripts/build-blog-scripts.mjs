@@ -22,6 +22,19 @@ export function blockNames(playablesDir = srcDir) {
   return deriveBlogScripts(playablesDir).map((u) => u.slice("/js/blog-".length, -".js".length));
 }
 
+const SEARCH_ENTRY = join(root, "src/blog/search/client.mjs");
+/** The search box's bundle and the data module it imports on focus (ADR 1197): one reviewed file, one literal. */
+export const SEARCH_SCRIPT = "/js/blog-search.js";
+export const SEARCH_DATA = "/js/blog-search-index.js";
+
+const OPTIONS = { bundle: true, format: "iife", target: "es2020", minify: false, legalComments: "none", logLevel: "warning" };
+
+/** Builds the search bundle. The data module stays an `import()` of its address: the site's build writes it. */
+export async function buildSearchScript({ outDir = defaultOutDir } = {}) {
+  await build({ ...OPTIONS, entryPoints: [SEARCH_ENTRY], outfile: join(outDir, "blog-search.js"), external: [SEARCH_DATA] });
+  return SEARCH_SCRIPT;
+}
+
 /**
  * Builds one bundle per client file. A folder whose name is not a slug throws before anything is written. That the
  * bundles in dist/js are the derived list and nothing else is checked on the built site by ci/check-entry-box.mjs,
@@ -33,22 +46,13 @@ export async function buildBlogScripts({ playablesDir = srcDir, outDir = default
   for (const f of readdirSync(outDir)) if (/^blog-.*\.js$/.test(f)) rmSync(join(outDir, f));
   await Promise.all(
     names.map((name) =>
-      build({
-        entryPoints: [join(playablesDir, name, "client.mjs")],
-        outfile: join(outDir, `blog-${name}.js`),
-        bundle: true,
-        format: "iife",
-        target: "es2020",
-        minify: false,
-        legalComments: "none",
-        logLevel: "warning",
-      }),
+      build({ ...OPTIONS, entryPoints: [join(playablesDir, name, "client.mjs")], outfile: join(outDir, `blog-${name}.js`) }),
     ),
   );
   return names.map((n) => `/js/blog-${n}.js`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const built = await buildBlogScripts();
+  const built = [...(await buildBlogScripts()), await buildSearchScript()];
   console.log(`Blog block scripts built: ${built.join(", ")}`);
 }

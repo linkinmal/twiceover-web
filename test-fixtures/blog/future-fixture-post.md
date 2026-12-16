@@ -7,6 +7,8 @@ lens: "concept"
 build: "text-led"
 look: "printout"
 sources: "Brady Report 1988; NYSE"
+stocks: ""
+terms: ""
 ---
 
 Not yet.

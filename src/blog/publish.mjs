@@ -11,7 +11,7 @@
  */
 
 /** Names a slug may not take: they are routes under `/blog/` (Security, consult 1091). */
-export const RESERVED_SLUGS = Object.freeze(["tools", "topic", "page", "feed.xml", "play"]);
+export const RESERVED_SLUGS = Object.freeze(["tools", "topic", "page", "feed.xml", "play", "search", "stock"]);
 
 const SLUG = /^[a-z0-9-]{1,64}$/;
 const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;

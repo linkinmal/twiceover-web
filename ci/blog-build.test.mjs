@@ -109,7 +109,7 @@ describe("a post page", () => {
     const time = d.querySelector(".meta time");
     expect.soft(time.getAttribute("datetime")).toBe(ld.datePublished);
     expect.soft(time.textContent).toBe("Fri 9 Oct 2026 · 07:00 New York");
-    expect.soft(d.querySelectorAll("script").length, "no script other than the data block").toBe(1);
+    expect.soft([...d.querySelectorAll("script")].map((s) => s.getAttribute("src")), "the data block, and the search box's bundle").toEqual([null, "/js/blog-search.js"]);
   });
   it("shows Updated, and a dateModified that differs, only for the post with an updatedAt", () => {
     const edited = dom(dist, "blog/second-fixture-post/index.html");
@@ -169,7 +169,7 @@ describe("the game page", () => {
   const game = () => dom(dist, "blog/play/coin/index.html");
   it("is built when a post is published, and carries the one reviewed block script and no inline script", () => {
     const d = game();
-    expect.soft([...d.querySelectorAll("script")].map((s) => s.getAttribute("src"))).toEqual(["/js/blog-coin.js"]);
+    expect.soft([...d.querySelectorAll("script")].map((s) => s.getAttribute("src"))).toEqual(["/js/blog-coin.js", "/js/blog-search.js"]);
     expect.soft(d.querySelector("h1").textContent).toBe("The 60% coin");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("neon");
     expect.soft(d.querySelector(".meta").textContent).toContain("Updated");
@@ -255,7 +255,7 @@ describe("the overnight call page", () => {
 
   it("is one column of three open steps with the one reviewed script, and works out the opening night in the served HTML", () => {
     const d = dom(dist, PAGE);
-    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-overnight-call.js"]);
+    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-overnight-call.js", "/js/blog-search.js"]);
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("exhibit");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
     expect.soft(d.querySelector(".words").textContent).toContain("quoted as a yearly percentage");
@@ -329,7 +329,7 @@ describe("the option payoff calculator page", () => {
 
   it("is one column of three open steps with the one reviewed script and the opening long call in the served HTML", () => {
     const d = dom(dist, PAGE);
-    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-option-payoff-calculator.js"]);
+    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-option-payoff-calculator.js", "/js/blog-search.js"]);
     expect.soft(d.querySelector("h1").textContent).toBe("Option payoff calculator");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("blueprint");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
@@ -417,7 +417,7 @@ describe("the implied move from a straddle page", () => {
 
   it("is one column of two open steps with the one reviewed script and the opening example worked out in the served HTML", () => {
     const d = dom(dist, PAGE);
-    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-implied-move-from-a-straddle.js"]);
+    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-implied-move-from-a-straddle.js", "/js/blog-search.js"]);
     expect.soft(d.querySelector("h1").textContent).toBe("Implied move calculator (from a straddle price)");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("riso");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
@@ -495,7 +495,7 @@ describe("the Guess the gap page", () => {
 
   it("carries the one reviewed script, the first question, all five answers and the lesson in the served HTML", () => {
     const d = dom(dist, PAGE);
-    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-guess-the-gap.js"]);
+    expect.soft([...d.querySelectorAll("script")].map((x) => x.getAttribute("src"))).toEqual(["/js/blog-guess-the-gap.js", "/js/blog-search.js"]);
     expect.soft(d.querySelector("h1").textContent).toBe("Guess the gap");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("ticket");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
@@ -583,7 +583,7 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
     expect.soft(d.querySelector(".endblk"), "no end block").toBeNull();
     expect.soft(d.querySelector(".filt"), "no filters").toBeNull();
     expect.soft(d.querySelector(".t-date"), "no dates").toBeNull();
-    expect.soft(d.querySelectorAll("script"), "no script at all").toHaveLength(0);
+    expect.soft([...d.querySelectorAll("script")].map((s) => s.getAttribute("src")), "no script but the search box's").toEqual(["/js/blog-search.js"]);
     expect.soft(d.querySelectorAll("footer.foot .disclaimer"), "the full disclaimer, once").toHaveLength(1);
   });
   it("has one whole-row link per game or tool, newest first, each with its label, topic, title, deck and picture", () => {

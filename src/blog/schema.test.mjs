@@ -15,6 +15,8 @@ const good = () => ({
   build: BUILDS[0],
   look: LOOK_NAMES[0],
   sources: "Brady Report 1988; NYSE",
+  stocks: "",
+  terms: "",
 });
 const fails = (over) => !postSchema.safeParse({ ...good(), ...over }).success;
 

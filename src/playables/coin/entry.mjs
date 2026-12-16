@@ -13,6 +13,7 @@ export default {
   description: "A game: a coin that lands heads 60% of the time, $25 in play money to start, and one choice, how much to bet on each flip.",
   look: "neon",
   topic: "risk-sizing-behaviour",
+  terms: "kelly criterion, kelly rule, bet sizing, position sizing, coin flip",
   updatedAt: "2026-10-11T09:00:00-04:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" preserveAspectRatio="none" role="img" aria-label="Bars, one per bet size">' +

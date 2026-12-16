@@ -36,11 +36,6 @@ const ds = topic ? TOPIC_DESCRIPTIONS[topic as keyof typeof TOPIC_DESCRIPTIONS] 
       )}
       <p class="ds">{ds}</p>
     </section>
-    <div class="filt" id="topics" role="group" aria-label="Filter posts by topic">
-      <a href="/blog" aria-current={!topic ? "page" : undefined}>All</a>
-      <i aria-hidden="true"></i>
-      {topics.map((t) => <a href={`/blog/topic/${t}`} aria-current={t === topic ? "page" : undefined}>{TOPIC_LABELS[t as keyof typeof TOPIC_LABELS]}</a>)}
-    </div>
     <div class="wall">
       {items.map((p, i) => <Tile slug={p.id} number={numbers.get(p.id)!} data={p.data} lead={i === 0 && !topic && pageNo === 1} />)}
     </div>
@@ -50,5 +45,13 @@ const ds = topic ? TOPIC_DESCRIPTIONS[topic as keyof typeof TOPIC_DESCRIPTIONS] 
         {pageNo < pageCount && <a href={href(pageNo + 1)} rel="next">Older posts<b>Page {pageNo + 1} of {pageCount}</b></a>}
       </nav>
     )}
+    <section class="tops" id="topics" aria-labelledby="topics-h">
+      <h2 id="topics-h">Topics</h2>
+      <div class="filt" role="group" aria-label="Filter posts by topic">
+        <a href="/blog" aria-current={!topic ? "page" : undefined}>All</a>
+        <i aria-hidden="true"></i>
+        {topics.map((t) => <a href={`/blog/topic/${t}`} aria-current={t === topic ? "page" : undefined}>{TOPIC_LABELS[t as keyof typeof TOPIC_LABELS]}</a>)}
+      </div>
+    </section>
   </div>
 </BlogBase>

@@ -1,0 +1,201 @@
+/**
+ * The box as a reader drives it: the real markup shape of SearchBox.astro, the real matcher, a small data module.
+ * jsdom lays nothing out, so sizes and places are checked in a browser; this is what opens, what is offered, what
+ * the keys do and what reaches a link.
+ */
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mount } from "./box.mjs";
+
+const post = (u, t, over = {}) => ({ u: `/blog/${u}`, t, d: "2026-12-10", k: "post", c: "option-math", s: [], m: t.toLowerCase(), ...over });
+const DATA = {
+  posts: [
+    post("oracle-cash", "Oracle and its free cash flow", { s: ["ORCL"], m: "oracle free cash flow orcl" }),
+    post("play/coin", "Oracle coin game", { k: "game", m: "oracle coin game" }),
+  ],
+  symbols: [["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
+};
+const HTML = `<div class="srch" data-search hidden><label for="blog-q">Search the blog</label><div class="s-box"><input id="blog-q" type="search" role="combobox" aria-expanded="false"></div><p class="vh" role="status"></p><template></template></div><p id="outside">x</p>`;
+const SPARE = `<svg class="gm"></svg><a href="/blog/topic/option-math" data-topic="option-math" data-chip>How options are priced</a><a href="/blog/topic/earnings" data-topic="earnings" data-chip>Earnings</a>`;
+
+let root, input, load, clicked;
+const $ = (s) => root.querySelector(s);
+const panel = () => $("#blog-s-pan");
+const open = () => !!panel() && !panel().hidden;
+const links = () => [...root.querySelectorAll('#blog-s-pan [role="option"]')].map((a) => a.getAttribute("href"));
+const selected = () => $('[role="option"][aria-selected="true"]')?.getAttribute("href") ?? null;
+const key = (k, more) => input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
+const flush = () => new Promise((r) => setTimeout(r, 0));
+async function type(value) {
+  input.focus();
+  input.value = value;
+  input.dispatchEvent(new Event("input"));
+  await flush();
+}
+const onClick = (e) => {
+  const a = e.target.closest?.("a");
+  if (a) clicked.push(a.getAttribute("href"));
+  e.preventDefault();
+};
+
+beforeEach(() => {
+  document.body.innerHTML = HTML;
+  root = document.querySelector("[data-search]");
+  root.querySelector("template").innerHTML = SPARE;
+  input = $("input");
+  clicked = [];
+  load = vi.fn(async () => ({ default: DATA }));
+  document.addEventListener("click", onClick, true);
+  mount(root, load);
+});
+afterEach(() => document.removeEventListener("click", onClick, true));
+
+describe("before the reader does anything", () => {
+  it("shows the box, fetches nothing and draws no link", () => {
+    expect.soft(root.hidden).toBe(false);
+    expect.soft(load).not.toHaveBeenCalled();
+    expect.soft(panel()).toBeNull();
+  });
+  it("fetches once on focus and still draws nothing, so no analysis link exists until something is typed", async () => {
+    input.focus();
+    await flush();
+    input.blur();
+    input.focus();
+    await flush();
+    expect.soft(load).toHaveBeenCalledTimes(1);
+    expect.soft(panel()).toBeNull();
+    input.value = "ORCL"; // restored by the browser, not typed
+    input.dispatchEvent(new Event("focus"));
+    await flush();
+    expect.soft(panel()).toBeNull();
+  });
+});
+
+describe("suggestions", () => {
+  it("lists the posts, then the one stock, with the first row selected", async () => {
+    await type("oracle");
+    expect.soft(links()).toEqual(["/blog/oracle-cash", "/blog/play/coin", "/go/try?ticker=ORCL&utm_source=blog&utm_medium=search"]);
+    expect.soft(selected()).toBe("/blog/oracle-cash");
+    expect.soft(input.getAttribute("aria-expanded")).toBe("true");
+    expect.soft(input.getAttribute("aria-activedescendant")).toBe($('[aria-selected="true"]').id);
+    expect.soft($(".s-go").getAttribute("rel")).toBe("nofollow");
+    expect.soft($(".s-go small").textContent).toBe("ORACLE · opens in TwiceOver");
+    expect.soft($(".s-k").textContent).toBe("Game");
+    expect.soft([...root.querySelectorAll("mark")].map((m) => m.textContent)).toContain("Oracle");
+    expect.soft($(".s-it .s-m").textContent).toBe("ORCL · How options are priced · 10 Dec 2026");
+  });
+  it("opens from two characters, or one that a post is about", async () => {
+    await type("o");
+    expect.soft(open()).toBe(false);
+    await type("or");
+    expect.soft(open()).toBe(true);
+  });
+  it("says a stock has no post and offers its analysis", async () => {
+    await type("$tsla");
+    expect.soft($(".s-msg").textContent).toBe("No post on TSLA yet.");
+    expect.soft(links()).toEqual(["/go/try?ticker=TSLA&utm_source=blog&utm_medium=search"]);
+    expect.soft(selected()).toBe(links()[0]);
+  });
+  it("offers the topics when nothing matches, the query shown as typed and never as markup", async () => {
+    await type('<img src=x onerror="1">');
+    expect.soft($(".s-msg").textContent).toBe('No post matches “<img src=x onerror="1">”.');
+    expect.soft(root.querySelector("img")).toBeNull();
+    expect.soft(links()).toEqual(["/blog/topic/option-math", "/blog/topic/earnings"]);
+    expect.soft(selected()).toBeNull();
+    expect.soft(input.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+  it("closes when the box is cleared", async () => {
+    await type("oracle");
+    await type("");
+    expect.soft(panel()).toBeNull();
+    expect.soft(input.getAttribute("aria-expanded")).toBe("false");
+    expect.soft(input.hasAttribute("aria-controls")).toBe(false);
+  });
+});
+
+describe("keys and pointer", () => {
+  it("moves through every option and wraps, and Enter presses the selected link", async () => {
+    await type("oracle");
+    key("ArrowDown");
+    expect.soft(selected()).toBe("/blog/play/coin");
+    key("ArrowDown");
+    key("ArrowDown");
+    expect.soft(selected()).toBe("/blog/oracle-cash");
+    key("ArrowUp");
+    expect.soft(selected()).toContain("/go/try");
+    key("Enter");
+    expect.soft(clicked).toEqual(["/go/try?ticker=ORCL&utm_source=blog&utm_medium=search"]);
+  });
+  it("does nothing on Enter when nothing is selected, or while an input method is composing", async () => {
+    await type("zzqx");
+    key("Enter");
+    await type("oracle");
+    key("Enter", { isComposing: true });
+    expect.soft(clicked).toEqual([]);
+  });
+  it("Escape closes and keeps the text, a second clears it; an arrow reopens", async () => {
+    await type("oracle");
+    key("Escape");
+    expect.soft(open()).toBe(false);
+    expect.soft(input.value).toBe("oracle");
+    key("ArrowDown");
+    expect.soft(open()).toBe(true);
+    key("Escape");
+    key("Escape");
+    expect.soft(input.value).toBe("");
+    expect.soft(panel()).toBeNull();
+  });
+  it("closes on Tab and on a press outside, and comes back on focus", async () => {
+    await type("oracle");
+    key("Tab");
+    expect.soft(open()).toBe(false);
+    input.dispatchEvent(new Event("focus"));
+    expect.soft(open()).toBe(true);
+    document.querySelector("#outside").click();
+    expect.soft(open()).toBe(false);
+  });
+});
+
+describe("the status line", () => {
+  it("is spoken half a second after typing stops", async () => {
+    await type("oracle");
+    const status = $('[role="status"]');
+    expect.soft(status.textContent).toBe("");
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(status.textContent).toBe("2 results, then Analyze ORCL in TwiceOver. The first is selected.");
+  });
+});
+
+describe("when the data is slow or does not come", () => {
+  const remount = (next) => {
+    document.body.innerHTML = HTML;
+    root = document.querySelector("[data-search]");
+    root.querySelector("template").innerHTML = SPARE;
+    input = $("input");
+    mount(root, next);
+  };
+  it("says Loading until it arrives, then draws what was typed", async () => {
+    let arrive;
+    remount(() => new Promise((r) => (arrive = r)));
+    await type("oracle");
+    expect.soft($(".s-wait").textContent).toBe("Loading…");
+    key("Enter");
+    expect.soft(clicked).toEqual([]);
+    arrive({ default: DATA });
+    await flush();
+    expect.soft(links()[0]).toBe("/blog/oracle-cash");
+  });
+  it("says so and offers the topics when it fails, and tries again on the next focus", async () => {
+    const next = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ default: DATA });
+    remount(next);
+    await type("oracle");
+    expect.soft($(".s-msg").textContent).toBe("Search could not load.");
+    expect.soft(links()).toEqual(["/blog/topic/option-math", "/blog/topic/earnings"]);
+    expect.soft(next).toHaveBeenCalledTimes(1);
+    input.blur();
+    input.focus();
+    await flush();
+    expect.soft(next).toHaveBeenCalledTimes(2);
+    expect.soft(links()[0]).toBe("/blog/oracle-cash");
+  });
+});

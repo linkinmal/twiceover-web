@@ -13,6 +13,7 @@ export default {
   description: "A game: five company earnings reports, the move options had priced for each, and one guess, how far the stock moved the next day.",
   look: "ticket",
   topic: "earnings",
+  terms: "earnings gap, implied move, expected move, earnings reaction, earnings move",
   updatedAt: "2026-10-12T12:00:00-04:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A scale with a shaded priced band and a marker beyond it">' +

@@ -46,6 +46,11 @@ export const END_BLOCK_PINS = [
   [".e-p", "color", "color.warm-ink.700"],
   [".e-a", "background", "color.navy.600"],
   [".e-d", "color", "themes.light.text.muted"],
+  // The search panel's analysis row is the same door as the end block, so it wears the same tokens (#4725).
+  [".s-go", "background", "color.warm-ink.100"],
+  [".s-go", "color", "color.warm-ink.900"],
+  [".s-go small", "color", "themes.light.text.muted"],
+  [".s-go i", "color", "color.navy.600"],
 ];
 
 /** Contrast the design as signed off does not meet, pinned at the measured value so it cannot get worse and
@@ -225,6 +230,8 @@ export function checkBlogStyle({ css, blog, marketing, site, blogFontsCss, siteC
   sw("--srule", shell.ink);
   sw("--smut", shell.muted);
   sw("--sline", shell.rule);
+  sw("--smark", shell.mark);
+  sw("--shover", shell.hover);
   sw("--sfd", shell.display?.[0], firstFamily);
   sw("--sfu", shell.text?.[0], firstFamily);
   for (const [name, fg] of [["ink", shell.ink], ["muted", shell.muted]]) {

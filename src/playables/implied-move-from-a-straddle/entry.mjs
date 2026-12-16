@@ -13,6 +13,7 @@ export default {
   description: "Implied move calculator: type the stock price and the straddle price, and see the move options are pricing and the two breakevens.",
   look: "risograph",
   topic: "earnings",
+  terms: "expected move, expected move calculator, atm straddle, earnings move, breakeven",
   updatedAt: "2026-12-16T10:00:00-05:00",
   art:
     '<svg class="pa" viewBox="0 0 200 100" role="img" aria-label="A V-shaped payoff line inside a shaded band">' +

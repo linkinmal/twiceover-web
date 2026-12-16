@@ -52,7 +52,7 @@ const listLine = (message, read) =>
 // One line of short names, each with an optional https link; the page draws it as the Sources line.
 const sources = listLine("sources must be a quoted line of names", readSources);
 
-// What blog search matches beyond the title and description (ADR 1197). Optional until the search box ships.
+// What blog search matches beyond the title and description (ADR 1197). Every post carries both; `""` is none.
 const LISTED = new Set(symbolIndex.symbols.map(([symbol]) => symbol));
 const stocks = listLine("stocks must be a quoted line of symbols", (s) => readStocks(s, LISTED));
 const terms = listLine("terms must be a quoted line", readTerms);
@@ -71,8 +71,8 @@ export const postSchema = z
     figure: figure.optional(),
     image: image.optional(),
     sources,
-    stocks: stocks.optional(),
-    terms: terms.optional(),
+    stocks,
+    terms,
   })
   .strict()
   .refine((p) => p.hit === undefined || p.title.includes(p.hit), { path: ["hit"], message: "must be words that appear in the title" });
