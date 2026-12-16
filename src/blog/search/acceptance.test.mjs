@@ -243,3 +243,37 @@ describe("the matching pass", () => {
     for (const s of ["IWM", "VTI", "VOO", "TLT", "SMH", "ARKK", "SOXL", "TQQQ"]) expect.soft(offered(s), s).toBe(s);
   });
 });
+
+// R7, one wrong letter (the PM's last item in the matching pass, #4725): corrected against the blog's own words only.
+describe("one wrong letter", () => {
+  it.each([
+    ["nvdia", "NVDA", "/blog/nvidia-late-filing-notice-controls"],
+    ["palantr", "PLTR", "/blog/13f-burry-palantir-puts"],
+    ["oracel", "ORCL", "/blog/oracle-profit-free-cash-flow"],
+    ["micorn", "MU", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["eanrings", null, "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["straddel", null, "/blog/tools/implied-move-from-a-straddle"],
+    ["kelly critrion", null, "/blog/kelly-rule-bet-size"],
+    ["nvidia earnigns", "NVDA", "/blog/nvidia-late-filing-notice-controls"],
+  ])("%s finds what the word finds", (query, stock, page) => {
+    expect.soft(offered(query), `${query} offers`).toBe(stock);
+    expect.soft(urls(query), `${query} lists`).toContain(page);
+  });
+
+  // The PM's must-not table, typed with one wrong letter: still no stock.
+  it.each(["open interst", "low ivv", "cash securd put", "key levles", "gap upp", "cost bassis", "net debitt", "all time hihg", "iron condr", "max pian", "delta hedgng", "kely criterion", "outlok", "pricng"])(
+    "%s offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
+  it("names no stock the blog does not speak of, and leaves a $ query and a match alone", () => {
+    expect.soft(offered("tesal")).toBeNull();
+    expect.soft(offered("tesla")).toBe("TSLA");
+    expect.soft(offered("$coke")).toBe("COKE"); // a $ symbol is taken as typed
+    expect.soft(offered("$nvdia")).toBe("NVDA"); // a $ before no symbol is read as absent, then corrected
+    expect.soft(offered("zzqxy")).toBeNull();
+    expect.soft(offered("delta")).toBe("DAL"); // a word that names something is never "corrected"
+  });
+});

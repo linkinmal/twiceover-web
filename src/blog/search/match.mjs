@@ -17,7 +17,21 @@
  *
  * What is listed, as `via`: `query`, the posts the whole query matched; else `stock`, the posts about the stock
  * offered; else `rest`, the posts matching the query's other words; else nothing, and the box shows the topics.
+ *
+ * One wrong letter (R7). When nothing at all matched, each word of five or more letters that is not one of the blog's
+ * own words becomes the blog word one edit away (a letter changed, two swapped, one added or dropped), or one whose
+ * start is one edit away, and the search runs once more. Only the blog's words, never the SEC's names, so a typo can
+ * name only a stock the blog speaks of: "nvdia" is Nvidia, "tesal" is nothing.
  */
+
+/** Whether `a` and `b` differ by one edit: a letter changed, two neighbours swapped, one added or dropped. */
+function near(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
 
 /**
  * One form for the query, `m`, aliases and page phrases. `s&p` is `sp`, `10-k` is `10k`, `10 q` is `10q`.
@@ -156,7 +170,7 @@ function runStock(run, kept, several, ctx) {
  *   rest: string[], pages: {u:string, t:string}[]}} `open` is whether the panel shows at all; `words` are the words to
  *   mark; `rest` the query's words other than the stock's, for the label over a `rest` list.
  */
-export function search(raw, data) {
+export function search(raw, data, fixed = false) {
   const ctx = context(data);
   const typed = String(raw).normalize("NFKC").trim();
   let dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
@@ -247,6 +261,12 @@ export function search(raw, data) {
       posts = find(rest);
       via = posts.length ? "rest" : null;
     }
+  }
+  if (!fixed && dollar === null && !posts.length && !stock && !pages.length) {
+    // One wrong letter (R7): the blog word one edit away, or whose start is, then one more search.
+    const fix = (w) => (w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) ? w : [...ctx.vocab].find((v) => near(w, v) || (v.length > w.length && near(w, v.slice(0, w.length)))) ?? w);
+    const again = all.map(fix);
+    if (again.join() !== all.join()) return search(again.join(" "), data, true);
   }
   return { open: true, words: via === "rest" ? rest : q, posts, stock, via, rest, pages };
 }
