@@ -244,6 +244,19 @@ describe("a stock with other words, and our own pages", () => {
     await type(query);
     expect($(".s-lab").textContent).toBe(`Posts on ${label}:`);
   });
+  it("earnings insider: the posts on the word outside the page phrase under its label, then the page row", async () => {
+    await type("earnings insider");
+    expect.soft(root.querySelector(".s-msg")).toBeNull();
+    expect.soft($(".s-lab").textContent).toBe("Posts on “earnings”:");
+    expect.soft(links()).toEqual(["/blog/earnings-week", "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders"]);
+    expect.soft(selected()).toBe("/blog/earnings-week");
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on earnings, then Insiders. The first is selected.");
+  });
+  it("insider alone is its page row", async () => {
+    await type("insider");
+    expect(links()).toEqual(["/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders"]);
+  });
   it("tsla 10 q: the form number reads as one word in the label", async () => {
     await type("tsla 10 q");
     expect.soft($(".s-lab").textContent).toBe("Posts on “10q”:");

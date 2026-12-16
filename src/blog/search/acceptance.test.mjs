@@ -554,3 +554,36 @@ describe("a cue word before stock, shares, calls or puts names its stock", () =>
     },
   );
 });
+
+// Growth's re-test of f8eafcb: a page phrase no longer hides the posts on the query's other words. They are looked
+// up as in R12 (a word on `plain` or `everyday` off `topic` does not count alone) and come before the page row; a
+// phrase that is the whole query is its row alone.
+describe("the words outside a page phrase are still looked up", () => {
+  const OUTLOOK = "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-projected-prices";
+  it.each([
+    ["fed outlook", "/blog/fed-dot-plot-record", OUTLOOK],
+    ["earnings outlook", "/blog/earnings-this-week-micron-oracle-nike-accenture", OUTLOOK],
+    ["oil forecast", "/blog/weekly-oil-report-adjustment", OUTLOOK],
+    ["oil price target", "/blog/weekly-oil-report-adjustment", OUTLOOK],
+    ["burry portfolio", "/blog/13f-burry-palantir-puts", "/your-portfolio?utm_source=blog&utm_medium=search"],
+  ])("%s lists its posts first, then the page row", (query, post, page) => {
+    const result = search(query, data);
+    expect.soft(result.posts.map((p) => p.u)).toContain(post);
+    expect.soft(result.pages.map((p) => p.u)).toContain(page);
+    expect.soft(result.via).toBe("some");
+    expect.soft(result.stock).toBeNull();
+  });
+
+  it.each(["unusual options", "options flow", "price target", "key levels", "support and resistance", "stock forecast", "app store", "our pricing", "connect broker"])(
+    "%s is its page row alone",
+    (query) => {
+      const result = search(query, data);
+      expect.soft(result.posts).toEqual([]);
+      expect.soft(result.pages.length).toBe(1);
+    },
+  );
+
+  it("still offers a stock beside a page phrase", () => {
+    expect(offered("nvda outlook")).toBe("NVDA");
+  });
+});
