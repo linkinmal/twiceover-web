@@ -148,7 +148,7 @@ function stockFor(query, ctx, suffixed = false, whole = false) {
 }
 
 /** The stock one run of query words names, with whether it was named plainly (an alias), or null. */
-function runStock(run, kept, several, ctx) {
+function runStock(run, kept, several, ctx, cue = false) {
   const key = kept.join(" ");
   if (ctx.alias.has(key)) return { stock: entry(ctx, ctx.alias.get(key)), plainly: true };
   if (run.length === 1) {
@@ -157,10 +157,12 @@ function runStock(run, kept, several, ctx) {
     if (ctx.pageWords.has(w)) return null;
     // With other words around it, a plain trading word ("open interest") or one of the blog's own words whose stock no
     // post is about ("kelly criterion") is the reader's subject, not a company.
-    if (several && ctx.plain.has(w)) return null;
+    // Right before "earnings" or "options" a word is the stock the reader asks about ("hood earnings", "plug options"),
+    // and it is offered as if typed with `$`, ahead of the stock the matched posts share (the PM's re-read of fcbae0e).
+    if (several && ctx.plain.has(w) && !cue) return null;
     const stock = stockFor(run, ctx);
-    if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0])) return null;
-    return stock && { stock, plainly: false };
+    if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0]) && !cue) return null;
+    return stock && { stock, plainly: cue };
   }
   // A name with its company suffix ("target corporation", "strategy inc") names the company even when its word alone is
   // a trading word, so the suffix is dropped before the name is read.
@@ -245,7 +247,9 @@ export function search(raw, data, fixed = null) {
           const run = list.slice(i, i + n);
           const kept = run.filter((w) => !filler(w));
           if (!kept.length) continue;
-          hit ??= edge ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true)) : runStock(run, kept, q.length > kept.length, ctx);
+          hit ??= edge
+            ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true))
+            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && /^(earnings|options?)$/.test(all[i + 1] ?? ""));
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
@@ -282,9 +286,10 @@ export function search(raw, data, fixed = null) {
   }
   if (!fixed && dollar === null && !posts.length && !pages.length) {
     // One wrong letter (R7) first, then one more search, which ends in R12 if it must. A word is corrected to the blog
-    // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock.
+    // word one edit away that shares its first letter, else any, alphabetical within each; never a word naming the stock,
+    // nor a known real word on `plain` or `everyday` ("block" is not "black").
     const fix = (w) =>
-      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
+      w.length < 5 || ctx.vocab.has(w) || ctx.stop.has(w) || ctx.plain.has(w) || ctx.everyday.has(w) || held.has(w) ? w : (ctx.long.find((v) => v[0] === w[0] && near(w, v)) ?? ctx.long.find((v) => near(w, v)) ?? w);
     const again = all.map(fix);
     if (again.join() !== all.join()) return search(again.join(" "), data, new Set(again.filter((w, i) => w !== all[i])));
   }

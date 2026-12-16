@@ -378,6 +378,29 @@ describe("re-test of the matching pass", () => {
     expect.soft(urls("earnings play")[0]).toBe("/blog/earnings-this-week-micron-oracle-nike-accenture");
   });
 
+  // The PM's re-read of fcbae0e, if cheap: a known real word is never corrected ("block" is not "black").
+  it("does not correct a known real word", () => {
+    expect.soft(search("block trade", data).words).toContain("block");
+    expect.soft(search("block trade", data).fixed).toBe(false);
+  });
+
+  // The PM's re-read of fcbae0e: a popular stock named by a plain word right before "earnings" or "options".
+  it.each([
+    ["hood earnings", "HOOD"], ["coin earnings", "COIN"], ["arm earnings", "ARM"], ["snow earnings", "SNOW"], ["shop earnings", "SHOP"],
+    ["dis earnings", "DIS"], ["ba earnings", "BA"], ["ge earnings", "GE"], ["cat earnings", "CAT"], ["dash earnings", "DASH"],
+    ["spot earnings", "SPOT"], ["plug options", "PLUG"], ["robinhood earnings", "HOOD"], ["snowflake earnings", "SNOW"],
+    ["snap earnings", "SNAP"], ["target earnings", "TGT"], ["now earnings", "NOW"], ["gap earnings", "GAP"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  it.each(["open interest", "low iv", "cash secured put", "key levels", "gap up", "cost basis", "net debit", "all time high", "earnings play", "price target", "bull put spread", "options flow", "unusual options", "best options strategy"])(
+    "%s still offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
     ["best buy", "BBY"],
@@ -395,7 +418,7 @@ describe("re-test of the matching pass", () => {
     for (const w of ["apple", "meta", "spy", "mu", "visa", "tesla", "google", "nvidia"]) expect.soft(KEEP, w).toContain(w);
     for (const [query, stock] of [["apple earnings", "AAPL"], ["tesla earnings", "TSLA"], ["meta options", "META"], ["visa earnings", "V"], ["mu earnings", "MU"], ["spy puts", "SPY"]])
       expect.soft(offered(query), query).toBe(stock);
-    for (const w of ["strategy", "target", "block", "box", "cat", "open"]) expect.soft(offered(`${w} options`), w).toBeNull();
+    for (const w of ["strategy", "target", "block", "box", "cat", "open"]) expect.soft(offered(`${w} setup`), w).toBeNull();
   });
 
   it.each(["strategy", "best options strategy", "wheel strategy", "unusual options", "unusual", "price target", "block trade", "box spread", "open interest"])(
