@@ -59,6 +59,17 @@ describe("the acceptance table", () => {
     if (stock) expect.soft(offered(query), `${query} offers`).toBe(stock);
   });
 
+  // Options words a page is about and its title and headings do not say (the PM's follow-up on #4725).
+  it.each([
+    ["theta", "/blog/tools/overnight-call"],
+    ["time decay", "/blog/tools/overnight-call"],
+    ["dte", "/blog/tools/overnight-call"],
+    ["days to expiration", "/blog/tools/overnight-call"],
+    ["itm", "/blog/play/choose-your-path-assignment"],
+  ])("%s finds its page", (query, page) => {
+    expect(urls(query)).toContain(page);
+  });
+
   it("marks the game and the tool as such", () => {
     const kind = (q, u) => search(q, data).posts.find((p) => p.u === u)?.k;
     expect.soft(kind("assignment", "/blog/play/choose-your-path-assignment")).toBe("game");
