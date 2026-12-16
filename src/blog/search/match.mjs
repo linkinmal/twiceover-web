@@ -9,7 +9,9 @@
  *
  * The analysis row. At most one stock, and only when the reader plainly named it (design build reference 7.3,
  * the Designer's ruling on #4725): an exact symbol, else a company's whole name, else the leading whole words of
- * exactly one company's name. Never a part of a word, so "oil" or "fed" offers no stock.
+ * exactly one company's name. Never a part of a word, so "oil" or "fed" offers no stock. Where several symbols carry
+ * one name, the one a post declares, else the shortest: the list is in symbol order, and its first "JPMorgan Chase"
+ * is a note (AMJB), not the stock (JPM).
  */
 
 /** Lower case, possessives and punctuation gone, one space between words. The index builder uses it too. */
@@ -36,7 +38,8 @@ const EVERYDAY = new Set(
 
 /** A company's name as a reader would type it: its words, without the legal endings. */
 export function companyWords(name) {
-  const w = words(String(name ?? "").replace(TAG, ""));
+  // Apostrophes go first, so "McDonald's" is the listed "McDonalds" and not a possessive of "McDonald".
+  const w = words(String(name ?? "").replace(TAG, "").replace(/['’]/g, ""));
   while (w.length > 1) {
     const last = w[w.length - 1];
     if (LEGAL.has(last)) w.pop();
@@ -67,7 +70,7 @@ function stockFor(body, dollar, data) {
     const exact = data.symbols.find(([s]) => s === symbol);
     if (exact) return exact;
   }
-  const query = words(body);
+  const query = companyWords(body); // read as a name is, so "Oracle Corp" is Oracle
   if (body.length < 2 || !query.length || (query.length === 1 && EVERYDAY.has(query[0]))) return null;
 
   const whole = []; // the query is the company's whole name
@@ -80,9 +83,8 @@ function stockFor(body, dollar, data) {
     if (name.length === query.length) whole.push(entry);
     else leading.set(name.join(" "), [...(leading.get(name.join(" ")) ?? []), entry]);
   }
-  // Two share classes carry one name: the one a post is about, else the first in the list.
   const declared = new Set(data.posts.flatMap((row) => row.s));
-  const pick = (entries) => entries.find(([s]) => declared.has(s)) ?? entries[0];
+  const pick = (entries) => entries.find(([s]) => declared.has(s)) ?? entries.reduce((a, b) => (b[0].length < a[0].length ? b : a));
   if (whole.length) return pick(whole);
   return leading.size === 1 ? pick([...leading.values()][0]) : null;
 }

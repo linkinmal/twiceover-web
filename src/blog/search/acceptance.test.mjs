@@ -84,6 +84,14 @@ describe("the acceptance table", () => {
     expect(offered(query)).toBe(stock);
   });
 
+  // Real names several symbols share, or that a reader writes with an apostrophe or a legal ending.
+  it.each([["jpmorgan", "JPM"], ["JPMorgan Chase", "JPM"], ["target", "TGT"], ["block", "XYZ"], ["bank of montreal", "BMO"], ["shell", "SHEL"], ["McDonald's", "MCD"], ["Oracle Corp", "ORCL"]])(
+    "%s offers the common stock",
+    (query, stock) => {
+      expect(offered(query)).toBe(stock);
+    },
+  );
+
   it("a single character opens the panel only for a symbol a post is about, or after $", () => {
     expect.soft(search("c", data)).toMatchObject({ open: true, stock: null, posts: [{ u: "/blog/earnings-release-filed-or-furnished" }] });
     expect.soft(search("c", data).posts).toHaveLength(1);

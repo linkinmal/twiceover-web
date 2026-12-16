@@ -113,7 +113,7 @@ describe("the one stock to offer", () => {
     expect.soft(stock("apple")).toBe("AAPL"); // not Apple iSports
     expect.soft(stock("Home Depot")).toBe("HD");
     expect.soft(stock("costco wholesale")).toBe("COST");
-    expect.soft(stock("alphabet")).toBe("GOOG"); // two share classes: the first in the list
+    expect.soft(stock("alphabet")).toBe("GOOG"); // two share classes: the shortest symbol
     expect.soft(stock("alphabet", [{ s: ["GOOGL"], m: "", t: "" }])).toBe("GOOGL"); // or the one a post is about
   });
 
