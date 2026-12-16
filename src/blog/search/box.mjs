@@ -4,7 +4,7 @@
  * Everything is drawn with createElement and textContent, or cloned from the page's own <template>. The only
  * navigation is a link's own, and Enter presses the selected link.
  */
-import { companyName, marks, namesSymbol, search } from "./match.mjs";
+import { companyName, marks, namesSymbol, search, words as wordsOf } from "./match.mjs";
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const day = (d) => {
@@ -26,8 +26,11 @@ function analysisHref(symbol, hasPost) {
   return `/go/try?${query}`;
 }
 
+// A page can carry two boxes, the bar's and the one at the end of a post (R10). One panel is open at a time.
+let closeOther = null;
+
 /**
- * @param {HTMLElement} root the box's wrapper, `hidden` until now
+ * @param {HTMLElement} root the box's wrapper, `hidden` until now; `data-end` marks the box at the end of a page
  * @param {() => Promise<{default: {posts: object[], symbols: [string, string][]}}>} load fetches the data module
  */
 export function mount(root, load) {
@@ -38,6 +41,8 @@ export function mount(root, load) {
   const topics = [...spare.querySelectorAll("a[data-topic]")];
   const label = new Map(topics.map((a) => [a.getAttribute("data-topic"), a.textContent]));
   const chipLinks = topics.filter((a) => a.hasAttribute("data-chip"));
+  const end = root.hasAttribute("data-end");
+  const prefix = input.id; // ids stay unique with two boxes on the page
 
   let data = null;
   let names = null;
@@ -48,6 +53,7 @@ export function mount(root, load) {
   let typed = false; // the reader has typed: nothing is drawn before that, and so no analysis link
   let wanted = false; // the panel should be open: false once it is dismissed
   let timer = 0;
+  let pad = null; // room grown at the page's foot, so the end box can reach the top on a short page
   let ids = 0;
 
   function fetchData() {
@@ -71,7 +77,7 @@ export function mount(root, load) {
 
   const option = (a) => {
     a.setAttribute("role", "option");
-    a.id = `blog-s-${++ids}`;
+    a.id = `${prefix}-${++ids}`;
     a.tabIndex = -1;
     return a;
   };
@@ -116,6 +122,30 @@ export function mount(root, load) {
     return a;
   }
 
+  // One of our own pages (R9): a result row, its address written whole in the data module, its title never marked. A
+  // section names its page after the pill (build reference 7.3).
+  function pageRow(page) {
+    const a = option(el("a", "s-it"));
+    a.href = page.u;
+    const meta = el("span", "s-m");
+    meta.append(el("span", "s-k", "TwiceOver page"));
+    const [path, section] = page.u.split("#");
+    const parent = section && data.pages.find((p) => p.u === path);
+    if (parent) meta.append(parent.t);
+    a.append(el("span", "s-t", page.t), meta);
+    const li = el("li");
+    li.setAttribute("role", "none");
+    li.append(a);
+    return li;
+  }
+
+  function list(rows) {
+    const ul = el("ul");
+    ul.setAttribute("role", "presentation");
+    ul.append(...rows);
+    return ul;
+  }
+
   function chips() {
     const wrap = el("div", "s-chips");
     wrap.append(...chipLinks.map((a) => option(a.cloneNode(true))));
@@ -135,26 +165,51 @@ export function mount(root, load) {
         first: -1,
       };
     }
-    const { open, words, posts, stock } = search(input.value, data);
+    const { open, words, posts, stock, via, rest, pages } = search(input.value, data);
     if (!open) return null;
-    if (posts.length) {
+    const typedText = input.value.trim();
+    const rows = [...posts.map((p) => row(p, words)), ...pages.slice(0, 1).map(pageRow)];
+    const none = el("p", "s-msg", `No post matches “${typedText}”.`);
+    const follow = `${many(chipLinks.length, "topic")} follow.`;
+    // The whole query matched: its posts, our pages under them, and the Analyze row last.
+    if (via === "query" || (!stock && rows.length)) {
       const nodes = [];
-      if (posts.length >= 4) {
-        const count = el("p", "s-cnt", many(posts.length, "result"));
+      if (rows.length >= 4) {
+        const count = el("p", "s-cnt", many(rows.length, "result"));
         count.setAttribute("aria-hidden", "true");
         nodes.push(count);
       }
-      const list = el("ul");
-      list.setAttribute("role", "presentation");
-      list.append(...posts.map((p) => row(p, words)));
-      nodes.push(list);
-      if (stock) nodes.push(analysisRow(stock, true));
+      nodes.push(list(rows));
+      if (stock) nodes.push(analysisRow(stock, posts.length > 0));
       const then = stock ? `, then Analyze ${stock[0]} in TwiceOver` : "";
-      return { nodes, line: `${many(posts.length, "result")}${then}. The first is selected.`, first: 0 };
+      return { nodes, line: `${many(rows.length, "result")}${then}. The first is selected.`, first: 0 };
+    }
+    // A stock with other words and no full match (R1). Posts on that stock: they come first under their label, and the
+    // Analyze row is last and sticky. Posts on the other words: the Analyze row first and selected, then those posts.
+    if (stock && posts.length) {
+      const head = el("p", "s-sub s-lab", "Posts on ");
+      if (via === "stock") {
+        head.append(el("span", "s-sym", stock[0]), ":");
+        return {
+          nodes: [none, head, list(rows), analysisRow(stock, true)],
+          line: `No post matches. ${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
+          first: 0,
+        };
+      }
+      // The other words as the reader typed them.
+      const what =
+        typedText
+          .split(/\s+/)
+          .filter((t) => (t = wordsOf(t)).length && t.every((x) => rest.includes(x)))
+          .join(" ") || rest.join(" ");
+      head.append(`“${what}”:`);
+      return {
+        nodes: [none, analysisRow(stock, true), head, list(rows)],
+        line: `No post matches. Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what} ${posts.length === 1 ? "follows" : "follow"}.`,
+        first: 0,
+      };
     }
     // With no post the topics stay, stock or not: "delta" may mean the Greek and not the airline (design 7.3).
-    const none = el("p", "s-msg", `No post matches “${input.value.trim()}”.`);
-    const follow = `${many(chipLinks.length, "topic")} follow.`;
     if (stock) {
       return {
         nodes: [none, analysisRow(stock, false), el("p", "s-sub", "Or pick a topic:"), chips()],
@@ -162,11 +217,7 @@ export function mount(root, load) {
         first: 0,
       };
     }
-    return {
-      nodes: [none, el("p", "s-sub", "Try a stock symbol or one word, or pick a topic:"), chips()],
-      line: `No post matches. ${follow}`,
-      first: -1,
-    };
+    return { nodes: [none, el("p", "s-sub", "Pick a topic:"), chips()], line: `No post matches. ${follow}`, first: -1 };
   }
 
   const isOpen = () => panel !== null && !panel.hidden;
@@ -184,15 +235,25 @@ export function mount(root, load) {
     if (reveal) list[index].scrollIntoView?.({ block: "nearest" });
   }
 
-  // The panel ends above the phone's keyboard, and at 460 px.
+  // The panel ends above the phone's keyboard, and at 460 px. The box at the end of a page sits low, so when its panel
+  // would get under 300 px the page jumps, at once, to put the block's rule 8 px under the top (build reference 7.3).
   function fit() {
     if (!isOpen()) return;
     const view = window.visualViewport;
     const foot = view ? view.offsetTop + view.height : window.innerHeight;
+    if (end && document.activeElement === input && foot - field.getBoundingClientRect().bottom < 300) {
+      const top = root.getBoundingClientRect().top - (view ? view.offsetTop : 0) - 8;
+      // A game or tool page ends just under the box: room at its foot lets the jump land, until the panel closes (7.3).
+      pad ??= document.body.appendChild(el("div", "s-pad"));
+      pad.style.height = `${top}px`;
+      window.scrollBy(0, top);
+    }
     panel.style.maxHeight = `${Math.max(120, Math.min(460, foot - panel.getBoundingClientRect().top - 8))}px`;
   }
 
   function show() {
+    if (closeOther && closeOther !== dismiss) closeOther();
+    closeOther = dismiss;
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");
     input.setAttribute("aria-controls", panel.id);
@@ -202,6 +263,8 @@ export function mount(root, load) {
 
   function hide() {
     if (panel) panel.hidden = true;
+    pad?.remove();
+    pad = null;
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-controls");
     input.removeAttribute("aria-activedescendant");
@@ -231,7 +294,7 @@ export function mount(root, load) {
     if (!next) return drop();
     if (!panel) {
       panel = el("div", "s-pan");
-      panel.id = "blog-s-pan";
+      panel.id = `${prefix}-pan`;
       panel.setAttribute("role", "listbox");
       panel.setAttribute("aria-label", "Suggestions");
       panel.addEventListener("click", (e) => {

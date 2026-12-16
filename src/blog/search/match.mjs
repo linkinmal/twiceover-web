@@ -1,40 +1,54 @@
 /**
- * match — what a typed query finds in the blog's data module (ADR 1197 Decision 5). Pure: no DOM, no network,
- * no clock, so the fixed queries in the tests are the whole proof. The reader's bundle imports this file.
+ * match — what a typed query finds in the blog's data module (ADR 1197 Decision 5, rewritten for the matching pass
+ * of 16 Dec on #4725). Pure: no DOM, no network, no clock, so the fixed queries in the tests are the whole proof. The
+ * reader's bundle imports this file; the word lists it reads (filler, plain words, aliases, site pages) arrive in the
+ * data module, so a list can change without the bundle changing.
  *
- * Posts. A row carries `m`, its match words. Every word of the query must start one of them, with a plural
- * ignored: "dividends" finds "dividend". Rows come newest first and keep that order within a rank: a declared
- * symbol, then a company's name, then words of the title, then the rest. One character alone finds only the
- * posts that declare it as their symbol ("c", Citigroup).
+ * Posts. A row carries `m`, its match words. Every query word must match one of them: equal to it, or, from three
+ * characters on, its start (a plural ignored). Filler words are dropped first. Rows keep the data's order (newest
+ * first) within a rank: a declared symbol, then a company's name, then words of the title, then the rest. Within a
+ * rank a post comes before a game or tool, whose date is its last edit, not its publication ("what is iv crush").
  *
- * The analysis row. At most one stock, and only when the reader plainly named it (design build reference 7.3,
- * the Designer's ruling on #4725): an exact symbol, else a company's whole name, else the leading whole words of
- * exactly one company's name. Never a part of a word, so "oil" or "fed" offers no stock. Where several symbols carry
- * one name, the one a post declares, else the shortest: the list is in symbol order, and its first "JPMorgan Chase"
- * is a note (AMJB), not the stock (JPM).
+ * The stock. At most one is named: a `$` word, else the leftmost run of up to four words that names one, longest
+ * first. An alias wins over the symbol and name rules. In a query of several words, a word that is a plain trading
+ * word, or one of the blog's own words whose stock no post is about, is not a stock. Then the Designer's rule
+ * (build reference 7.3) decides whether it is offered: a `$` word or an alias always; else when a matched post
+ * declares it; else the one stock every matched post that declares stocks shares; else none.
+ *
+ * What is listed, as `via`: `query`, the posts the whole query matched; else `stock`, the posts about the stock
+ * offered; else `rest`, the posts matching the query's other words; else nothing, and the box shows the topics.
  */
 
-/** Lower case, possessives and punctuation gone, one space between words. The index builder uses it too. */
+/**
+ * One form for the query, `m`, aliases and page phrases. `s&p` is `sp`, `10-k` is `10k`, `10 q` is `10q`.
+ * The index builder uses it too, so both sides of every comparison went through the same steps.
+ */
 export const normalize = (text) =>
   String(text)
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/'s\b/g, "")
+    .replace(/(?<=[\p{L}\p{N}])&(?=[\p{L}\p{N}])/gu, "")
+    .replace(/(?<=\p{N})[-.](?=\p{L})|(?<=\p{L})[-.](?=\p{N})/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-export const words = (text) => normalize(text).split(" ").filter(Boolean);
+export function words(text) {
+  const out = [];
+  for (const w of normalize(text).split(" ")) {
+    if (!w) continue;
+    const prev = out[out.length - 1];
+    // A number then one letter ("10 q"), or two single letters ("s p"), are one word.
+    if (prev && w.length === 1 && /\p{L}/u.test(w) && (/^\p{N}+$/u.test(prev) || (prev.length === 1 && /\p{L}/u.test(prev)))) out[out.length - 1] = prev + w;
+    else out.push(w);
+  }
+  return out;
+}
 
 const LEGAL = new Set(["inc", "corp", "corporation", "co", "ltd", "plc", "holdings", "group", "new"]);
 // The SEC's state tag at the end of some names: "/PA/", "/NEW".
 const TAG = /\s*\/[A-Za-z]{2,3}\/?\s*$/;
-
-// Everyday words that open some company's name ("Stock Yards", "Market Technology Acquisition"). Alone, such a word is
-// the reader's subject, not the company; its ticker still finds it. Provisional, put to the Designer on #4725.
-const EVERYDAY = new Set(
-  "at balance bell business change consumer cross extra fifty formula free group growth income investors lands long made market material moving news non once option our paid price reserve six stock take third three trillion turn under value where".split(" "),
-);
 
 /** A company's name as a reader would type it: its words, without the legal endings. */
 export function companyWords(name) {
@@ -57,69 +71,188 @@ export function companyName(name) {
   return parts.join(" ").replace(/,$/, "").replace(/(\s*&|\s+and)$/i, "").replace(/,$/, "");
 }
 
-/** Whether `word` answers the query word `q`: it starts with it, a plural ignored. */
+/** Whether `word` answers the query word `q`: equal, or from three characters on its start; a plural ignored. */
 export const starts = (word, q) =>
-  word.startsWith(q) || (q.length > 2 && q.endsWith("s") && word === q.slice(0, -1)) || (q.length > 3 && q.endsWith("es") && word === q.slice(0, -2));
+  (q.length < 3 ? word === q : word.startsWith(q)) || (q.length > 2 && q.endsWith("s") && word === q.slice(0, -1)) || (q.length > 3 && q.endsWith("es") && word === q.slice(0, -2));
 
 /** Whether every query word starts some word of `haystack`. */
 const covers = (haystack, query) => query.every((q) => haystack.some((w) => starts(w, q)));
 
-function stockFor(body, dollar, data) {
-  if (body.length < 2 && !dollar) return null;
-  if (/^[A-Za-z]{1,6}$/.test(body)) {
-    const symbol = body.toUpperCase();
-    const exact = data.symbols.find(([s]) => s === symbol);
+// What a data module gives the matcher, worked out once per module.
+const contexts = new WeakMap();
+function context(data) {
+  let ctx = contexts.get(data);
+  if (ctx) return ctx;
+  const list = (k) => new Set(data.words?.[k] ?? []);
+  const stop = list("stop");
+  const key = (text) => words(text).filter((w) => !stop.has(w)).join(" ");
+  const pages = (data.pages ?? []).map((p) => ({ ...p, k: p.w.map((x) => ` ${words(x).join(" ")} `) }));
+  ctx = {
+    stop,
+    plain: list("plain"),
+    everyday: list("everyday"),
+    alias: new Map((data.aliases ?? []).map(([k, s]) => [key(k), s])),
+    targets: new Set((data.aliases ?? []).map(([, s]) => s)),
+    declared: new Set(data.posts.flatMap((row) => row.s)),
+    vocab: new Set(data.posts.flatMap((row) => row.m.split(" "))),
+    names: new Map(data.symbols),
+    named: data.symbols.map(([s, n]) => [s, n, companyWords(n)]),
+    pages,
+    pageWords: new Set(pages.flatMap((p) => p.k.map((k) => k.trim()).filter((k) => !k.includes(" ")))),
+  };
+  contexts.set(data, ctx);
+  return ctx;
+}
+
+const entry = (ctx, symbol) => (ctx.names.has(symbol) ? [symbol, ctx.names.get(symbol)] : null);
+
+/** The stock that `query` (normalized words) names by the symbol and name rules, or null. */
+function stockFor(query, ctx) {
+  if (!query.length || query.join("").length < 2) return null;
+  if (query.length === 1 && /^[a-z]{1,6}$/.test(query[0])) {
+    const exact = entry(ctx, query[0].toUpperCase());
     if (exact) return exact;
   }
-  const query = companyWords(body); // read as a name is, so "Oracle Corp" is Oracle
-  if (body.length < 2 || !query.length || (query.length === 1 && EVERYDAY.has(query[0]))) return null;
-
+  // A lone everyday word that opens some company's name ("Stock Yards") is the reader's subject, not the company.
+  if (query.length === 1 && ctx.everyday.has(query[0])) return null;
   const whole = []; // the query is the company's whole name
   const leading = new Map(); // name -> entries, for names that begin with the query's whole words
-  for (const entry of data.symbols) {
-    // A cheap first look: a name that does not begin with the first word cannot match, and most do not.
-    if (!entry[1].toLowerCase().startsWith(query[0])) continue;
-    const name = companyWords(entry[1]);
-    if (!query.every((q, i) => name[i] === q)) continue;
-    if (name.length === query.length) whole.push(entry);
-    else leading.set(name.join(" "), [...(leading.get(name.join(" ")) ?? []), entry]);
+  for (const [s, n, name] of ctx.named) {
+    if (name[0] !== query[0] || !query.every((q, i) => name[i] === q)) continue;
+    if (name.length === query.length) whole.push([s, n]);
+    else leading.set(name.join(" "), [...(leading.get(name.join(" ")) ?? []), [s, n]]);
   }
-  const declared = new Set(data.posts.flatMap((row) => row.s));
-  const pick = (entries) => entries.find(([s]) => declared.has(s)) ?? entries.reduce((a, b) => (b[0].length < a[0].length ? b : a));
+  // Where several symbols carry one name: an alias target, then one a post is about, then the shortest. The list is in
+  // symbol order, and its first "JPMorgan Chase" is a note (AMJB), not the stock (JPM).
+  const pick = (list) => list.find(([s]) => ctx.targets.has(s)) ?? list.find(([s]) => ctx.declared.has(s)) ?? list.reduce((a, b) => (b[0].length < a[0].length ? b : a));
   if (whole.length) return pick(whole);
   return leading.size === 1 ? pick([...leading.values()][0]) : null;
 }
 
+/** The stock one run of query words names, with whether it was named plainly (an alias), or null. */
+function runStock(run, kept, several, ctx) {
+  const key = kept.join(" ");
+  if (ctx.alias.has(key)) return { stock: entry(ctx, ctx.alias.get(key)), plainly: true };
+  if (run.length === 1) {
+    const w = run[0];
+    // The words of our own pages ("pricing", "app") are never a stock without `$`.
+    if (ctx.pageWords.has(w)) return null;
+    // With other words around it, a plain trading word ("open interest") or one of the blog's own words whose stock no
+    // post is about ("kelly criterion") is the reader's subject, not a company.
+    if (several && ctx.plain.has(w)) return null;
+    const stock = stockFor(run, ctx);
+    if (stock && several && ctx.vocab.has(w) && !ctx.declared.has(stock[0])) return null;
+    return stock && { stock, plainly: false };
+  }
+  const stock = stockFor(run, ctx);
+  return stock && { stock, plainly: false };
+}
+
 /**
  * @param {string} raw the box's value
- * @param {{posts: {u:string, t:string, d:string, k:string, c:string, s:string[], m:string}[], symbols: [string, string][]}} data
- * @returns {{open: boolean, words: string[], posts: object[], stock: [string, string] | null}} `open` is whether
- *   the panel shows at all; `words` are the query's words, for marking; `stock` is the one stock to offer.
+ * @param {{posts: {u:string, t:string, d:string, k:string, c:string, s:string[], m:string}[], symbols: [string, string][],
+ *   words?: {stop: string[], plain: string[], everyday: string[]}, aliases?: [string, string][], pages?: {u:string, t:string, w:string[]}[]}} data
+ * @returns {{open: boolean, words: string[], posts: object[], stock: [string, string] | null, via: "query"|"stock"|"rest"|null,
+ *   rest: string[], pages: {u:string, t:string}[]}} `open` is whether the panel shows at all; `words` are the words to
+ *   mark; `rest` the query's words other than the stock's, for the label over a `rest` list.
  */
 export function search(raw, data) {
+  const ctx = context(data);
   const typed = String(raw).normalize("NFKC").trim();
-  const dollar = typed.startsWith("$");
-  const body = typed.replace(/^\$/, "").trim();
-  const query = words(body);
-  if (!body) return { open: false, words: query, posts: [], stock: null };
+  let dollar = /(?:^|\s)\$([A-Za-z]{1,6})(?![\p{L}\p{N}])/u.exec(typed)?.[1].toLowerCase() ?? null;
+  // A `$` before a word that is no symbol ("$oracle") is read as if it were not there.
+  if (!ctx.names.has(dollar?.toUpperCase())) dollar = null;
+  const body = typed.replace(/(^|\s)\$/g, "$1").trim();
+  // Posts read a possessive as its word ("nvda's" is "nvda"); a name is also tried with its apostrophe dropped, as the
+  // SEC writes it ("McDonald's" is "mcdonalds").
+  const all = words(body);
+  const bare = words(body.replace(/['’]/g, ""));
+  const none = { open: false, words: [], posts: [], stock: null, via: null, rest: [], pages: [] };
+  if (!body) return none;
 
-  const symbol = query.length === 1 ? query[0].toUpperCase() : null;
-  const names = new Map(data.symbols);
-  const rank = (row) => {
-    if (row.s.includes(symbol)) return 0;
-    if (row.s.some((s) => covers(words(names.get(s) ?? ""), query))) return 1;
-    return covers(words(row.t), query) ? 2 : 3;
+  // One character alone finds only the posts that declare it as their symbol ("c", Citigroup).
+  if (body.length === 1 && dollar === null) {
+    const posts = data.posts.filter((row) => row.s.includes(body.toUpperCase()));
+    return { ...none, open: posts.length > 0, words: all, posts, via: posts.length ? "query" : null };
+  }
+
+  const joined = ` ${all.join(" ")} `;
+  const pages = dollar === null ? ctx.pages.filter((p) => p.k.some((k) => joined.includes(k))).map(({ u, t }) => ({ u, t })) : [];
+  const q = dollar === null ? all.filter((w) => !ctx.stop.has(w)) : all;
+  if (!q.length) return { ...none, open: true, pages };
+
+  const rank = (query) => {
+    const symbol = query.length === 1 ? query[0].toUpperCase() : null;
+    return (row) => {
+      if (row.s.includes(symbol)) return 0;
+      if (row.s.some((s) => covers(companyWords(ctx.names.get(s)), query))) return 1;
+      return covers(words(row.t), query) ? 2 : 3;
+    };
   };
-  const found = body.length === 1 ? (row) => row.s.includes(symbol) : (row) => query.length > 0 && covers(row.m.split(" "), query);
-  const posts = data.posts
-    .filter(found)
-    .map((row) => [rank(row), row])
-    .sort((a, b) => a[0] - b[0]) // stable: newest first within a rank
-    .map(([, row]) => row);
+  const find = (query) => {
+    const r = rank(query);
+    return data.posts
+      .filter((row) => covers(row.m.split(" "), query))
+      .map((row) => [r(row) * 2 + (row.k === "post" ? 0 : 1), row])
+      .sort((a, b) => a[0] - b[0]) // stable: newest first within a rank
+      .map(([, row]) => row);
+  };
 
-  const stock = stockFor(body, dollar, data);
-  return { open: body.length >= 2 || posts.length > 0 || stock !== null, words: query, posts, stock };
+  // The named stock, and the query's other words.
+  let named = null;
+  let plainly = false;
+  let rest = q;
+  if (dollar !== null) {
+    named = entry(ctx, dollar.toUpperCase());
+    plainly = true;
+    rest = q.filter((w) => w !== dollar);
+  } else {
+    // Runs are read over the words as typed, so a name holding a filler word ("bank of montreal") is whole; a run that
+    // starts or ends on filler is skipped.
+    const filler = (w) => ctx.stop.has(w);
+    found: for (let i = 0; i < all.length; i++) {
+      if (filler(all[i])) continue;
+      for (let n = Math.min(4, all.length - i); n > 0; n--) {
+        if (filler(all[i + n - 1])) continue;
+        let hit;
+        for (const list of bare.length === all.length ? [all, bare] : [all]) {
+          const run = list.slice(i, i + n);
+          const kept = run.filter((w) => !filler(w));
+          hit ??= runStock(run, kept, q.length > kept.length, ctx);
+        }
+        if (!hit?.stock) continue;
+        ({ stock: named, plainly } = hit);
+        rest = [...all.slice(0, i), ...all.slice(i + n)].filter((w) => !filler(w));
+        break found;
+      }
+    }
+  }
+
+  // What the whole query matched. A `$` query lists only the posts about its stock, or those on its other words.
+  const matched = dollar === null ? find(q) : [];
+  const shared = [...new Set(matched.flatMap((row) => row.s))];
+  // (c) needs every matched post to be about that stock. A game or tool names none and is set aside, as the Designer
+  // ruled; a post that names none is a subject the reader may mean ("market"), so it counts against.
+  const aboutOne = shared.length === 1 && matched.every((row) => row.s.length || row.k !== "post");
+  let stock = null;
+  if (plainly || !matched.length || (named && shared.includes(named[0]))) stock = named;
+  else if (aboutOne) stock = entry(ctx, shared[0]);
+
+  let posts = matched;
+  let via = matched.length ? "query" : null;
+  if (!posts.length && stock) {
+    posts = data.posts.filter((row) => row.s.includes(stock[0]));
+    via = posts.length ? "stock" : null;
+    if (!posts.length && rest.length) {
+      posts = find(rest);
+      via = posts.length ? "rest" : null;
+    }
+  }
+  return { open: true, words: via === "rest" ? rest : q, posts, stock, via, rest, pages };
 }
+
+// A word as the reader sees it in a title, so "S&P" or "10-Q" is marked whole.
+const PIECE = /([\p{L}\p{N}]+(?:(?:&|(?<=\p{N})[-.](?=\p{L})|(?<=\p{L})[-.](?=\p{N}))[\p{L}\p{N}]+)*(?:['’]\p{L}+)?)/u;
 
 /**
  * `text` cut into pieces, each with whether the query matched it: whole words, to mark. A query word of one
@@ -129,7 +262,7 @@ export function search(raw, data) {
 export function marks(text, query) {
   const wanted = query.filter((q) => q.length > 1);
   const out = [];
-  for (const piece of String(text).split(/([\p{L}\p{N}]+(?:['’]\p{L}+)?)/u)) {
+  for (const piece of String(text).split(PIECE)) {
     if (!piece) continue;
     const hit = words(piece).some((w) => wanted.some((q) => starts(w, q)));
     if (out.length && out[out.length - 1][1] === hit) out[out.length - 1][0] += piece;

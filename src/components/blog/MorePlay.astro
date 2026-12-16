@@ -3,6 +3,7 @@
 // one cell that opens the hub. The kit's third cell was a post; it is replaced. A tool page also opens the calculators'
 // own hub, /blog/tools (Designer on twiceover-web PR #240: the cluster's best internal link).
 import { HUB_PATH, PLAYABLES, otherPlayables } from "../../blog/playables.mjs";
+import SearchBox from "./SearchBox.astro";
 
 interface Props {
   slug: string;
@@ -16,3 +17,4 @@ const isTool = PLAYABLES.find((p) => p.slug === Astro.props.slug)?.kind === "too
   {isTool && <a href="/blog/tools">All<b>Calculators</b></a>}
   <a href={HUB_PATH}>All<b>Games and tools</b></a>
 </nav>
+<SearchBox end />

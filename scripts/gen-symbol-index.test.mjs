@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildIndex, serializeIndex, SUBMITTABLE_SYMBOL } from './gen-symbol-index.mjs';
+import { buildIndex, MAX_FUNDS, mergeFunds, serializeIndex, SUBMITTABLE_SYMBOL } from './gen-symbol-index.mjs';
 
 const ARTIFACT = fileURLToPath(new URL('../src/data/symbol-index.json', import.meta.url));
 const WORKER = fileURLToPath(new URL('../worker/index.js', import.meta.url));
@@ -87,5 +87,28 @@ describe('the committed artifact — what actually ships', () => {
   it('is one pair per line, so a regeneration diffs as rows rather than one 340 KB line', () => {
     const rowLines = raw.split('\n').filter((l) => l.startsWith('['));
     expect.soft(rowLines).toHaveLength(index.symbolCount);
+  });
+});
+
+describe('the funds the SEC company list leaves out (ADR 1197 Decision 3)', () => {
+  const funds = JSON.parse(readFileSync(fileURLToPath(new URL('../src/data/symbol-funds.json', import.meta.url)), 'utf8')).funds;
+  const shipped = new Map(JSON.parse(readFileSync(fileURLToPath(new URL('../src/data/symbol-index.json', import.meta.url)), 'utf8')).symbols);
+  const base = { symbols: [['AAPL', 'Apple Inc.'], ['ZZZ', 'Z Corp']], symbolCount: 2, generatedAt: 'x' };
+
+  it('are in the shipped list, each under its own name', () => {
+    for (const [symbol, name] of funds) expect.soft(shipped.get(symbol), symbol).toBe(name);
+  });
+
+  it('merge in symbol order and recount', () => {
+    expect(mergeFunds(base, [['IWM', 'iShares Russell 2000 ETF']])).toMatchObject({ symbols: [['AAPL', 'Apple Inc.'], ['IWM', 'iShares Russell 2000 ETF'], ['ZZZ', 'Z Corp']], symbolCount: 3 });
+  });
+
+  it.each([
+    [[['AAPL', 'Again']], /already/],
+    [[['BRK.B', 'Berkshire']], /not a submittable/],
+    [[['IWM', ' ']], /no name/],
+    [Array.from({ length: MAX_FUNDS + 1 }, (_, i) => [`F${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`, 'x']), /over/],
+  ])('refuse a bad row', (rows, error) => {
+    expect(() => mergeFunds(base, rows)).toThrow(error);
   });
 });

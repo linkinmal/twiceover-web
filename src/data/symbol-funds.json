@@ -1,0 +1,13 @@
+{
+  "note": "Funds the SEC company list leaves out, because each is a series of a trust (ADR 1197 Decision 3). Names are the series names on SEC EDGAR, read 16 Dec 2026; each symbol is on twiceover-app's committed symbol list. Merged into symbol-index.json by scripts/gen-symbol-index.mjs. At most 40 rows.",
+  "funds": [
+    ["ARKK", "ARK Innovation ETF"],
+    ["IWM", "iShares Russell 2000 ETF"],
+    ["SMH", "VanEck Semiconductor ETF"],
+    ["SOXL", "Direxion Daily Semiconductor Bull 3X ETF"],
+    ["TLT", "iShares 20+ Year Treasury Bond ETF"],
+    ["TQQQ", "ProShares UltraPro QQQ"],
+    ["VOO", "Vanguard 500 Index Fund"],
+    ["VTI", "Vanguard Morningstar Total Stock Market Index Fund"]
+  ]
+}
