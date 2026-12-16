@@ -22,8 +22,8 @@ const found = (q, d) => search(q, d).posts.map((p) => p.u.split("/").pop());
 describe("normalize", () => {
   it("drops case, a leading $, possessives, curly quotes and punctuation", () => {
     expect.soft(normalize("$NVDA")).toBe("nvda");
-    expect.soft(normalize("The CEO’s 8-K")).toBe("the ceo 8 k");
-    expect.soft(normalize("  S&P   500 ")).toBe("s p 500");
+    expect.soft(normalize("The CEO’s 8-K")).toBe("the ceo 8k"); // a form number is one word however it is typed
+    expect.soft(normalize("  S&P   500 ")).toBe("sp 500");
     expect.soft(normalize("ＮＶＤＡ")).toBe("nvda");
     expect.soft(normalize("—  !")).toBe("");
   });
@@ -68,8 +68,8 @@ describe("a query", () => {
   });
 
   it("finds nothing for an empty box", () => {
-    for (const q of ["", "  ", "$"]) expect.soft(search(q, d), q).toEqual({ open: false, words: [], posts: [], stock: null });
-    expect.soft(search("??", d)).toEqual({ open: true, words: [], posts: [], stock: null });
+    for (const q of ["", "  ", "$"]) expect.soft(search(q, d), q).toMatchObject({ open: false, words: [], posts: [], stock: null, via: null });
+    expect.soft(search("??", d)).toMatchObject({ open: true, words: [], posts: [], stock: null, via: null });
   });
 
   it("ranks a declared symbol, then a company name, then the title, then the rest, newest first within each", () => {
@@ -122,7 +122,7 @@ describe("the one stock to offer", () => {
     expect.soft(stock("ford")).toBe("F");
     expect.soft(stock("american")).toBeNull(); // two companies begin that way
     expect.soft(stock("micro")).toBeNull();
-    expect.soft(stock("home dep")).toBeNull();
+    expect.soft(stock("home dep")).toBe("HD"); // "home" alone names it; the reader is still typing
     expect.soft(stock("depot")).toBeNull();
   });
 });

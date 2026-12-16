@@ -16,6 +16,7 @@ import { LENS_LABELS, TOPIC_LABELS } from "../../blog/labels.mjs";
 import { formatStamp, hasUpdate, splitHit, toNewYorkIso } from "../../blog/format.mjs";
 import { blogPostingJsonLd, serializeJsonLd } from "../../blog/jsonld.mjs";
 import { pictureCredit } from "../../blog/credit.mjs";
+import SearchBox from "../../components/blog/SearchBox.astro";
 
 export async function getStaticPaths() {
   const posts = await getPublished();
@@ -67,6 +68,7 @@ const jsonLd = serializeJsonLd(blogPostingJsonLd(data, { slug, imagePath: shareI
       {before && <a href={`/blog/${before.id}`}>Before this · No. {numbers.get(before.id)}<b>{before.data.title}</b></a>}
       <a href="/blog">All posts<b>Back to the blog</b></a>
     </nav>
+    <SearchBox end />
     {more.length > 0 && (
       <>
         <h2 class="xh">Keep reading</h2>

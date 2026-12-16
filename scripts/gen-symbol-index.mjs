@@ -49,6 +49,8 @@ const USER_AGENT = process.env.EDGAR_USER_AGENT ?? "Twiceover Research support@t
 const TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
 
 const OUTPUT = fileURLToPath(new URL("../src/data/symbol-index.json", import.meta.url));
+const FUNDS = fileURLToPath(new URL("../src/data/symbol-funds.json", import.meta.url));
+export const MAX_FUNDS = 40;
 
 /**
  * Project SEC's `company_tickers.json` rows down to the shipped `symbol⇥name` pairs.
@@ -82,6 +84,24 @@ export function buildIndex({ rows, generatedAt }) {
 }
 
 /**
+ * Add the funds SEC's company list leaves out, each a series of a trust (ADR 1197 Decision 3; src/data/symbol-funds.json).
+ * Pure. A fund that is not submittable, already listed, nameless or over the cap throws: the file is hand-kept, and a
+ * row that would be dropped or shadowed is a mistake in it, not something to skip.
+ */
+export function mergeFunds(index, funds) {
+  if (funds.length > MAX_FUNDS) throw new Error(`symbol-funds.json: ${funds.length} funds, over ${MAX_FUNDS}`);
+  const have = new Set(index.symbols.map(([s]) => s));
+  for (const [symbol, name] of funds) {
+    if (!SUBMITTABLE_SYMBOL.test(symbol)) throw new Error(`symbol-funds.json: ${symbol} is not a submittable symbol`);
+    if (have.has(symbol)) throw new Error(`symbol-funds.json: ${symbol} is already in the SEC rows`);
+    if (!String(name ?? "").trim()) throw new Error(`symbol-funds.json: ${symbol} has no name`);
+    have.add(symbol);
+  }
+  const symbols = [...index.symbols, ...funds.map(([s, n]) => [s, n.trim()])].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return { ...index, symbols, symbolCount: symbols.length };
+}
+
+/**
  * Serialize one pair per line. Emitted single-line this is one changed line of ~340 KB, and an
  * unreviewable diff is an unreviewed one; at `JSON.stringify(_, null, 2)` it triples in size for no
  * extra review value. So: the envelope pretty-printed, the rows hand-joined one per line.
@@ -111,7 +131,8 @@ async function main() {
   const rows = Object.values(payload);
   console.log(`company_tickers.json: ${rows.length} rows`);
 
-  const index = buildIndex({ rows, generatedAt: new Date().toISOString() });
+  const { funds } = JSON.parse(readFileSync(FUNDS, "utf8"));
+  const index = mergeFunds(buildIndex({ rows, generatedAt: new Date().toISOString() }), funds);
   writeFileSync(OUTPUT, serializeIndex(index));
 
   const bytes = readFileSync(OUTPUT).byteLength;

@@ -158,7 +158,7 @@ else {
   const pageUrls = built
     .filter((b) => pageKind(b.rel, postSlugs) === "post" || /^blog\/(?:play|tools)\/[^/]+\/index\.html$/.test(b.rel))
     .map((b) => `/${b.rel.replace(/\/index\.html$/, "")}`);
-  failures.push(...searchBundleFailures(bundle), ...searchDataFailures(data, pageUrls), ...searchWeightFailures({ bundle, data }));
+  failures.push(...searchBundleFailures(bundle), ...searchDataFailures(data, pageUrls, (path) => built.find((b) => b.rel === `${path.slice(1)}/index.html`)?.html ?? null), ...searchWeightFailures({ bundle, data }));
 }
 failures.push(...badgeCreditFailures(built));
 failures.push(...dataCreditFailures(built));

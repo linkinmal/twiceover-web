@@ -4,5 +4,6 @@
  */
 import { mount } from "./box.mjs";
 
-const root = document.querySelector("[data-search]");
-if (root) mount(root, () => import("/js/blog-search-index.js"));
+// The bar's box, and on a post, game or tool page the one at its end. Both share the one module.
+const load = () => import("/js/blog-search-index.js");
+for (const root of document.querySelectorAll("[data-search]")) mount(root, load);

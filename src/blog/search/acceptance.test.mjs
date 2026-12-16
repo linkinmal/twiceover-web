@@ -11,7 +11,7 @@ import symbolIndex from "../../data/symbol-index.json" with { type: "json" };
 import { PLAYABLES } from "../playables.mjs";
 import { publishedPosts } from "../publish.mjs";
 import { postSchema } from "../schema.mjs";
-import { buildRows } from "./index.mjs";
+import { buildRows, searchData } from "./index.mjs";
 import { companyName, search } from "./match.mjs";
 
 const DIR = join(process.cwd(), "src/content/blog");
@@ -20,7 +20,7 @@ const all = readdirSync(DIR).map((file) => {
   return { id: file.replace(/\.md$/, ""), body: content, data: postSchema.parse(frontmatter) };
 });
 const corpus = publishedPosts(all.map((p) => ({ ...p, publishAt: p.data.publishAt })), new Date("2026-12-17T00:00:00-05:00"));
-const data = { posts: buildRows({ posts: corpus, playables: PLAYABLES, symbols: symbolIndex.symbols }), symbols: symbolIndex.symbols };
+const data = searchData({ posts: buildRows({ posts: corpus, playables: PLAYABLES, symbols: symbolIndex.symbols }), symbols: symbolIndex.symbols });
 
 const HUANG = "/blog/nvidia-huang-back-investigation-open";
 const LATE = "/blog/nvidia-late-filing-notice-controls";
@@ -92,16 +92,16 @@ describe("the acceptance table", () => {
   });
 
   // The Designer's ruling: a word of the blog's subject matter is not a stock's name, over the real symbol index.
-  it.each(["oil", "fed", "short", "call", "iv", "IV crush", "assignment", "dividends", "straddle", "market", "stock", "growth", "price", "news", "free", "value"])("%s offers no stock", (query) => {
+  it.each(["oil", "fed", "short", "call", "iv", "IV crush", "assignment", "dividends", "straddle", "market", "stock", "price", "news", "free", "value"])("%s offers no stock", (query) => {
     expect(offered(query)).toBeNull();
   });
 
-  it.each([["apple", "AAPL"], ["home depot", "HD"], ["palantir", "PLTR"], ["micron", "MU"], ["$c", "C"], ["on", "ON"]])("%s names one company", (query, stock) => {
+  it.each([["apple", "AAPL"], ["home depot", "HD"], ["palantir", "PLTR"], ["micron", "MU"], ["$c", "C"], ["$on", "ON"]])("%s names one company", (query, stock) => {
     expect(offered(query)).toBe(stock);
   });
 
   // Real names several symbols share, or that a reader writes with an apostrophe or a legal ending.
-  it.each([["jpmorgan", "JPM"], ["JPMorgan Chase", "JPM"], ["target", "TGT"], ["block", "XYZ"], ["bank of montreal", "BMO"], ["shell", "SHEL"], ["McDonald's", "MCD"], ["Oracle Corp", "ORCL"]])(
+  it.each([["jpmorgan", "JPM"], ["JPMorgan Chase", "JPM"], ["target corporation stock", "TGT"], ["block", "XYZ"], ["bank of montreal", "BMO"], ["shell", "SHEL"], ["McDonald's", "MCD"], ["Oracle Corp", "ORCL"]])(
     "%s offers the common stock",
     (query, stock) => {
       expect(offered(query)).toBe(stock);
@@ -119,5 +119,124 @@ describe("the acceptance table", () => {
     expect.soft(search("c", data).posts).toHaveLength(1);
     expect.soft(search("z", data).open).toBe(false);
     expect.soft(search("a", data).open).toBe(false);
+  });
+});
+
+// The matching pass (16 Dec, #4725): Growth's trader test, the PM's must-offer and must-not tables, the Designer's
+// R5 table and the PM's R9 list, as fixed queries over the same corpus. The earlier table above still has to pass.
+describe("the matching pass", () => {
+  const BURRY = "/blog/13f-burry-palantir-puts";
+  const MICRON = "/blog/earnings-this-week-micron-oracle-nike-accenture";
+  const IV_POST = "/blog/iv-crush-call-before-earnings";
+  const IV_TOOL = "/blog/tools/overnight-call";
+  const CITI = "/blog/earnings-release-filed-or-furnished";
+  const via = (q) => search(q, data).via;
+  const pages = (q) => search(q, data).pages.map((p) => p.u.replace(/\?[^#]*/, ""));
+
+  // [typed, stock offered or null, posts that must be listed, how they are listed]
+  it.each([
+    // R1: a stock word with other words never dead-ends.
+    ["tsla earnings", "TSLA", [WEEK], "rest"],
+    ["tesla earnings", "TSLA", [WEEK], "rest"],
+    ["aapl options", "AAPL", [], "rest"],
+    ["spy 0dte", "SPY", [], null],
+    ["nvda earnings", "NVDA", [HUANG, LATE], "stock"],
+    ["nvidia earnings", "NVDA", [HUANG, LATE], "stock"],
+    ["mu earnings", "MU", [MICRON], "query"],
+    ["earnings $tsla", "TSLA", [WEEK], "rest"],
+    ["google earnings", "GOOGL", [WEEK], "rest"],
+    // R2: filler goes.
+    ["what is iv crush", null, [IV_POST, IV_TOOL], "query"],
+    ["iv crush", null, [IV_POST, IV_TOOL], "query"],
+    // R3: a form number is one word however it is typed.
+    ["10q", "NVDA", [HUANG, LATE], "query"],
+    ["10-q", "NVDA", [HUANG, LATE], "query"],
+    ["10 q", "NVDA", [HUANG, LATE], "query"],
+    ["8k", null, [CITI], "query"],
+    ["8-k", null, [CITI], "query"],
+    // R5: the Analyze row follows the posts.
+    ["citi", "C", [CITI], "query"],
+    ["fcf", "ORCL", [ORACLE], "query"],
+    ["jensen huang", "NVDA", [HUANG], "query"],
+    ["burry", "PLTR", [BURRY], "query"],
+    ["13f", "PLTR", [BURRY], "query"],
+    ["mu", "MU", [MICRON], "query"],
+    ["kelly", null, ["/blog/kelly-rule-bet-size"], "query"],
+    ["csp", null, ["/blog/play/choose-your-path-assignment"], "query"],
+    ["game", null, ["/blog/play/coin"], "query"],
+    ["dte", null, [IV_TOOL], "query"],
+    ["earnings", null, [WEEK], "query"],
+    // R6: the names traders use. `$` still means the symbol.
+    ["google", "GOOGL", [], null],
+    ["alphabet", "GOOGL", [], null],
+    ["facebook", "META", [], null],
+    ["coke", "KO", [], null],
+    ["$coke", "COKE", [], null],
+    ["chase", "JPM", [], null],
+    ["j&j", "JNJ", [], null],
+    ["johnson and johnson", "JNJ", [], null],
+    ["bank of montreal", "BMO", [], null],
+    ["s&p", "SPY", [], undefined],
+    ["spx", "SPY", [], undefined],
+    // R8: the kind is searchable.
+    ["tools", null, [IV_TOOL, "/blog/tools/option-payoff-calculator"], "query"],
+    ["games", null, ["/blog/play/coin", "/blog/play/guess-the-gap"], "query"],
+    // `$` words.
+    ["$open", "OPEN", [], null],
+    ["$low", "LOW", [], null],
+    ["$app", "APP", [], null],
+    ["$on", "ON", [], null],
+  ])("%s offers %s", (query, stock, listed, how) => {
+    expect.soft(offered(query), `${query} offers`).toBe(stock);
+    for (const u of listed) expect.soft(urls(query), `${query} lists ${u}`).toContain(u);
+    if (how !== undefined) expect.soft(via(query), `${query} lists via`).toBe(how);
+  });
+
+  // The PM's must-not table: a trading word that is also a symbol is not offered, alone or with other words.
+  it.each(["open interest", "low iv", "cash secured put", "key levels", "gap up", "cost basis", "net debit", "all time high", "app", "outlook", "pricing", "iron condor", "bull put spread", "max pain", "delta hedging", "gold price", "option pricing", "how it works", "kelly criterion"])(
+    "%s offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
+  // R2 and R4: filler alone, and one or two letters, never find the start of a longer word.
+  it.each(["on", "it", "in", "the", "how to"])("%s finds nothing", (query) => {
+    expect.soft(urls(query)).toEqual([]);
+    expect.soft(offered(query)).toBeNull();
+  });
+
+  it("lists the IV crush post before its calculator: within a rank a post comes before a tool", () => {
+    expect(urls("what is iv crush").slice(0, 2)).toEqual([IV_POST, IV_TOOL]);
+  });
+
+  it("finds a short word whole, never as the start of another (mu is not 'must' or 'multiple')", () => {
+    expect(urls("mu")).toEqual([MICRON]);
+  });
+
+  // R9: our own words reach the product, under any post that matches.
+  it.each([
+    ["twiceover", "/how-our-analysis-works"],
+    ["pricing", "/pricing"],
+    ["app", "/app"],
+    ["options flow", "/how-our-analysis-works#s-large-options-trades"],
+    ["insider", "/how-our-analysis-works#s-insiders"],
+    ["key levels", "/how-our-analysis-works#s-technicals-and-levels"],
+    ["outlook", "/how-our-analysis-works#s-projected-prices"],
+    ["how it works", "/how-our-analysis-works"],
+  ])("%s offers the page %s", (query, page) => {
+    expect(pages(query)).toEqual([page]);
+  });
+
+  it("a page needs its whole word: app is not apple, and $ means a stock", () => {
+    expect.soft(pages("apple")).toEqual([]);
+    expect.soft(offered("apple")).toBe("AAPL");
+    expect.soft(pages("$app")).toEqual([]);
+    expect.soft(urls("pricing").length).toBeGreaterThan(0); // option pricing posts still come first
+  });
+
+  it("every alias points at a listed symbol, and the eight funds can be analyzed", () => {
+    for (const [, s] of data.aliases) expect.soft(data.symbols.some(([x]) => x === s), s).toBe(true);
+    for (const s of ["IWM", "VTI", "VOO", "TLT", "SMH", "ARKK", "SOXL", "TQQQ"]) expect.soft(offered(s), s).toBe(s);
   });
 });

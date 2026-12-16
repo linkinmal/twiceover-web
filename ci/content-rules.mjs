@@ -411,8 +411,23 @@ const SEARCH_FORBIDDEN = Object.freeze([
   /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\bsrcdoc\b/, /javascript:/i,
   /setAttribute\(\s*["'`]on/i, /\.on[a-z]+\s*=(?!=)/,
 ]);
-const LINK_FUNCTION = /function analysisHref\(symbol, hasPost\) \{[\s\S]*?\n\s*\}/g;
-const LINK_LITERALS = ["new URLSearchParams(", '["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"], ["utm_campaign", hasPost ? "has-post" : "no-post"]', "`/go/try?${"];
+// The bundle is built with whitespace minified (Decision 8), so the pin compares with all whitespace squashed out of
+// both sides by the one function below. Every ban runs on the raw bundle (Security's conditions on #4725).
+const squash = (s) => s.replace(/\s+/g, "");
+const LINK_LITERALS = ["function analysisHref(symbol, hasPost) {", "new URLSearchParams(", '["ticker", symbol], ["utm_source", "blog"], ["utm_medium", "search"], ["utm_campaign", hasPost ? "has-post" : "no-post"]', "`/go/try?${"].map(squash);
+
+/** The span of `function analysisHref(...) {...}` in the raw bundle, its end found by brace matching. */
+function linkSpans(js) {
+  return [...js.matchAll(/function\s+analysisHref\s*\(/g)].map(({ index }) => {
+    const open = js.indexOf("{", index);
+    let depth = 0;
+    for (let i = open; open > -1 && i < js.length; i++) {
+      if (js[i] === "{") depth++;
+      else if (js[i] === "}" && --depth === 0) return [index, i + 1];
+    }
+    return [index, js.length];
+  });
+}
 const DATA_IMPORT = `import("${SEARCH_DATA}")`;
 
 /** @param {string} js the built /js/blog-search.js @returns {string[]} */
@@ -422,11 +437,47 @@ export function searchBundleFailures(js) {
   for (const re of SEARCH_FORBIDDEN) if (re.test(js)) bad(`contains ${re}`);
   if ((js.match(/\bimport\s*\(/g) ?? []).length !== 1 || !js.includes(DATA_IMPORT)) bad(`must import one thing, as ${DATA_IMPORT}`);
   if ((js.match(/\.click\(/g) ?? []).length !== 1) bad("must press a link in exactly one place (Enter on the selected suggestion)");
-  const links = js.match(LINK_FUNCTION) ?? [];
-  if (links.length !== 1) bad(`must build the analysis address in exactly one function, analysisHref (found ${links.length})`);
-  else for (const literal of LINK_LITERALS) if (!links[0].includes(literal)) bad(`analysisHref must hold ${literal}`);
-  const rest = js.replace(LINK_FUNCTION, "");
-  for (const re of [/go\/try/, /utm_/, /ticker/i]) if (re.test(rest)) bad(`contains ${re} outside analysisHref`);
+  const spans = linkSpans(js);
+  if (spans.length !== 1) bad(`must build the analysis address in exactly one function, analysisHref (found ${spans.length})`);
+  else {
+    const [from, to] = spans[0];
+    const link = squash(js.slice(from, to));
+    for (const literal of LINK_LITERALS) if (!link.includes(literal)) bad(`analysisHref must hold ${literal}`);
+    if ((js.match(/go\/try/g) ?? []).length !== 1) bad("must construct the analysis link exactly once");
+    const rest = js.slice(0, from) + js.slice(to);
+    for (const re of [/go\/try/, /utm_/, /ticker/i]) if (re.test(rest)) bad(`contains ${re} outside analysisHref`);
+  }
+  return out;
+}
+
+/**
+ * The search box, per instance (ADR 1197 Decision 7): at most the bar's, and on a post, game or tool page a second at
+ * its end. That every blog page carries the box is the script gate's (it loads the bundle exactly once). Each is hidden until the bundle mounts it, holds one search input with no name, sits in
+ * no form, and its ids are its own on the page, never the door's.
+ * @param {Document} doc @param {string} rel @param {boolean} endAllowed whether the page may carry the second box
+ */
+export function searchBoxFailures(doc, rel, endAllowed) {
+  const out = [];
+  const bad = (msg) => out.push(`[BLOG-SEARCH] ${rel}: ${msg}`);
+  const boxes = [...doc.querySelectorAll("[data-search]")];
+  const ends = boxes.filter((b) => b.hasAttribute("data-end"));
+  if (boxes.length - ends.length > 1) bad(`carries ${boxes.length - ends.length} bar search boxes`);
+  if (ends.length > (endAllowed ? 1 : 0)) bad(`carries ${ends.length} end-of-page search boxes; only a post, game or tool page may carry one`);
+  for (const box of boxes) {
+    const inputs = box.querySelectorAll("input");
+    const input = inputs[0];
+    if (!box.hasAttribute("hidden")) bad("a search box must be hidden until its script shows it");
+    if (inputs.length !== 1 || input.getAttribute("type") !== "search") bad("a search box must hold one input, of type search");
+    else {
+      if (input.hasAttribute("name")) bad("a search input must have no name, so nothing typed can be sent");
+      if (input.closest("form") || box.closest("form")) bad("a search box must sit in no form");
+      for (const el of [box, ...box.querySelectorAll("[id]")]) {
+        const id = el.getAttribute("id");
+        if (id && doc.querySelectorAll(`[id="${id}"]`).length !== 1) bad(`id "${id}" is not unique on the page`);
+      }
+      if (!input.id) bad("a search input must have an id for its label");
+    }
+  }
   return out;
 }
 
@@ -442,20 +493,61 @@ export function readSearchData(text) {
 }
 
 const ROW_KEYS = "c,d,k,m,s,t,u";
+const SEARCH_DATA_KEYS = "aliases,pages,posts,symbols,words";
+
+/** The site pages search may offer, all built by this site (ADR 1197 Decision 7). Never widened to make a row pass. */
+export const SITE_PAGE_PATHS = Object.freeze(["/how-our-analysis-works", "/pricing", "/app", "/your-portfolio"]);
+const SITE_PAGE_URL = /^\/(how-our-analysis-works|pricing|app|your-portfolio)\?utm_source=blog&utm_medium=search(#s-[a-z0-9-]+)?$/;
+
+/** @param {unknown} pages the data module's `pages` @param {(path: string) => string | null} readPage @returns {string[]} */
+export function sitePageFailures(pages, readPage) {
+  if (!Array.isArray(pages)) return ["`pages` must be a list"];
+  const out = [];
+  if (pages.length > 8) out.push(`${pages.length} site pages, over 8`);
+  for (const p of pages) {
+    if (!p || Object.keys(p).sort().join() !== "t,u,w" || !isText(p.u) || !isText(p.t) || !Array.isArray(p.w) || !p.w.every(isText)) {
+      out.push(`a site page row has another shape: ${JSON.stringify(p).slice(0, 120)}`);
+      continue;
+    }
+    const m = SITE_PAGE_URL.exec(p.u);
+    if (!m || !SITE_PAGE_PATHS.includes(`/${m[1]}`)) {
+      out.push(`site page "${p.u}" is not one of ${SITE_PAGE_PATHS.join(", ")} with the search tag`);
+      continue;
+    }
+    const html = readPage(`/${m[1]}`);
+    if (html === null) out.push(`site page /${m[1]} is not built`);
+    else if (m[2] && !new RegExp(`\\sid=["']?${m[2].slice(1)}["'\\s>]`).test(html)) out.push(`site page /${m[1]} has no id ${m[2].slice(1)}`);
+    // A label is shown, so it meets the scan built text gets.
+    const label = normalizeBlog(p.t);
+    for (const phrase of PHRASE_FLOOR) if (new RegExp(`\\b${phrase}\\b`).test(label)) out.push(`site page label "${p.t}" holds "${phrase}"`);
+    for (const re of BANNED) if (new RegExp(re.source).test(label)) out.push(`site page label "${p.t}" holds a banned term`);
+  }
+  return out;
+}
 const isText = (v) => typeof v === "string";
 
 /**
  * The data module is data, and its rows are the built post and playable pages: a future post has no page, so it can
  * have no row either.
+ * Its other keys are the matcher's lists, and `pages`, the few site pages search offers (ADR 1197 Decision 7, with
+ * Security's conditions on #4725): each address is one of four fixed paths with the fixed tag, the page is built and
+ * holds the anchor, a label passes the phrase scan built text gets, and there are at most 8.
  * @param {string} text dist/js/blog-search-index.js
  * @param {string[]} pageUrls the address of every built post, game and tool page
+ * @param {(path: string) => string | null} readPage the built HTML of a site path, or null
  */
-export function searchDataFailures(text, pageUrls) {
+export function searchDataFailures(text, pageUrls, readPage = () => null) {
   const out = [];
   const bad = (msg) => out.push(`[BLOG-SEARCH] ${SEARCH_DATA}: ${msg}`);
   const data = readSearchData(text);
   if (!data) return bad("must be `export default ` followed by JSON and `;`, and nothing else"), out;
-  if (Object.keys(data).sort().join() !== "posts,symbols" || !Array.isArray(data.posts) || !Array.isArray(data.symbols)) return bad("must hold `posts` and `symbols`, and nothing else"), out;
+  if (Object.keys(data).sort().join() !== SEARCH_DATA_KEYS || !Array.isArray(data.posts) || !Array.isArray(data.symbols)) return bad(`must hold ${SEARCH_DATA_KEYS}, and nothing else`), out;
+  const words = data.words;
+  if (!words || Object.keys(words).sort().join() !== "everyday,plain,stop" || !Object.values(words).every((l) => Array.isArray(l) && l.every((w) => isText(w) && /^[\p{Ll}\p{N}]+$/u.test(w)))) bad("`words` must be the stop, plain and everyday lists of single lower-case words");
+  const symbols = new Set(data.symbols.map((e) => e?.[0]));
+  if (!Array.isArray(data.aliases) || data.aliases.length > 60) bad("`aliases` must be a list of at most 60");
+  else for (const a of data.aliases) if (!Array.isArray(a) || a.length !== 2 || !a.every(isText) || !/^[A-Z]{1,6}$/.test(a[1]) || !symbols.has(a[1]) || /[<>]/.test(a[0])) bad(`alias ${JSON.stringify(a)} must be [name, a listed symbol]`);
+  out.push(...sitePageFailures(data.pages, readPage).map((m) => `[BLOG-SEARCH] ${SEARCH_DATA}: ${m}`));
   if (!data.symbols.every((e) => Array.isArray(e) && e.length === 2 && e.every(isText))) bad("every symbol must be a [symbol, name] pair of strings");
   for (const row of data.posts) {
     const shaped = row && Object.keys(row).sort().join() === ROW_KEYS && [row.u, row.t, row.d, row.k, row.c, row.m].every(isText) && Array.isArray(row.s) && row.s.every(isText);
@@ -603,6 +695,7 @@ export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = 
   if (isBlog) {
     const slug = kind === "post" ? /^blog\/([^/]+)\//.exec(rel)[1] : null;
     failures.push(...markupFailures(doc, rel, kind, slug, allowedScripts));
+    failures.push(...searchBoxFailures(doc, rel, kind === "post" || /^blog\/(?:play|tools)\/[^/]+\/index\.html$/.test(rel)));
     const forms = doc.querySelectorAll("form");
     // A tool page (/blog/tools/<slug>) carries the post's door too (lab line 25), pinned the same way, with its own
     // slug as the campaign and the literals blog / tool.

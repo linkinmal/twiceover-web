@@ -31,7 +31,9 @@ const OPTIONS = { bundle: true, format: "iife", target: "es2020", minify: false,
 
 /** Builds the search bundle. The data module stays an `import()` of its address: the site's build writes it. */
 export async function buildSearchScript({ outDir = defaultOutDir } = {}) {
-  await build({ ...OPTIONS, entryPoints: [SEARCH_ENTRY], outfile: join(outDir, "blog-search.js"), external: [SEARCH_DATA] });
+  // Whitespace only (ADR 1197 Decision 8): names and strings stay, so the gate still reads the link function. Full
+  // minify renames them, and is not adopted without Security.
+  await build({ ...OPTIONS, minifyWhitespace: true, entryPoints: [SEARCH_ENTRY], outfile: join(outDir, "blog-search.js"), external: [SEARCH_DATA] });
   return SEARCH_SCRIPT;
 }
 

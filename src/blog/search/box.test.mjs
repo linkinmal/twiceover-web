@@ -12,17 +12,22 @@ const DATA = {
   posts: [
     post("oracle-cash", "Oracle and its free cash flow", { s: ["ORCL"], m: "oracle free cash flow orcl" }),
     post("play/coin", "Oracle coin game", { k: "game", m: "oracle coin game" }),
+    post("earnings-week", "Earnings this week", { m: "earnings this week" }),
+    post("nvidia-filing", "Nvidia files late", { s: ["NVDA"], m: "nvidia files late nvda" }),
   ],
-  symbols: [["DAL", "DELTA AIR LINES, INC."], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
+  symbols: [["DAL", "DELTA AIR LINES, INC."], ["NVDA", "NVIDIA CORP"], ["ORCL", "ORACLE CORP"], ["TSLA", "Tesla, Inc."]],
+  words: { stop: ["the", "is", "what"], plain: ["open"], everyday: [] },
+  aliases: [],
+  pages: [{ u: "/pricing?utm_source=blog&utm_medium=search", t: "Pricing", w: ["pricing"] }],
 };
 const HTML = `<div class="srch" data-search hidden><label for="blog-q">Search the blog</label><div class="s-box"><input id="blog-q" type="search" role="combobox" aria-expanded="false"></div><p class="vh" role="status"></p><template></template></div><p id="outside">x</p>`;
 const SPARE = `<svg class="gm"></svg><a href="/blog/topic/option-math" data-topic="option-math" data-chip>How options are priced</a><a href="/blog/topic/earnings" data-topic="earnings" data-chip>Earnings</a>`;
 
 let root, input, load, clicked;
 const $ = (s) => root.querySelector(s);
-const panel = () => $("#blog-s-pan");
+const panel = () => $("#blog-q-pan");
 const open = () => !!panel() && !panel().hidden;
-const links = () => [...root.querySelectorAll('#blog-s-pan [role="option"]')].map((a) => a.getAttribute("href"));
+const links = () => [...root.querySelectorAll('#blog-q-pan [role="option"]')].map((a) => a.getAttribute("href"));
 const selected = () => $('[role="option"][aria-selected="true"]')?.getAttribute("href") ?? null;
 const key = (k, more) => input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more }));
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -112,6 +117,7 @@ describe("suggestions", () => {
   it("offers the topics when nothing matches, the query shown as typed and never as markup", async () => {
     await type('<img src=x onerror="1">');
     expect.soft($(".s-msg").textContent).toBe('No post matches “<img src=x onerror="1">”.');
+    expect.soft($(".s-sub").textContent).toBe("Pick a topic:"); // R11: the hint no longer asks the reader to adapt
     expect.soft(root.querySelector("img")).toBeNull();
     expect.soft(links()).toEqual(["/blog/topic/option-math", "/blog/topic/earnings"]);
     expect.soft(selected()).toBeNull();
@@ -210,5 +216,59 @@ describe("when the data is slow or does not come", () => {
     await flush();
     expect.soft(next).toHaveBeenCalledTimes(2);
     expect.soft(links()[0]).toBe("/blog/oracle-cash");
+  });
+});
+
+// The matching pass (16 Dec, #4725; build reference 7.3).
+describe("a stock with other words, and our own pages", () => {
+  const GO = (symbol, campaign) => `/go/try?ticker=${symbol}&utm_source=blog&utm_medium=search&utm_campaign=${campaign}`;
+  it("tsla earnings: the analysis first and selected, then the posts on the other words under their label", async () => {
+    await type("tsla earnings");
+    expect.soft($(".s-msg").textContent).toBe("No post matches “tsla earnings”.");
+    expect.soft($(".s-lab").textContent).toBe("Posts on “earnings”:");
+    expect.soft(links()).toEqual([GO("TSLA", "has-post"), "/blog/earnings-week"]);
+    expect.soft(selected()).toBe(GO("TSLA", "has-post"));
+    expect.soft(panel().classList.contains("has-go")).toBe(false); // at the top, not sticky
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("");
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^No post matches\. Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
+  });
+  it("nvda earnings: the posts on the stock under its symbol", async () => {
+    await type("NVDA earnings");
+    expect.soft($(".s-lab").textContent).toBe("Posts on NVDA:");
+    expect.soft(links()).toEqual([GO("NVDA", "has-post"), "/blog/nvidia-filing"]);
+  });
+  it("shows a page of ours under the posts that match, as a TwiceOver page, and no stock", async () => {
+    await type("pricing");
+    expect.soft(links()).toEqual(["/pricing?utm_source=blog&utm_medium=search"]);
+    expect.soft($(".s-it .s-m").textContent).toBe("A TwiceOver page");
+    expect.soft(root.querySelector(".s-go")).toBeNull();
+  });
+  it("drops filler, so a question finds its post", async () => {
+    await type("what is the oracle");
+    expect.soft(links()[0]).toBe("/blog/oracle-cash");
+  });
+});
+
+describe("two boxes on one page (R10)", () => {
+  it("keeps their ids apart and opens one panel at a time", async () => {
+    const second = document.createElement("div");
+    second.innerHTML = HTML.replace(/blog-q/g, "blog-q-end").replace("data-search", "data-search data-end").replace('<p id="outside">x</p>', "");
+    document.body.append(second);
+    const root2 = second.querySelector("[data-search]");
+    root2.querySelector("template").innerHTML = SPARE;
+    mount(root2, load);
+    await type("oracle");
+    expect.soft(open()).toBe(true);
+    const input2 = root2.querySelector("input");
+    input2.focus();
+    input2.value = "oracle";
+    input2.dispatchEvent(new Event("input"));
+    await flush();
+    const pan2 = root2.querySelector("#blog-q-end-pan");
+    expect.soft(pan2 && !pan2.hidden).toBe(true);
+    expect.soft(open()).toBe(false);
+    const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    expect.soft(new Set(ids).size).toBe(ids.length);
   });
 });
