@@ -577,7 +577,7 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
     const d = hub();
     expect.soft([...d.querySelectorAll("h1")].map((h) => h.textContent)).toEqual(["Games and tools"]);
     expect.soft(d.querySelector("p.nm")).not.toBeNull();
-    expect.soft(d.querySelector(".mast .ds").textContent).toBe("Every game and calculator on the blog, in one place. The calculators alone are on Calculators.");
+    expect.soft(d.querySelector(".mast .ds").textContent).toBe("Every game and calculator on the blog, in one place. The calculators have a page of their own.");
     expect.soft(d.title).toBe("Games and tools — TwiceOver Blog");
     expect.soft(d.querySelector('meta[name="description"]').content).toBe("Every game and calculator on the TwiceOver Blog: position sizing, option pricing and payoff at expiration.");
     expect.soft(d.querySelector(".endblk"), "no end block").toBeNull();
@@ -637,7 +637,8 @@ describe("the games-and-tools hub and the link map (blog-handoff.md v1.2 section
       const file = `${p.path.slice(1)}/index.html`;
       const cells = [...dom(dist, file).querySelectorAll('.pnav[aria-label="More to play"] a')];
       const others = otherPlayables(p.slug).map((m) => m.path);
-      expect.soft(cells.map((a) => a.getAttribute("href")), file).toEqual([...others, "/blog/play"]);
+      // A tool page also opens the calculators' hub just before the last cell (Designer, twiceover-web PR #240).
+      expect.soft(cells.map((a) => a.getAttribute("href")), file).toEqual([...others, ...(p.kind === "tool" ? ["/blog/tools"] : []), "/blog/play"]);
       expect.soft(cells.at(-1).firstChild.textContent, file).toBe("All");
       expect.soft(cells.at(-1).querySelector("b").textContent, file).toBe("Games and tools");
     }
