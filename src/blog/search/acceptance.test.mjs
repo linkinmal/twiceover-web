@@ -554,3 +554,63 @@ describe("a cue word before stock, shares, calls or puts names its stock", () =>
     },
   );
 });
+
+// Growth's re-test of f8eafcb: a page phrase no longer hides the posts on the query's other words. They are looked
+// up as in R12 (a word on `plain` or `everyday` off `topic` does not count alone) and come before the page row; a
+// phrase that is the whole query is its row alone.
+describe("the words outside a page phrase are still looked up", () => {
+  const OUTLOOK = "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-projected-prices";
+  it.each([
+    ["fed outlook", "/blog/fed-dot-plot-record", OUTLOOK],
+    ["earnings outlook", "/blog/earnings-this-week-micron-oracle-nike-accenture", OUTLOOK],
+    ["oil forecast", "/blog/weekly-oil-report-adjustment", OUTLOOK],
+    ["oil price target", "/blog/weekly-oil-report-adjustment", OUTLOOK],
+    ["burry portfolio", "/blog/13f-burry-palantir-puts", "/your-portfolio?utm_source=blog&utm_medium=search"],
+  ])("%s lists its posts first, then the page row", (query, post, page) => {
+    const result = search(query, data);
+    expect.soft(result.posts.map((p) => p.u)).toContain(post);
+    expect.soft(result.pages.map((p) => p.u)).toContain(page);
+    expect.soft(result.via).toBe("some");
+    expect.soft(result.stock).toBeNull();
+  });
+
+  // The PM's rows of the same class (#4725, "PM: not yet, on f8eafcb"): a page row never replaces posts.
+  it.each([
+    ["fed support", "/blog/fed-dot-plot-record"],
+    ["oil resistance", "/blog/weekly-oil-report-adjustment"],
+    ["earnings rsi", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["kelly portfolio", "/blog/kelly-rule-bet-size"],
+    ["earnings app", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+    ["fed pricing", "/blog/fed-dot-plot-record"],
+    ["earnings insiders", "/blog/earnings-this-week-micron-oracle-nike-accenture"],
+  ])("%s lists its posts, then the page row", (query, post) => {
+    const result = search(query, data);
+    expect.soft(result.posts.map((p) => p.u)).toContain(post);
+    expect.soft(result.pages.length).toBe(1);
+    expect.soft(result.stock).toBeNull();
+  });
+
+  it("fed outlook leads with a Fed post", () => {
+    expect(urls("fed outlook")[0]).toMatch(/^\/blog\/fed-/);
+  });
+
+  it("today, tomorrow, tonight and latest are filler: options flow today is its row alone, earnings today the earnings posts", () => {
+    expect.soft(search("options flow today", data).posts).toEqual([]);
+    expect.soft(search("options flow today", data).pages.length).toBe(1);
+    expect.soft(urls("earnings today")[0]).toBe(WEEK);
+    expect.soft(urls("latest earnings")[0]).toBe(WEEK);
+  });
+
+  it.each(["unusual options", "options flow", "price target", "key levels", "outlook", "support and resistance", "stock forecast", "app store", "our pricing", "connect broker"])(
+    "%s is its page row alone",
+    (query) => {
+      const result = search(query, data);
+      expect.soft(result.posts).toEqual([]);
+      expect.soft(result.pages.length).toBe(1);
+    },
+  );
+
+  it("still offers a stock beside a page phrase", () => {
+    expect(offered("nvda outlook")).toBe("NVDA");
+  });
+});

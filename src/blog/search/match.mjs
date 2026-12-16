@@ -205,6 +205,8 @@ export function search(raw, data, fixed = null) {
 
   const joined = ` ${all.join(" ")} `;
   const pages = dollar === null ? ctx.pages.filter((p) => p.k.some((k) => joined.includes(k))).map(({ u, t }) => ({ u, t })) : [];
+  // The words a page phrase holds ("outlook" in "fed outlook"); the query's other words are still looked up.
+  const phrased = new Set(dollar === null ? ctx.pages.flatMap((p) => p.k.filter((k) => joined.includes(k)).flatMap((k) => k.trim().split(" "))) : []);
   const q = dollar === null ? all.filter((w) => !ctx.stop.has(w)) : all;
   if (!q.length) return { ...none, open: true, pages };
 
@@ -305,10 +307,12 @@ export function search(raw, data, fixed = null) {
   // counts alone only when it is a blog subject on `topic` ("theta gang", "coin toss"); else "real estate" or "stock
   // split" would list an unrelated post. Every word is in the pool, a stock's included ("rut qqxqz" keeps the Russell
   // post); a stock never comes from it.
-  const pool = q;
-  // A page row is an answer, so R12 does not run under one ("options flow" is its row alone), as R7 does not.
-  if (!posts.length && dollar === null && pool.length > 1 && !pages.length) {
-    const counts = (w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w));
+  // Under a page row the pool is the words outside its phrase, one is enough, and they come before the row ("fed
+  // outlook" lists the Fed posts, then the Outlook row); a phrase that is the whole query is its row alone ("options
+  // flow"). R7 does not run under a page row.
+  const counts = (w) => ctx.topic.has(w) || (!ctx.plain.has(w) && !ctx.everyday.has(w));
+  const pool = pages.length ? q.filter((w) => !phrased.has(w) && counts(w)) : q;
+  if (!posts.length && dollar === null && pool.length > (pages.length ? 0 : 1)) {
     let best = 0;
     let top = [];
     for (const row of data.posts) {
