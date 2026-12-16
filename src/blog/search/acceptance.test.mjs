@@ -412,6 +412,23 @@ describe("re-test of the matching pass", () => {
     },
   );
 
+  // The Designer's (c) ruling (7.3 R5, d93864f3b): with two or more words, the first post's title must hold them all.
+  it.each([
+    ["jensen huang", "NVDA"],
+    ["michael burry", "PLTR"],
+    ["free cash flow", "ORCL"],
+    ["legal risk", "C"],
+    ["survival data", "SMMT"],
+    ["put options", null],
+    ["net earnings", null],
+    ["top earnings", null],
+    ["bank earnings", null],
+    ["fcf", "ORCL"],
+    ["burry", "PLTR"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
   // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
   it.each([
     ["best buy", "BBY"],

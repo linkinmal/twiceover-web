@@ -268,7 +268,10 @@ export function search(raw, data, fixed = null) {
   const shared = [...new Set(matched.flatMap((row) => row.s))];
   // (c) needs every matched post to be about that stock. A game or tool names none and is set aside, as the Designer
   // ruled; a post that names none is a subject the reader may mean ("market"), so it counts against.
-  const aboutOne = shared.length === 1 && matched.every((row) => row.s.length || row.k !== "post");
+  // In a query of two or more words, the first listed post's title must hold every word, or the shared stock is the
+  // posts' subject and not the reader's: "jensen huang" is NVDA, "put options" is not PLTR (build reference 7.3 R5).
+  const aboutOne =
+    shared.length === 1 && matched.every((row) => row.s.length || row.k !== "post") && (q.length < 2 || covers(words(matched[0].t), q));
   let stock = null;
   if (plainly || !matched.length || (named && shared.includes(named[0]))) stock = named;
   // (c) is not for a query that is a company's whole name no matched post declares: "merck" in a post about Silence
