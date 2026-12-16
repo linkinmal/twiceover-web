@@ -251,7 +251,7 @@ describe("a stock with other words, and our own pages", () => {
     expect.soft(links()).toEqual(["/blog/earnings-week", "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders"]);
     expect.soft(selected()).toBe("/blog/earnings-week");
     await new Promise((r) => setTimeout(r, 550));
-    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on earnings, then a TwiceOver page. The first is selected.");
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on earnings, then Insiders. The first is selected.");
   });
   it("insider alone is its page row", async () => {
     await type("insider");
