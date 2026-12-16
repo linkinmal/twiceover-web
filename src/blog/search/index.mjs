@@ -15,7 +15,12 @@ import { parsePublishTime } from "../publish.mjs";
 import { ALIASES } from "./aliases.mjs";
 import { companyWords, words } from "./match.mjs";
 import { SITE_PAGES } from "./site-pages.mjs";
+import { KEEP } from "./keep.mjs";
+import SWEPT from "./plain-words.json" with { type: "json" };
 import { EVERYDAY, PLAIN, STOP } from "./words.mjs";
+
+/** `plain` as shipped: the hand list and the dictionary sweep, less Growth's keep list (R13). */
+export const PLAIN_ALL = Object.freeze([...new Set([...PLAIN, ...SWEPT])].filter((w) => !KEEP.includes(w)).sort());
 
 const headings = (body) => [...String(body ?? "").matchAll(/^##[ \t]+(.+)$/gm)].map((m) => m[1]);
 const matchText = (parts) => [...new Set(parts.flatMap((p) => (Array.isArray(p) ? p : words(p))))].join(" ");
@@ -60,7 +65,7 @@ export const LIMITS = Object.freeze({ aliases: 60, pages: 8, phraseWords: 4 });
  * symbol, a key that is not unique once normalized, outside 2 to 40 characters or holding `<` or `>`; more than 60
  * aliases; a list word that is not one normalized word; more than 8 pages, or a phrase of more than 4 words.
  */
-export function searchData({ posts, symbols, lists = { stop: STOP, plain: PLAIN, everyday: EVERYDAY }, aliases = ALIASES, pages = SITE_PAGES }) {
+export function searchData({ posts, symbols, lists = { stop: STOP, plain: PLAIN_ALL, everyday: EVERYDAY }, aliases = ALIASES, pages = SITE_PAGES }) {
   const fail = (msg) => {
     throw new Error(`blog search data: ${msg}`);
   };

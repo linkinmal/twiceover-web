@@ -12,6 +12,7 @@ import { PLAYABLES } from "../playables.mjs";
 import { publishedPosts } from "../publish.mjs";
 import { postSchema } from "../schema.mjs";
 import { buildRows, searchData } from "./index.mjs";
+import { KEEP } from "./keep.mjs";
 import { companyName, search } from "./match.mjs";
 
 const DIR = join(process.cwd(), "src/content/blog");
@@ -286,5 +287,68 @@ describe("one wrong letter", () => {
     expect.soft(offered("$nvdia")).toBe("NVDA"); // a $ before no symbol is read as absent, then corrected
     expect.soft(offered("zzqxy")).toBeNull();
     expect.soft(offered("delta")).toBe("DAL"); // a word that names something is never "corrected"
+  });
+});
+
+// Growth's re-test of the matching pass (#4725, R12 to R13): a query of several words never dead-ends while a real word
+// of it matches a post, and a trading word that is a company's whole name offers no stock.
+describe("re-test of the matching pass", () => {
+  it.each([
+    ["fed meeting", ["/blog/fed-dot-plot-record", "/blog/fed-decision-two-year-above-forecast"], ["fed"]],
+    ["earnings play", ["/blog/earnings-this-week-micron-oracle-nike-accenture"], ["earnings"]],
+    ["selling puts", ["/blog/13f-burry-palantir-puts", "/blog/play/choose-your-path-assignment", "/blog/tools/option-payoff-calculator"], null],
+    ["ex dividend date", ["/blog/early-assignment-before-dividend"], ["ex", "dividend"]],
+    ["why did oil go negative", ["/blog/oil-below-zero-april-2020"], null],
+    ["how to calculate implied move", ["/blog/tools/implied-move-from-a-straddle"], null],
+    ["how does iv crush work", ["/blog/iv-crush-call-before-earnings"], null],
+  ])("%s lists its posts", (query, pages, on) => {
+    const result = search(query, data);
+    for (const page of pages) expect.soft(result.posts.map((p) => p.u), query).toContain(page);
+    expect.soft(result.posts[0].u, `${query} leads`).toBe(pages[0]);
+    expect.soft(result.stock, `${query} offers`).toBeNull();
+    if (on) expect.soft(result.rest, `${query} is on`).toEqual(on);
+    expect.soft(result.via, `${query} lists via`).toMatch(/^(query|some)$/);
+  });
+
+  // R12b: a run that starts or ends on filler names a stock only as a company's whole name.
+  it.each([
+    ["best buy", "BBY"],
+    ["best buy earnings", "BBY"],
+    ["the boeing", "BA"], // "the boeing" names nothing; "boeing" alone does
+    ["how is apple", "AAPL"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  // R13: the dictionary sweep is plain, less Growth's keep list; the PM's must-offer rows are fixed points on it.
+  it("keeps the words a trader means as the company off plain", () => {
+    const plain = new Set(data.words.plain);
+    for (const w of KEEP) expect.soft(plain.has(w), w).toBe(false);
+    for (const w of ["apple", "meta", "spy", "mu", "visa", "tesla", "google", "nvidia"]) expect.soft(KEEP, w).toContain(w);
+    for (const [query, stock] of [["apple earnings", "AAPL"], ["tesla earnings", "TSLA"], ["meta options", "META"], ["visa earnings", "V"], ["mu earnings", "MU"], ["spy puts", "SPY"]])
+      expect.soft(offered(query), query).toBe(stock);
+    for (const w of ["strategy", "target", "block", "box", "cat", "open"]) expect.soft(offered(`${w} options`), w).toBeNull();
+  });
+
+  it.each(["strategy", "best options strategy", "wheel strategy", "unusual options", "unusual", "price target", "block trade", "box spread", "open interest"])(
+    "%s offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
+  it("still offers the stock a query names, with posts on its other words", () => {
+    expect.soft(offered("tsla fed meeting")).toBe("TSLA");
+    expect.soft(urls("tsla fed meeting")).toContain("/blog/fed-dot-plot-record");
+    expect.soft(offered("$mstr")).toBe("MSTR");
+    expect.soft(offered("mstr")).toBe("MSTR");
+    expect.soft(offered("visa")).toBe("V");
+    expect.soft(offered("strategy inc")).toBe("MSTR");
+    expect.soft(offered("target corp")).toBe("TGT");
+  });
+
+  it("matches nothing on filler alone, nor on a trading word that is a symbol alone", () => {
+    expect.soft(urls("why does it work")).toEqual([]);
+    expect.soft(search("open gap", data).via).toBeNull();
   });
 });

@@ -703,6 +703,8 @@
   .s-chips a{display:inline-flex;align-items:center;min-height:30px;padding:7px 10px;border:1px solid var(--sline);border-radius:99px;font:400 11px/1.1 var(--sfu);letter-spacing:.07em;text-transform:uppercase;text-decoration:none}
   .s-cnt{margin:0;padding:9px 16px 7px;border-bottom:1px solid var(--sline);font:400 12px/1.2 var(--sfu);letter-spacing:.06em;text-transform:uppercase;color:var(--smut)}
   .s-lab{padding-bottom:0}
+  .s-pan>.s-lab:first-child{padding-top:12px}
+  .s-pan>.s-go:first-child{position:static;border-top:0}
   /* the box at the end of a post, game or tool page: a third item under .pnav, one column wide */
   .s-end{max-width:none;margin:14px 0 0;padding-top:10px;border-top:2px solid var(--sink);width:100%}
   @media (min-width:494px){.s-end{width:calc(50% - 7px)}}

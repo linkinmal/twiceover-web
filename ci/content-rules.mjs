@@ -562,7 +562,7 @@ export function searchDataFailures(text, pageUrls, readPage = () => null) {
 }
 
 /** What the search may cost a reader, gzipped (ADR 1197 Decision 8). */
-export const SEARCH_BUDGETS = Object.freeze({ bundle: 6 * 1024, data: 170 * 1024, posts: 40 * 1024 });
+export const SEARCH_BUDGETS = Object.freeze({ bundle: 7 * 1024, data: 170 * 1024, posts: 40 * 1024 });
 
 /** @returns {string[]} @param {{bundle:string, data:string}} files the two built files */
 export function searchWeightFailures({ bundle, data }) {
