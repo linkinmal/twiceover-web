@@ -176,7 +176,8 @@ describe("the matching pass", () => {
     ["chase", "JPM", [], null],
     ["j&j", "JNJ", [], null],
     ["johnson and johnson", "JNJ", [], null],
-    ["bank of montreal", "BMO", [], null],
+    // R16: every word is in the pool, a name's own included, so the posts on "bank" follow the offer.
+    ["bank of montreal", "BMO", ["/blog/xiv-prospectus-zero-2018", "/blog/earnings-release-filed-or-furnished"], "rest"],
     ["s&p", "SPY", [], undefined],
     ["spx", "SPY", [], undefined],
     // R8: the kind is searchable.
@@ -485,49 +486,71 @@ describe("re-test of the matching pass", () => {
   });
 });
 
-// Growth's re-test of 48c9883: the class behind "half kelly", held as an invariant over every post published today, so
-// a later post's word is covered without a list to extend. A word that finds posts alone still finds them with a word
-// nothing matches beside it. The one exception is a broad word on `plain` or `everyday`, carried by more than a tenth
-// of the posts ("stock", "trade", "price"), so "stock split" shows the topics.
-describe("a word that finds a post alone keeps it beside a word nothing matches", () => {
+// R16 (Decision 5 at 0b34d71), from Growth's re-test of 48c9883: the class behind "half kelly", held as an invariant
+// over every post published today, so a later post's word is covered without a list to extend. A word that lists
+// posts alone still lists them with a word nothing matches before or after it. The exceptions are a common word on
+// `plain` or `everyday`, carried by more than an eighth of the posts ("stock", "price"), and a word that is a page row.
+describe("a word that lists posts alone keeps them beside a word nothing matches", () => {
   const today = publishedPosts(all.map((p) => ({ ...p, publishAt: p.data.publishAt })), new Date());
   const live = searchData({ posts: buildRows({ posts: today, playables: PLAYABLES, symbols: symbolIndex.symbols }), symbols: symbolIndex.symbols });
   const guarded = new Set([...live.words.plain, ...live.words.everyday]);
   const carry = (w) => live.posts.filter((row) => row.m.split(" ").some((v) => starts(v, w))).length;
-  const broad = (w) => guarded.has(w) && !live.words.topic.includes(w) && carry(w) * 10 > live.posts.length;
+  const common = (w) => guarded.has(w) && carry(w) * 8 > live.posts.length;
   const vocab = [...new Set(live.posts.flatMap((row) => row.m.split(" ")))].filter((w) => /^[a-z0-9]{2,}$/.test(w));
   const swept = [];
   const lost = [];
   for (const w of vocab) {
     const alone = search(w, live);
-    if (alone.via !== "query" || alone.stock || alone.pages.length || !alone.posts.length || broad(w)) continue;
+    if (!alone.posts.length || alone.pages.length || common(w)) continue;
     swept.push(w);
-    const found = new Set(search(`${w} zqxv`, live).posts.map((p) => p.u));
-    const missing = alone.posts.filter((p) => !found.has(p.u)).map((p) => p.u);
-    if (missing.length) lost.push([w, missing]);
+    for (const q of [`${w} qqxqz`, `qqxqz ${w}`]) {
+      const found = new Set(search(q, live).posts.map((p) => p.u));
+      const missing = alone.posts.filter((p) => !found.has(p.u)).map((p) => p.u);
+      if (missing.length) lost.push([q, missing]);
+    }
   }
 
-  it("holds for every word that finds a post alone", () => {
+  it("holds for every word that lists posts alone, in either order", () => {
     expect(swept.length).toBeGreaterThan(100);
-    expect(swept).toEqual(expect.arrayContaining(["theta", "vega", "dte", "coin", "path", "kelly"]));
+    expect(swept).toEqual(expect.arrayContaining(["theta", "vega", "dte", "coin", "path", "kelly", "gap", "silence"]));
     expect(lost).toEqual([]);
   });
 
-  it("leaves out only the broad words, which show the topics beside a word nothing matches", () => {
-    for (const w of ["stock", "trade", "price", "news"]) expect.soft(broad(w), w).toBe(true);
-    for (const q of ["stock split", "why is my stock down", "block trade", "gold price", "cost basis"]) expect.soft(search(q, live).posts, q).toEqual([]);
+  it("leaves out only the common words, which show the topics beside a word nothing matches", () => {
+    for (const w of ["stock", "trade", "price", "news"]) expect.soft(common(w), w).toBe(true);
+    for (const q of ["stock split", "why is my stock down", "block trade", "gold price"]) expect.soft(search(q, live).posts, q).toEqual([]);
   });
 
   it("reads Growth's eight rows as the word alone does", () => {
     const OVERNIGHT = "/blog/tools/overnight-call";
     for (const q of ["theta gang", "theta burn", "positive theta", "45 dte", "dte meaning"]) expect.soft(urls(q), q).toContain(OVERNIGHT);
     for (const q of ["long vega", "vega exposure", "vega risk"]) expect.soft(urls(q), q).toContain("/blog/iv-crush-call-before-earnings");
-    expect.soft(urls("coin toss")).toContain("/blog/kelly-rule-bet-size");
+    expect.soft(urls("coin toss")).toEqual(expect.arrayContaining(["/blog/kelly-rule-bet-size", "/blog/play/coin"]));
     expect.soft(urls("path dependent")).toContain("/blog/play/choose-your-path-assignment");
+    for (const q of ["cost basis", "net debit"]) expect.soft(offered(q), q).toBeNull();
   });
 
   it("offers Citigroup for citi beside any word, and finds the assignment game for a sold put", () => {
-    for (const q of ["citi", "citi stock", "citi earnings", "citi zqxv"]) expect.soft(offered(q), q).toBe("C");
+    for (const q of ["citi", "citi stock", "citi earnings", "citi qqxqz"]) expect.soft(offered(q), q).toBe("C");
     for (const q of ["selling puts", "sold a put"]) expect.soft(urls(q)[0], q).toBe("/blog/play/choose-your-path-assignment");
   });
+});
+
+// The PM's cue words (#4725, "PM: not yet, on 48c9883"): stock, shares, calls and puts join earnings and options.
+describe("a cue word before stock, shares, calls or puts names its stock", () => {
+  it.each([
+    ["hood stock", "HOOD"], ["coin stock", "COIN"], ["arm stock", "ARM"], ["snow stock", "SNOW"], ["shop stock", "SHOP"],
+    ["dis stock", "DIS"], ["cat stock", "CAT"], ["snap stock", "SNAP"], ["snowflake stock", "SNOW"], ["hood shares", "HOOD"],
+    ["hood calls", "HOOD"], ["coin puts", "COIN"], ["delta stock", "DAL"], ["zoom stock", "ZM"], ["alphabet stock", "GOOGL"],
+    ["intel stock", "INTC"],
+  ])("%s offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
+  });
+
+  it.each(["best stock", "penny stock", "growth stock", "meme stock", "short stock", "covered calls", "long calls", "selling puts", "naked puts", "cash secured puts", "buying calls"])(
+    "%s offers none",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
 });
