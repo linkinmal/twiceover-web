@@ -237,6 +237,10 @@ describe("a stock with other words, and our own pages", () => {
     await new Promise((r) => setTimeout(r, 550));
     expect.soft(root.querySelector('[role="status"]').textContent).toMatch(/^No post matches\. Analyze TSLA in TwiceOver is selected\. 1 post on earnings follows\.$/);
   });
+  it.each([["tsla - earnings", "“earnings”"], ["tsla-earnings", "“earnings”"], ["TSLA Earnings", "“Earnings”"]])("%s labels the other words %s", async (query, label) => {
+    await type(query);
+    expect($(".s-lab").textContent).toBe(`Posts on ${label}:`);
+  });
   it("nvda earnings: the posts on the stock under its symbol first, the analysis last and sticky", async () => {
     await type("NVDA earnings");
     expect.soft($(".s-msg").textContent).toBe("No post matches “NVDA earnings”.");

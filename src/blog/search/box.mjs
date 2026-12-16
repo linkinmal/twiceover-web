@@ -197,7 +197,11 @@ export function mount(root, load) {
         };
       }
       // The other words as the reader typed them.
-      const what = typedText.split(/\s+/).filter((t) => wordsOf(t).every((x) => rest.includes(x))).join(" ");
+      const what =
+        typedText
+          .split(/\s+/)
+          .filter((t) => (t = wordsOf(t)).length && t.every((x) => rest.includes(x)))
+          .join(" ") || rest.join(" ");
       head.append(`“${what}”:`);
       return {
         nodes: [none, analysisRow(stock, true), head, list(rows)],
