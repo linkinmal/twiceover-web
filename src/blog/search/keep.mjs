@@ -21,4 +21,4 @@ export const CUE = Object.freeze("hood coin arm snow shop dis ba ge cat dash spo
  * only beside a word off those lists, or "real estate" and "top gainers" would list an unrelated post (build
  * reference 7.3 R12, 2e63ee9cb). The Designer and Growth extend it as posts add subjects (#4725).
  */
-export const TOPIC = Object.freeze("kelly gap block target alpha beta delta gamma theta vega dte coin path max".split(" "));
+export const TOPIC = Object.freeze("kelly gap block target alpha beta delta gamma theta vega dte coin path max fcf wti".split(" "));
