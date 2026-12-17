@@ -208,7 +208,7 @@ export function mount(root, load) {
         head.append(el("span", "s-sym", stock[0]), ":");
         return {
           nodes: [head, list(rows), analysisRow(stock, true)],
-          line: `${many(posts.length, "post")} on ${stock[0]}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
+          line: `${many(posts.length, "post")} on ${stock[0]}${pages.length ? `, then ${pages[0].t}` : ""}, then Analyze ${stock[0]} in TwiceOver. The first is selected.`,
           first: 0,
         };
       }
@@ -216,7 +216,7 @@ export function mount(root, load) {
       head.append(`“${what}”:`);
       return {
         nodes: [analysisRow(stock, true), head, list(rows)],
-        line: `Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what} ${posts.length === 1 ? "follows" : "follow"}.`,
+        line: `Analyze ${stock[0]} in TwiceOver is selected. ${many(posts.length, "post")} on ${what}${pages.length ? `, then ${pages[0].t},` : ""} ${posts.length === 1 && !pages.length ? "follows" : "follow"}.`,
         first: 0,
       };
     }
