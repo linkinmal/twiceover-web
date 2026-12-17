@@ -253,6 +253,18 @@ describe("a stock with other words, and our own pages", () => {
     await new Promise((r) => setTimeout(r, 550));
     expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on earnings, then Insiders. The first is selected.");
   });
+  it("nvda insider: the posts on the stock, the page row, then the analysis, all in the status line", async () => {
+    await type("nvda insider");
+    expect.soft(links()).toEqual(["/blog/nvidia-filing", "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders", GO("NVDA", "has-post")]);
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("1 post on NVDA, then Insiders, then Analyze NVDA in TwiceOver. The first is selected.");
+  });
+  it("tsla earnings insider: the analysis first, then the posts on earnings and the page row, all in the status line", async () => {
+    await type("tsla earnings insider");
+    expect.soft(links()).toEqual([GO("TSLA", "has-post"), "/blog/earnings-week", "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders"]);
+    await new Promise((r) => setTimeout(r, 550));
+    expect.soft(root.querySelector('[role="status"]').textContent).toBe("Analyze TSLA in TwiceOver is selected. 1 post on earnings, then Insiders, follow.");
+  });
   it("insider alone is its page row", async () => {
     await type("insider");
     expect(links()).toEqual(["/how-our-analysis-works?utm_source=blog&utm_medium=search#s-insiders"]);

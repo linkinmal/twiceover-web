@@ -149,6 +149,9 @@ function stockFor(query, ctx, suffixed = false, whole = false) {
   return leading.size === 1 && !whole ? pick([...leading.values()][0]) : null;
 }
 
+/** Whether `w` is a listed symbol and no filler, plain or everyday word ("bac", "docu"; not "net", "open"). */
+const symbolWord = (w, ctx) => ctx.names.has(w.toUpperCase()) && !ctx.stop.has(w) && !ctx.plain.has(w) && !ctx.everyday.has(w);
+
 /** The stock one run of query words names, with whether it was named plainly (an alias), or null. */
 function runStock(run, kept, several, ctx, cue = false) {
   const key = kept.join(" ");
@@ -254,7 +257,7 @@ export function search(raw, data, fixed = null) {
           if (!kept.length) continue;
           hit ??= edge
             ? (s => s && { stock: s, plainly: false })(stockFor(run, ctx, false, true))
-            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && ctx.cue.has(run[0]) && /^(earnings|options?|stock|shares|calls|puts)$/.test(all[i + 1] ?? ""));
+            : runStock(run, kept, q.length > kept.length, ctx, n === 1 && (ctx.cue.has(run[0]) || symbolWord(run[0], ctx)) && /^(earnings|options?|stock|shares|calls|puts)$/.test(all[i + 1] ?? ""));
         }
         if (!hit?.stock) continue;
         ({ stock: named, plainly } = hit);
@@ -281,6 +284,10 @@ export function search(raw, data, fixed = null) {
   // offers neither (Decision 5, d7dbe55).
   // Nor is it for a query that matched one of our pages: "rsi" is the Key levels row, not the stock its posts share.
   else if (aboutOne && !fixed && !byName && !pages.length) stock = entry(ctx, shared[0]);
+  // A query that is exactly a traded symbol never offers another company: "bac" is BAC, though "back" is in a post
+  // about NVDA. One that is no plain or everyday word offers its own stock whatever longer words the posts hold; one
+  // that is ("net", "open") offers its own only by the rules above, else none (the PM's re-test of a7a305d).
+  if (dollar === null && all.length === 1 && named?.[0] === all[0].toUpperCase()) stock = symbolWord(all[0], ctx) ? named : stock?.[0] === named[0] ? stock : null;
 
   let posts = matched;
   let via = matched.length ? "query" : null;
