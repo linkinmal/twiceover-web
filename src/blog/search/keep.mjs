@@ -5,7 +5,7 @@
  * fixed-query test. A word missing here costs a row the reader gets back with `$`; a word wrongly here offers a stock.
  */
 export const KEEP = Object.freeze(
-  "apple meta visa spy mu tesla nvidia google oracle intel amazon netflix disney nike boeing ford adobe palantir micron broadcom costco walmart chevron exxon pfizer merck shopify uber airbnb paypal starbucks salesforce qualcomm".split(" "),
+  "apple meta visa spy mu tesla nvidia google oracle intel amazon netflix disney nike boeing ford adobe palantir micron broadcom costco walmart chevron exxon pfizer merck shopify uber airbnb paypal starbucks salesforce qualcomm bac nee carr lin".split(" "),
 );
 
 /**

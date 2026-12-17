@@ -157,7 +157,7 @@ describe("the matching pass", () => {
     ["8-k", null, [CITI], "query"],
     // R5: the Analyze row follows the posts.
     ["citi", "C", [CITI], "query"],
-    ["fcf", "ORCL", [ORACLE], "query"],
+    ["fcf", null, [ORACLE], "query"], // FCF is a traded symbol, so never ORCL; "fcf" is free cash flow, on plain
     ["jensen huang", "NVDA", [HUANG], "query"],
     ["burry", "PLTR", [BURRY], "query"],
     ["13f", "PLTR", [BURRY], "query"],
@@ -318,7 +318,7 @@ describe("re-test of the matching pass", () => {
     ["nasdaq", null],
     ["target", null],
     ["csp", null],
-    ["fcf", "ORCL"],
+    ["fcf", null],
     ["citi", "C"],
     ["jensen huang", "NVDA"],
     ["burry", "PLTR"],
@@ -436,7 +436,7 @@ describe("re-test of the matching pass", () => {
     ["net earnings", null],
     ["top earnings", null],
     ["bank earnings", null],
-    ["fcf", "ORCL"],
+    ["fcf", null],
     ["burry", "PLTR"],
   ])("%s offers %s", (query, stock) => {
     expect(offered(query)).toBe(stock);
@@ -612,5 +612,41 @@ describe("the words outside a page phrase are still looked up", () => {
 
   it("still offers a stock beside a page phrase", () => {
     expect(offered("nvda outlook")).toBe("NVDA");
+  });
+});
+
+// The PM's re-test of a7a305d: a query that is exactly a traded symbol never offers another company, and one that is no
+// plain or everyday word offers its own, alone and before a cue word, whatever longer words the posts hold. Held over
+// every symbol in the file, so a later post that says "back" cannot make "bac" offer NVDA. An alias is the reader's
+// word for its target ("coke" is Coca-Cola), so it is left out.
+describe("a symbol typed alone offers itself or nothing, never another company", () => {
+  const aliased = new Set(data.aliases.map(([k]) => k));
+  const other = [];
+  for (const [symbol] of data.symbols) {
+    const w = symbol.toLowerCase();
+    if (!/^[a-z]{1,5}$/.test(w) || aliased.has(w)) continue;
+    const offer = offered(w);
+    if (offer && offer !== symbol) other.push([w, offer]);
+  }
+
+  it("holds for every symbol in the file", () => {
+    expect(data.symbols.length).toBeGreaterThan(5000);
+    expect(other).toEqual([]);
+  });
+
+  it.each([["bac", "BAC"], ["nsc", "NSC"], ["docu", "DOCU"], ["nee", "NEE"], ["etn", "ETN"], ["carr", "CARR"], ["lin", "LIN"], ["dia", "DIA"], ["bac stock", "BAC"], ["bac earnings", "BAC"], ["amd earnings", "AMD"], ["$bac", "BAC"], ["bank of america", "BAC"], ["docusign", "DOCU"], ["eaton", "ETN"], ["linde", "LIN"]])(
+    "%s offers %s",
+    (query, stock) => {
+      expect(offered(query)).toBe(stock);
+    },
+  );
+
+  it.each(["net", "open", "key", "fcf"])("%s offers no other company", (query) => {
+    expect(offered(query)).toBeNull();
+  });
+
+  it("still lists the posts a symbol matches, and fcf the free cash flow post", () => {
+    expect.soft(urls("bac")).toContain(HUANG);
+    expect.soft(urls("fcf")).toContain(ORACLE);
   });
 });
