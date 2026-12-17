@@ -658,9 +658,37 @@ describe("a subject word on plain keeps its post beside another word", () => {
   it.each([
     ["fcf stock", ORACLE],
     ["fcf qqxqz", ORACLE],
+    ["fcf yield", ORACLE],
     ["wti qqxqz", "/blog/oil-below-zero-april-2020"],
   ])("%s lists %s, with no stock", (query, post) => {
     expect.soft(urls(query)).toContain(post);
     expect.soft(offered(query)).toBeNull();
+  });
+});
+
+// The PM's ruling on 903ce84 (#4725, "One list-only PR closes it"): which words typed alone offer no stock, and which
+// keep theirs. A word on `everyday` never names a company alone; `$` before it still does.
+describe("the PM's list of words that offer no stock, and of words that keep theirs", () => {
+  const KEY_LEVELS = "/how-our-analysis-works?utm_source=blog&utm_medium=search#s-technicals-and-levels";
+  it.each(["exp", "exp date", "beta", "ttm", "sma", "ema", "gas", "auto", "house", "pop", "edge", "steel", "good", "luck", "safe", "job", "rent", "loan", "well", "life", "love", "post", "am", "has", "calc", "hello", "bid", "pump", "pct"])(
+    "%s offers no stock",
+    (query) => {
+      expect(offered(query)).toBeNull();
+    },
+  );
+
+  it.each(["sma", "ema", "rsi"])("%s is the Key levels row", (query) => {
+    expect(search(query, data).pages.map((p) => p.u)).toEqual([KEY_LEVELS]);
+  });
+
+  it.each([["ai", "AI"], ["btc", "BTC"], ["eth", "ETH"], ["gold", "GOLD"], ["corn", "CORN"], ["bull", "BULL"], ["cat", "CAT"], ["dd", "DD"], ["hodl", "HODL"], ["delta", "DAL"], ["coke", "KO"], ["hood", "HOOD"], ["arm", "ARM"], ["snow", "SNOW"], ["snap", "SNAP"], ["visa", "V"], ["zoom", "ZM"]])(
+    "%s keeps offering %s",
+    (query, stock) => {
+      expect(offered(query)).toBe(stock);
+    },
+  );
+
+  it.each([["$good", "GOOD"], ["$exp", "EXP"], ["$post", "POST"], ["$beta", "BETA"], ["$sma", "SMA"]])("%s still offers %s", (query, stock) => {
+    expect(offered(query)).toBe(stock);
   });
 });

@@ -129,12 +129,13 @@ const entry = (ctx, symbol) => (ctx.names.has(symbol) ? [symbol, ctx.names.get(s
 /** The stock that `query` (normalized words) names by the symbol and name rules, or null. */
 function stockFor(query, ctx, suffixed = false, whole = false) {
   if (!query.length || query.join("").length < 2) return null;
+  // A lone everyday word is the reader's subject, not a company: neither the company whose name it opens ("Stock
+  // Yards") nor the one whose symbol it is ("good", "life"). With `$` it is the symbol (the PM's list on 903ce84).
+  if (query.length === 1 && ctx.everyday.has(query[0]) && !suffixed) return null;
   if (query.length === 1 && /^[a-z]{1,6}$/.test(query[0]) && !whole) {
     const exact = entry(ctx, query[0].toUpperCase());
     if (exact) return exact;
   }
-  // A lone everyday word that opens some company's name ("Stock Yards") is the reader's subject, not the company.
-  if (query.length === 1 && ctx.everyday.has(query[0]) && !suffixed) return null;
   const all = []; // the query is the company's whole name
   const leading = new Map(); // name -> entries, for names that begin with the query's whole words
   for (const [s, n, name] of ctx.named) {

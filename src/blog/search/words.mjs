@@ -20,5 +20,5 @@ export const PLAIN = Object.freeze(
 );
 
 export const EVERYDAY = Object.freeze(
-  "at balance bell business change consumer cross extra fifty formula free group growth income investors lands long made market material moving news non once option our paid price reserve six stock strategy take third three trillion turn under unusual value where".split(" "),
+  "at balance bell business change consumer cross extra fifty formula free group growth income investors lands long made market material moving news non once option our paid price reserve six stock strategy take third three trillion turn under unusual value where exp beta ttm gas auto house pop edge steel good luck safe job rent loan well life love post am has calc hello bid pump pct".split(" "),
 );
