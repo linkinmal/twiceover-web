@@ -641,7 +641,8 @@ describe("a symbol typed alone offers itself or nothing, never another company",
     },
   );
 
-  it.each(["net", "open", "key", "fcf"])("%s offers no other company", (query) => {
+  // A symbol a trader reads as a word: a country, the oil benchmark, a month (the Architect's advisory on d3a7758).
+  it.each(["net", "open", "key", "fcf", "uk", "uk stock", "wti", "wti stock", "jan", "nov", "dec"])("%s offers no other company", (query) => {
     expect(offered(query)).toBeNull();
   });
 

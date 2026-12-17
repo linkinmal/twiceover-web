@@ -16,7 +16,7 @@ export const STOP = Object.freeze(
 );
 
 export const PLAIN = Object.freeze(
-  "open low cash key gap cost net all iron bull bear max fly now real run safe beat pump play fund beta alpha delta gamma theta vega move pay gold rent gain bid next top grow life fast good cold live zone line band earn up out post via edit any two ten dte strategy target unusual block box pre fcf".split(" "),
+  "open low cash key gap cost net all iron bull bear max fly now real run safe beat pump play fund beta alpha delta gamma theta vega move pay gold rent gain bid next top grow life fast good cold live zone line band earn up out post via edit any two ten dte strategy target unusual block box pre fcf uk wti jan nov dec".split(" "),
 );
 
 export const EVERYDAY = Object.freeze(
