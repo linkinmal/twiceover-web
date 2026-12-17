@@ -651,3 +651,16 @@ describe("a symbol typed alone offers itself or nothing, never another company",
     expect.soft(urls("fcf")).toContain(ORACLE);
   });
 });
+
+// Growth's re-test of 903ce84: fcf and wti went on `plain` so they name no stock, and with that lost their post beside
+// another word. They are blog subjects, so they are on `topic` too.
+describe("a subject word on plain keeps its post beside another word", () => {
+  it.each([
+    ["fcf stock", ORACLE],
+    ["fcf qqxqz", ORACLE],
+    ["wti qqxqz", "/blog/oil-below-zero-april-2020"],
+  ])("%s lists %s, with no stock", (query, post) => {
+    expect.soft(urls(query)).toContain(post);
+    expect.soft(offered(query)).toBeNull();
+  });
+});
