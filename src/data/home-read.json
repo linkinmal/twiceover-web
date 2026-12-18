@@ -1,0 +1,774 @@
+{
+  "_about": "One real TwiceOver Premium analysis of AAPL, run 2026-12-18 02:09 ET, trimmed to what twiceover.io prints, as Security ruled on stock-analyst-platform#3046 (issuecomment-7833313538). No Benzinga, FINRA, Cboe, S&P or news-headline data. Refresh: growth-lab, monthly.",
+  "ticker": "AAPL",
+  "company": "Apple Inc.",
+  "readAsOf": "2026-12-18T07:09:43.618Z",
+  "readTimeET": "02:09 ET",
+  "sources": {
+    "prices": "Tiingo",
+    "options": "Massive",
+    "filings": "SEC EDGAR",
+    "macro": "FRED",
+    "projections": "TwiceOver AI synthesis"
+  },
+  "price": {
+    "value": "328.73",
+    "close": "2026-12-17"
+  },
+  "outlook": {
+    "base": "328.73",
+    "horizons": [
+      {
+        "horizon": "near",
+        "price": 334,
+        "ends": "2027-01-05"
+      },
+      {
+        "horizon": "mid",
+        "price": 312,
+        "ends": "2027-03-23"
+      },
+      {
+        "horizon": "far",
+        "price": 306,
+        "ends": "2027-06-23"
+      }
+    ]
+  },
+  "technicals": {
+    "ma50": "345.55",
+    "ma200": "310.26",
+    "rsi": "20",
+    "range52w": {
+      "low": "243.42",
+      "high": "360.83"
+    },
+    "line": [
+      [
+        "2026-08-12",
+        302
+      ],
+      [
+        "2026-08-13",
+        305
+      ],
+      [
+        "2026-08-14",
+        306
+      ],
+      [
+        "2026-08-17",
+        306
+      ],
+      [
+        "2026-08-18",
+        310
+      ],
+      [
+        "2026-08-19",
+        317
+      ],
+      [
+        "2026-08-20",
+        311
+      ],
+      [
+        "2026-08-21",
+        309
+      ],
+      [
+        "2026-08-24",
+        310
+      ],
+      [
+        "2026-08-25",
+        310
+      ],
+      [
+        "2026-08-26",
+        313
+      ],
+      [
+        "2026-08-27",
+        315
+      ],
+      [
+        "2026-08-28",
+        320
+      ],
+      [
+        "2026-08-31",
+        317
+      ],
+      [
+        "2026-09-01",
+        325
+      ],
+      [
+        "2026-09-02",
+        325
+      ],
+      [
+        "2026-09-03",
+        328
+      ],
+      [
+        "2026-09-04",
+        320
+      ],
+      [
+        "2026-09-08",
+        316
+      ],
+      [
+        "2026-09-09",
+        315
+      ],
+      [
+        "2026-09-10",
+        327
+      ],
+      [
+        "2026-09-11",
+        332
+      ],
+      [
+        "2026-09-14",
+        333
+      ],
+      [
+        "2026-09-15",
+        331
+      ],
+      [
+        "2026-09-16",
+        332
+      ],
+      [
+        "2026-09-17",
+        337
+      ],
+      [
+        "2026-09-18",
+        336
+      ],
+      [
+        "2026-09-21",
+        339
+      ],
+      [
+        "2026-09-22",
+        340
+      ],
+      [
+        "2026-09-23",
+        337
+      ],
+      [
+        "2026-09-24",
+        336
+      ],
+      [
+        "2026-09-25",
+        341
+      ],
+      [
+        "2026-09-28",
+        338
+      ],
+      [
+        "2026-09-29",
+        329
+      ],
+      [
+        "2026-09-30",
+        333
+      ],
+      [
+        "2026-10-01",
+        330
+      ],
+      [
+        "2026-10-02",
+        334
+      ],
+      [
+        "2026-10-05",
+        333
+      ],
+      [
+        "2026-10-06",
+        334
+      ],
+      [
+        "2026-10-07",
+        337
+      ],
+      [
+        "2026-10-08",
+        340
+      ],
+      [
+        "2026-10-09",
+        337
+      ],
+      [
+        "2026-10-12",
+        341
+      ],
+      [
+        "2026-10-13",
+        341
+      ],
+      [
+        "2026-10-14",
+        343
+      ],
+      [
+        "2026-10-15",
+        342
+      ],
+      [
+        "2026-10-16",
+        343
+      ],
+      [
+        "2026-10-19",
+        343
+      ],
+      [
+        "2026-10-20",
+        340
+      ],
+      [
+        "2026-10-21",
+        344
+      ],
+      [
+        "2026-10-22",
+        348
+      ],
+      [
+        "2026-10-23",
+        348
+      ],
+      [
+        "2026-10-26",
+        344
+      ],
+      [
+        "2026-10-27",
+        347
+      ],
+      [
+        "2026-10-28",
+        344
+      ],
+      [
+        "2026-10-29",
+        349
+      ],
+      [
+        "2026-10-30",
+        345
+      ],
+      [
+        "2026-11-02",
+        338
+      ],
+      [
+        "2026-11-03",
+        332
+      ],
+      [
+        "2026-11-04",
+        350
+      ],
+      [
+        "2026-11-05",
+        344
+      ],
+      [
+        "2026-11-06",
+        342
+      ],
+      [
+        "2026-11-09",
+        351
+      ],
+      [
+        "2026-11-10",
+        349
+      ],
+      [
+        "2026-11-11",
+        356
+      ],
+      [
+        "2026-11-12",
+        355
+      ],
+      [
+        "2026-11-13",
+        356
+      ],
+      [
+        "2026-11-16",
+        353
+      ],
+      [
+        "2026-11-17",
+        352
+      ],
+      [
+        "2026-11-18",
+        352
+      ],
+      [
+        "2026-11-19",
+        349
+      ],
+      [
+        "2026-11-20",
+        343
+      ],
+      [
+        "2026-11-23",
+        349
+      ],
+      [
+        "2026-11-24",
+        354
+      ],
+      [
+        "2026-11-25",
+        356
+      ],
+      [
+        "2026-11-27",
+        359
+      ],
+      [
+        "2026-11-30",
+        354
+      ],
+      [
+        "2026-12-01",
+        351
+      ],
+      [
+        "2026-12-02",
+        351
+      ],
+      [
+        "2026-12-03",
+        347
+      ],
+      [
+        "2026-12-04",
+        346
+      ],
+      [
+        "2026-12-07",
+        349
+      ],
+      [
+        "2026-12-08",
+        354
+      ],
+      [
+        "2026-12-09",
+        352
+      ],
+      [
+        "2026-12-10",
+        341
+      ],
+      [
+        "2026-12-11",
+        339
+      ],
+      [
+        "2026-12-14",
+        333
+      ],
+      [
+        "2026-12-15",
+        328
+      ],
+      [
+        "2026-12-16",
+        327
+      ],
+      [
+        "2026-12-17",
+        329
+      ]
+    ]
+  },
+  "fundamentals": {
+    "revenue": "$478.8B",
+    "revenueFiscalYear": 2026,
+    "eps": "9.01",
+    "marketCap": "$4.8T",
+    "peTrailing": "36.49"
+  },
+  "earnings": {
+    "impliedMove": "±7.2%",
+    "throughExpiry": "Jan 29, 2027"
+  },
+  "earningsHistory": {
+    "reports": [
+      {
+        "implied": 4.2,
+        "moved": -0.7
+      },
+      {
+        "implied": 4.3,
+        "moved": -3.7
+      },
+      {
+        "implied": 4.4,
+        "moved": -2.5
+      },
+      {
+        "implied": 3.3,
+        "moved": -0.4
+      },
+      {
+        "implied": 4.5,
+        "moved": 0.5
+      },
+      {
+        "implied": 3.8,
+        "moved": 3.2
+      },
+      {
+        "implied": 3.8,
+        "moved": -7.4
+      },
+      {
+        "implied": 4.5,
+        "moved": -1.9
+      }
+    ]
+  },
+  "insiders": {
+    "from": "2026-06-18",
+    "to": "2026-12-17",
+    "netUsdM": -172.7,
+    "sells": [
+      {
+        "date": "2026-12-16",
+        "usdM": 0,
+        "plan": true
+      },
+      {
+        "date": "2026-12-15",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-12-08",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-12-01",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-11-27",
+        "usdM": 38.8,
+        "plan": false
+      },
+      {
+        "date": "2026-11-24",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-11-17",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-11-16",
+        "usdM": 31.8,
+        "plan": false
+      },
+      {
+        "date": "2026-11-10",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-11-03",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-10-27",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-10-20",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-10-16",
+        "usdM": 0.5,
+        "plan": true
+      },
+      {
+        "date": "2026-10-16",
+        "usdM": 0.4,
+        "plan": true
+      },
+      {
+        "date": "2026-10-13",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-10-06",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-10-02",
+        "usdM": 8.5,
+        "plan": true
+      },
+      {
+        "date": "2026-10-02",
+        "usdM": 15.5,
+        "plan": true
+      },
+      {
+        "date": "2026-10-02",
+        "usdM": 63.8,
+        "plan": true
+      },
+      {
+        "date": "2026-09-29",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-09-22",
+        "usdM": 0.8,
+        "plan": true
+      },
+      {
+        "date": "2026-09-15",
+        "usdM": 0.5,
+        "plan": true
+      },
+      {
+        "date": "2026-09-08",
+        "usdM": 0.5,
+        "plan": true
+      },
+      {
+        "date": "2026-09-01",
+        "usdM": 0.5,
+        "plan": true
+      },
+      {
+        "date": "2026-08-25",
+        "usdM": 0.4,
+        "plan": true
+      },
+      {
+        "date": "2026-08-18",
+        "usdM": 0.4,
+        "plan": true
+      },
+      {
+        "date": "2026-08-11",
+        "usdM": 0.4,
+        "plan": true
+      }
+    ],
+    "buys": [],
+    "sellers": 8,
+    "buyers": 0,
+    "byInsider": [
+      {
+        "title": "Executive Chair",
+        "soldUsdM": 63.8,
+        "sharePct": "5.6"
+      },
+      {
+        "title": "COO",
+        "soldUsdM": 38.8,
+        "sharePct": null
+      },
+      {
+        "title": "director",
+        "soldUsdM": 31.8,
+        "sharePct": null
+      }
+    ]
+  },
+  "options": {
+    "at": "Dec 17, 15:45 ET",
+    "cone": [
+      {
+        "horizon": "near",
+        "pct": 5.5,
+        "ends": "2027-01-05"
+      },
+      {
+        "horizon": "mid",
+        "pct": 14.1,
+        "ends": "2027-03-23"
+      },
+      {
+        "horizon": "far",
+        "pct": 20.1,
+        "ends": "2027-06-23"
+      }
+    ],
+    "skew": {
+      "word": "Puts over calls",
+      "volPoints": 3.4,
+      "fiveSession": [
+        5.5,
+        5.1,
+        4.6,
+        4.4,
+        null
+      ]
+    },
+    "putCallVolume": "0.46",
+    "termShape": "Inverted"
+  },
+  "largeTrades": {
+    "total": "$798.9M",
+    "totalSub": "4 of 5 sessions · no data for Dec 17",
+    "callsShare": "Calls 69%",
+    "putsShare": "Puts 31%",
+    "sessions": [
+      {
+        "label": "Dec 11",
+        "calls": "$72.0M",
+        "puts": "$27.2M"
+      },
+      {
+        "label": "Dec 14",
+        "calls": "$204.4M",
+        "puts": "$78.7M"
+      },
+      {
+        "label": "Dec 15",
+        "calls": "$95.6M",
+        "puts": "$63.6M"
+      },
+      {
+        "label": "Dec 16",
+        "calls": "$182.8M",
+        "puts": "$74.6M"
+      },
+      {
+        "label": "Dec 17",
+        "calls": null,
+        "puts": null
+      }
+    ]
+  },
+  "sector": {
+    "name": "Electronic Computers",
+    "narrative": {
+      "text": "Federal Reserve industrial production data show the high-technology manufacturing group (computers, communications gear, semiconductors) running well above the rest of industry, with semiconductor and related electronic component output posting a 28.4% annualized gain in the third quarter of 2026 and leading durable-goods growth.",
+      "source": "Federal Reserve",
+      "published": "2026-10-16"
+    },
+    "peers": {
+      "subjectReturn3m": "-2.2",
+      "returnMedian": "-36.7",
+      "peMedian": "23.38",
+      "rows": [
+        {
+          "ticker": "DELL",
+          "pe": "39.79",
+          "return3m": "-38.4"
+        },
+        {
+          "ticker": "SMCI",
+          "pe": "6.97",
+          "return3m": "-34.9"
+        }
+      ]
+    }
+  },
+  "voices": {
+    "posted": "2026-12-16",
+    "ourRead": "Apple has committed about $8.5B to U.S.-made Micron memory for its own 5G modems, with production starting in 2028 and running past 2030. The author argues this undercuts the Micron bear thesis that memory prices roll over in 2028."
+  },
+  "macro": {
+    "sourceLines": {
+      "treasury-10y": "Board of Governors of the Federal Reserve System, via FRED",
+      "inflation": "U.S. Bureau of Labor Statistics, via FRED"
+    },
+    "rows": [
+      {
+        "key": "treasury-10y",
+        "kind": "level",
+        "points": [
+          [
+            "2025-12-16",
+            "4.15"
+          ],
+          [
+            "2026-09-17",
+            "4.94"
+          ],
+          [
+            "2026-11-16",
+            "5.12"
+          ],
+          [
+            "2026-12-16",
+            "4.9"
+          ]
+        ],
+        "range": [
+          "3.97",
+          "5.31"
+        ]
+      },
+      {
+        "key": "inflation",
+        "kind": "monthly",
+        "points": [
+          [
+            "2025-11-01",
+            "2.7"
+          ],
+          [
+            "2026-08-01",
+            "3.4"
+          ],
+          [
+            null,
+            null
+          ],
+          [
+            "2026-11-01",
+            "3.7"
+          ]
+        ],
+        "range": [
+          "2.4",
+          "4.2"
+        ],
+        "released": "2026-12-10"
+      }
+    ]
+  }
+}
