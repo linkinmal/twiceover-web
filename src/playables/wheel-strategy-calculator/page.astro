@@ -1,0 +1,10 @@
+---
+import Wheel from "./Wheel.astro";
+import MethodLimits from "../../components/blog/MethodLimits.astro";
+---
+<p class="words">The <b>wheel</b> trades options on one stock in a loop. It starts with a <b>put</b> sold for a premium, with cash set aside to pay its strike. If the stock ends below the strike, the put is <b>assigned</b>: 100 shares are paid for at the strike. Then calls are sold on those shares, a <b>covered call</b> each time. If the stock ends above a call's strike, the shares are <b>called away</b> at that strike and the loop starts again. One <b>cycle</b> is one option, from the day it is sold to the day it expires or is exercised.</p>
+<Wheel />
+<MethodLimits noun="option math">
+  <Fragment slot="method">Everything is for one contract of 100 shares. Every put has the same strike and premium, and so does every call. On the two assigned paths, the last put is assigned and the shares cost the put strike. Called away: the last call is exercised and the shares go at the call strike. Still holding: every call expires and the shares are valued at the price you type. Premium collected is every premium added up. The stock result is what the shares went at, or are worth now, less the put strike. The net is the two added together.</Fragment>
+  <Fragment slot="limits">Real premiums and strikes change from one cycle to the next. Assignment can come early, before expiration. Commissions, taxes, dividends and interest on the cash set aside are left out. Shares still held have a result on paper only, until they go. The example is a sample, not a quote. This page does not use your accounts or positions.</Fragment>
+</MethodLimits>
