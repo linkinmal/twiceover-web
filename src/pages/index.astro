@@ -22,6 +22,7 @@ import OutlookBand from "../components/OutlookBand.astro";
 import PortfolioCard from "../components/PortfolioCard.astro";
 import PositionCard from "../components/PositionCard.astro";
 import { SECTIONS, sectionsOn, sectionCountLine } from "../data/sections.mjs";
+import { READ_CAPTION } from "../charts/site-fixture.mjs";
 import { getPublished } from "../blog/collection.mjs";
 import { formatDay } from "../blog/format.mjs";
 import { TOPIC_LABELS } from "../blog/labels.mjs";
@@ -131,7 +132,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
           {CONVERGE.map((x) => <path d={`M${x} 0 C ${x} 26, 300 20, 300 44`} />)}
         </svg>
         <div class="synth__outlook"><OutlookBand /></div>
-        <p class="proof__caption type-caption">Illustrative example with made-up figures.</p>
+        <p class="proof__caption type-caption">{READ_CAPTION}</p>
       </div>
     </div>
   </section>

@@ -107,8 +107,9 @@ describe("the hero states the product's output instead of naming it", () => {
     }
   });
 
-  it("keeps the illustrative-data disclosure verbatim", () => {
-    expect.soft(deck).toContain("Illustrative example with made-up figures and positions.");
+  it("keeps the positions disclosure verbatim, and no longer calls the analysis made up", () => {
+    expect.soft(deck).toContain("{READ_CAPTION} Illustrative example with made-up positions.");
+    expect.soft(deck).not.toContain("made-up figures");
   });
 });
 

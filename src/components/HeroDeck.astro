@@ -30,8 +30,12 @@ import {
   INSIDERS,
   INSIDER_FIGURES,
   INSIDER_ROWS,
+  MACRO_SOURCE_LINES,
   OPTIONS_CARD,
+  READ_CAPTION,
+  READ_MACRO_BOARD,
   TECHNICALS_ROWS,
+  plural,
 } from "../charts/site-fixture.mjs";
 
 const tech = Object.fromEntries(TECHNICALS_ROWS.map((r) => [r.label, r.value]));
@@ -74,19 +78,15 @@ const CARDS = [
           <em class="sk"><Fragment set:html={skewSparkSvg()} /><i>{OPTIONS_CARD.skew.volPoints.toFixed(1)} vol points</i></em>
         </div>
         <div><span>Put/call, volume</span><b>{OPTIONS_CARD.putCallVolume.toFixed(2)}</b></div>
-        <div>
-          <span>Short interest</span>
-          <b>{OPTIONS_CARD.shortInterest.pct}</b>
-          <em class="two"><i>of shares</i><i>settled {OPTIONS_CARD.shortInterest.settled}</i></em>
-        </div>
+        <div><span>Term shape</span><b>{OPTIONS_CARD.termShape}</b></div>
       </div>
     </div>
     <div role="group" aria-roledescription="slide" aria-label="Earnings history" class="dcard" data-key="eh">
       <div class="dcard__hd"><span class="dcard__ttl">Earnings history</span><span class="dcard__note">section · earnings data</span></div>
-      <div class="chartk">IMPLIED MOVE ▭ · ACTUAL MOVE ● · MOVED MORE ◯</div>
+      <div class="chartk">IMPLIED&nbsp;MOVE&nbsp;▭ · ACTUAL&nbsp;MOVE&nbsp;● · MOVED&nbsp;MORE&nbsp;◯</div>
       <div class="dcard__fill"><Fragment set:html={earningsSvg() + earningsSvg({ phone: true })} /></div>
       <div class="figs3 figs3--rows">
-        <div><span>Beat EPS estimate</span><b>{EARNINGS_AVERAGES.beat}</b></div>
+        <div><span>Moved more than implied</span><b>{EARNINGS_AVERAGES.movedMore} of {EARNINGS_AVERAGES.count}</b></div>
         <div><span>Average move</span><b>{EARNINGS_AVERAGES.move}</b></div>
         <div><span>Average implied</span><b>{EARNINGS_AVERAGES.implied}</b></div>
       </div>
@@ -108,14 +108,16 @@ const CARDS = [
           <div class="ib-row">
             <span class="ib-who">{r.title}</span>
             <span class="ib-amt">Sold ${r.usd.toFixed(1)}M</span>
-            <span class="ib-pct"><i class="ib-bar" aria-hidden="true"><i style={`width:${r.pct}%`}></i></i>{r.pct}%</span>
+            {r.pct === null
+              ? <span class="ib-pct">not stated</span>
+              : <span class="ib-pct"><i class="ib-bar" aria-hidden="true"><i style={`width:${r.pct}%`}></i></i>{r.pct}%</span>}
           </div>
         ))}
       </div>
       <div class="figs3">
-        <div><span>Under a 10b5-1 plan</span><b>{INSIDER_FIGURES.underPlan}</b><em>{INSIDERS.sellers} sellers · {INSIDERS.buyers} buyer</em></div>
+        <div><span>Under a 10b5-1 plan</span><b>{INSIDER_FIGURES.underPlan}</b><em>{plural(INSIDERS.sellers, "seller")} · {plural(INSIDERS.buyers, "buyer")}</em></div>
         <div><span>Largest trade</span><b>−${INSIDER_FIGURES.largest.usd.toFixed(1)}M</b><em>{INSIDER_FIGURES.largest.title} · {INSIDER_FIGURES.largestDate}</em></div>
-        <div class="dk-only"><span>Latest trade</span><b>{INSIDER_FIGURES.latestDate}</b><em>{INSIDER_FIGURES.latest.title}</em></div>
+        <div class="dk-only"><span>Latest trade</span><b>{INSIDER_FIGURES.latestDate}</b></div>
       </div>
     </div>
     <div role="group" aria-roledescription="slide" aria-label="Macro & regime" class="dcard dcard--macro" data-key="macro">
@@ -126,12 +128,11 @@ const CARDS = [
           the small two drop so the large two stay legible. */}
       <div class="dcard__fill">
         <div class="mb mb--deck">
-          <MacroTile row="vix" width={177} phoneWidth={259} />
-          <MacroTile row="sp500" width={177} phoneWidth={259} />
-          <MacroTile row="treasury-10y" width={177} class="dk-only" />
-          <MacroTile row="inflation" width={177} class="dk-only" />
+          <MacroTile row="treasury-10y" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />
+          <MacroTile row="inflation" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />
         </div>
       </div>
+      <p class="mb-src">{Object.values(MACRO_SOURCE_LINES).join(" · ")}</p>
     </div>
   </div>
   <div class="deck-ctl" id="deckCtl" hidden>
@@ -141,7 +142,7 @@ const CARDS = [
     </div>
     <span class="deck-name" id="deckName" aria-live="polite"></span>
   </div>
-  <figcaption class="proof__caption type-caption">Illustrative example with made-up figures and positions.</figcaption>
+  <figcaption class="proof__caption type-caption">{READ_CAPTION} Illustrative example with made-up positions.</figcaption>
 </figure>
 
 <script src="/js/hero-deck.js" defer></script>

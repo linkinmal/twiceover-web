@@ -13,7 +13,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { projectionChartModel } from "./outlook-chart.mjs";
-import { HERO_OUTLOOK, OUTLOOK_HISTORY, TECHNICALS_SERIES } from "./site-fixture.mjs";
+import READ from "../data/home-read.json" with { type: "json" };
+import { HERO_OUTLOOK, OUTLOOK_HISTORY, SPOT as READ_SPOT, TECHNICALS_SERIES } from "./site-fixture.mjs";
 
 const ASOF = "2026-08-28T19:45:00Z";
 const SPOT = 147.2;
@@ -212,93 +213,131 @@ describe("projectionChartModel — compact (phone) geometry", () => {
   });
 });
 
-describe("the site's hero fixture draws the dip-then-recover shape", () => {
-  // Route (b), founder-decided 2026-08-31 (#2987): a clean up-and-to-the-right hero line reads as a
-  // promise on a page whose claim is "Depth, never a verdict". The shape is the reason these three
-  // figures exist, so it is asserted on the geometry rather than trusted to the numbers' authoring.
-  const m = projectionChartModel({ ...HERO_OUTLOOK, compact: false });
 
-  it("descends from the origin to NEAR, then recovers through MID to FAR", () => {
-    // Screen y is inverted: descending in price means a LARGER y.
-    expect.soft(m.pointFor("near").y).toBeGreaterThan(m.origin.y);
-    expect.soft(m.pointFor("mid").y).toBeLessThan(m.pointFor("near").y);
-    expect.soft(m.pointFor("far").y).toBeLessThan(m.pointFor("mid").y);
+const DAY = 86_400_000;
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);
+const READ_DAY = HERO_OUTLOOK.asOf.slice(0, 10);
+
+describe("a horizon that names the date it ends on sits at that date's real distance", () => {
+  const m = projectionChartModel({ ...HERO_OUTLOOK, compact: false });
+  const ends = Object.fromEntries(HERO_OUTLOOK.horizons.map((h) => [h.horizon, daysBetween(READ_DAY, h.ends)]));
+
+  it("spaces NEAR, MID and FAR by the days to their own end dates", () => {
+    const span = m.pointFor("far").x - m.origin.x;
+    expect.soft((m.pointFor("near").x - m.origin.x) / span).toBeCloseTo(ends.near / ends.far, 6);
+    expect.soft((m.pointFor("mid").x - m.origin.x) / span).toBeCloseTo(ends.mid / ends.far, 6);
   });
 
-  it("is a V, not a monotone climb — the near leg is the one that must fall", () => {
-    const prices = HERO_OUTLOOK.horizons.map((h) => h.price);
-    expect.soft(prices[0]).toBeLessThan(HERO_OUTLOOK.spot);
-    expect.soft(prices).toEqual([178, 192, 205]);
-    expect.soft(HERO_OUTLOOK.spot).toBe(184.52);
+  it("labels each point with the date its horizon ends, not the app's standard 14 / 91 / 182 days", () => {
+    for (const h of HERO_OUTLOOK.horizons) {
+      const [, mo, d] = h.ends.split("-");
+      const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      expect.soft(m.pointFor(h.horizon).axisLabel.sub).toBe(`${MON[Number(mo) - 1]} ${Number(d)}`);
+    }
+  });
+
+  it("leaves a horizon with no end date at the standard distance", () => {
+    const plain = projectionChartModel({ spot: 100, asOf: HERO_OUTLOOK.asOf, horizons: [{ horizon: "near", price: 101 }, { horizon: "far", price: 103 }], compact: false });
+    const span = plain.pointFor("far").x - plain.origin.x;
+    expect.soft((plain.pointFor("near").x - plain.origin.x) / span).toBeCloseTo(14 / 182, 6);
+  });
+});
+
+describe("the site's hero fixture is not a straight climb", () => {
+  // The 2026-08-31 shape decision (#2987, founder-decided): a clean up-and-to-the-right hero line
+  // reads as a promise on a page whose claim is "Depth, never a verdict". It holds for a real read
+  // too, and is kept by choosing the stock, never by editing a figure. So the shape is asserted on
+  // the geometry: the three projected prices must not rise monotonically from the price of record.
+  const m = projectionChartModel({ ...HERO_OUTLOOK, compact: false });
+  const prices = HERO_OUTLOOK.horizons.map((h) => h.price);
+
+  it("does not climb at every step from the origin through NEAR, MID and FAR", () => {
+    // Screen y is inverted: rising in price means a SMALLER y.
+    const ys = [m.origin.y, m.pointFor("near").y, m.pointFor("mid").y, m.pointFor("far").y];
+    const climbs = ys.slice(1).every((y, i) => y < ys[i]);
+    expect(climbs).toBe(false);
+    // And it turns: at least one leg falls and at least one rises.
+    const legs = ys.slice(1).map((y, i) => y - ys[i]);
+    expect.soft(legs.some((v) => v > 0)).toBe(true);
+    expect.soft(legs.some((v) => v < 0)).toBe(true);
+  });
+
+  it("reads its prices from the file", () => {
+    expect.soft(prices).toEqual(READ.outlook.horizons.map((h) => h.price));
+    expect.soft(HERO_OUTLOOK.spot).toBe(Number(READ.price.value));
   });
 
   it("states the price as the caption figure the hero renders above the plot", () => {
-    expect.soft(m.spotLine.label).toBe("price $184.52");
+    expect.soft(m.spotLine.label).toBe(`price $${Number(READ.price.value).toFixed(2)}`);
   });
 });
 
 describe("projectionChartModel — recent price history (#3959, read-components-outlook.md v3.68)", () => {
   // The site's history is the fixture's own Technicals series, last 21 sessions (site-prelaunch.md
-  // v2.44): Jul 31 – Aug 28, ending on the close the Outlook opens from. The read is Monday Aug 31,
-  // so the history ends three calendar days left of TODAY — the weekend case the spec names.
+  // v2.44), ending on the close the Outlook opens from: the read is a day after it.
   const withHistory = (compact = false) =>
     projectionChartModel({ ...HERO_OUTLOOK, history: OUTLOOK_HISTORY, compact });
+  const farDays = daysBetween(READ_DAY, HERO_OUTLOOK.horizons.find((h) => h.horizon === "far").ends);
+  const nearDays = daysBetween(READ_DAY, HERO_OUTLOOK.horizons.find((h) => h.horizon === "near").ends);
+  const firstGap = daysBetween(OUTLOOK_HISTORY[0].date, READ_DAY);
+  const total = farDays + firstGap;
 
   it("draws the fixture's own last 21 Technicals sessions, never a second series", () => {
     expect.soft(OUTLOOK_HISTORY).toEqual(TECHNICALS_SERIES.slice(-21));
-    expect.soft(OUTLOOK_HISTORY[0]).toEqual({ date: "2026-07-31", close: "183.97" });
-    expect.soft(OUTLOOK_HISTORY.at(-1)).toEqual({ date: "2026-08-28", close: "184.52" });
-    expect.soft(Number(OUTLOOK_HISTORY.at(-1).close)).toBe(HERO_OUTLOOK.spot);
+    expect.soft(OUTLOOK_HISTORY.at(-1).date).toBe(READ.price.close);
+    expect.soft(OUTLOOK_HISTORY.at(-1).close).toBe(String(READ.technicals.line.at(-1)[1]));
   });
 
   it("plots each close at its own date on the same proportional axis the horizons use", () => {
     const m = withHistory();
     const pts = m.history.points;
     const band = m.pointFor("far").x - pts[0].x;
-    // Axis = first session (−31 days) → FAR (+182): true elapsed calendar time end to end.
+    // Axis = first session → FAR: true elapsed calendar time end to end.
     expect.soft(pts).toHaveLength(21);
     expect.soft(pts[0].x).toBeCloseTo(m.padLeft + (m.width - m.padLeft - m.padRight) * 0.06, 6);
-    expect.soft((m.origin.x - pts[0].x) / band).toBeCloseTo(31 / 213, 6);
-    expect.soft((m.pointFor("near").x - m.origin.x) / band).toBeCloseTo(14 / 213, 6);
-    // Weekend read: Friday's close sits 3 days short of TODAY, not on it.
-    expect.soft((m.origin.x - pts.at(-1).x) / band).toBeCloseTo(3 / 213, 6);
-    // By date, not by index: the Aug 21 → Aug 24 weekend gap is three days wide, a weekday step one.
-    const i = OUTLOOK_HISTORY.findIndex((s) => s.date === "2026-08-24");
+    expect.soft((m.origin.x - pts[0].x) / band).toBeCloseTo(firstGap / total, 6);
+    expect.soft((m.pointFor("near").x - m.origin.x) / band).toBeCloseTo(nearDays / total, 6);
+    // The last close sits as far short of TODAY as the calendar says.
+    expect.soft((m.origin.x - pts.at(-1).x) / band).toBeCloseTo(daysBetween(OUTLOOK_HISTORY.at(-1).date, READ_DAY) / total, 6);
+    // By date, not by index: a weekend gap is three days wide, a weekday step one.
+    const i = OUTLOOK_HISTORY.findIndex((s, k) => k > 1 && daysBetween(OUTLOOK_HISTORY[k - 1].date, s.date) === 3);
+    expect.soft(i).toBeGreaterThan(1);
     expect.soft(pts[i].x - pts[i - 1].x).toBeCloseTo(3 * (pts[i - 1].x - pts[i - 2].x), 6);
   });
 
   it("widens the value domain to hold the history, so a close above every projection stays inside the plot", () => {
-    // The fixture's own high (196.86, Aug 17) sits under FAR's 205, so it cannot show this; one close
-    // lifted to 230 — above spot and all three horizons — can.
-    const spiked = OUTLOOK_HISTORY.map((s) => (s.date === "2026-08-17" ? { ...s, close: "230.00" } : s));
+    // One close lifted well above spot and all three horizons must still sit inside the plot.
+    const high = String(Math.round(Math.max(...OUTLOOK_HISTORY.map((s) => Number(s.close)), READ_SPOT) * 1.2));
+    const spiked = OUTLOOK_HISTORY.map((s, k) => (k === 3 ? { ...s, close: high } : s));
     const m = projectionChartModel({ ...HERO_OUTLOOK, history: spiked, compact: false });
     const top = Math.min(...m.history.points.map((p) => p.y));
     expect.soft(top).toBeGreaterThan(m.padTop);
-    expect.soft(top).toBeLessThan(m.pointFor("far").y);
-    // The domain moved to take it: FAR sits lower on screen than it does without history.
+    // The domain moved to take it: the lowest projection sits lower on screen than without history.
     const plain = projectionChartModel({ ...HERO_OUTLOOK, compact: false });
     expect.soft(m.pointFor("far").y).toBeGreaterThan(plain.pointFor("far").y);
   });
 
-  it("joins the last close to the origin with a connector, flat when the two prices agree", () => {
+  it("joins the last close to the origin with a connector, which carries any gap between the two prices", () => {
     const m = withHistory();
     expect.soft(m.history.connector.from).toEqual(m.history.points.at(-1));
     expect.soft(m.history.connector.to).toEqual({ x: m.origin.x, y: m.origin.y });
-    expect.soft(m.history.connector.from.y).toBeCloseTo(m.origin.y, 6);
   });
 
   it("never splices the price of record into the closes — the connector carries the gap", () => {
     // A price of record that differs from the last daily close (intraday spot, #3931).
-    const m = projectionChartModel({ ...HERO_OUTLOOK, spot: 187, history: OUTLOOK_HISTORY, compact: false });
+    const lastClose = Number(OUTLOOK_HISTORY.at(-1).close);
+    const m = projectionChartModel({ ...HERO_OUTLOOK, spot: lastClose + 3, history: OUTLOOK_HISTORY, compact: false });
     expect.soft(m.history.points).toHaveLength(21);
     expect.soft(m.history.points.at(-1).y).not.toBeCloseTo(m.origin.y, 1);
     expect.soft(m.history.connector.to.y).toBeCloseTo(m.origin.y, 6);
-    expect.soft(m.history.points.at(-1).y).toBeGreaterThan(m.origin.y); // 184.52 sits below 187
+    expect.soft(m.history.points.at(-1).y).toBeGreaterThan(m.origin.y); // the close sits below the spot
   });
 
   it("dates the history's first session once, and states no figure for it", () => {
     const m = withHistory();
-    expect.soft(m.history.startLabel).toEqual({ x: m.history.points[0].x, text: "JUL 31" });
+    const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const [, mo, d] = OUTLOOK_HISTORY[0].date.split("-");
+    expect.soft(m.history.startLabel).toEqual({ x: m.history.points[0].x, text: `${MON[Number(mo) - 1]} ${Number(d)}` });
     expect.soft(Object.keys(m.history).sort()).toEqual(["connector", "points", "startLabel"]);
   });
 

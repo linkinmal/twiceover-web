@@ -83,7 +83,7 @@ const CONE = {
     w: 440, h: 226, left: 12, right: 428, x0: 104, xFar: 408, yc: 104, pxPerPct: 2.3, histLeft: 16,
     vTop: 22, vBottom: 192, cap: 4, wMark: 1.6, whisker: 8,
     pctSize: 13, pctWeight: 700, tickY: 205, dateY: 218, tickSize: 10.5, dateSize: 9.5,
-    tagX: 30, tagW: 60, dot: 4, report: { y2: 186, diamond: 9, labelDx: -10, labelY: 193, size: 10 },
+    tagX: 30, tagW: 60, dot: 4,
     anchors: { near: ["middle", "start", 0, -3], mid: ["middle", "middle", 0, 0], far: ["end", "end", 4, 0] },
     today: true,
   },
@@ -91,7 +91,7 @@ const CONE = {
     w: 300, h: 164, left: 4, right: 296, x0: 58, xFar: 286, yc: 70, pxPerPct: 1.4, histLeft: 8,
     vTop: 20, vBottom: 128, cap: 3.5, wMark: 1.6, whisker: 7,
     pctSize: 12.5, pctWeight: 700, tickY: 147, dateY: 160, tickSize: 11, dateSize: 10,
-    tagX: 28, tagW: 56, dot: 3.5, report: { y2: 126, diamond: 8, labelDx: -9, labelY: 134, size: 10.5 },
+    tagX: 28, tagW: 56, dot: 3.5,
     anchors: { near: ["start", "start", -4, -4], mid: ["middle", "middle", 0, 0], far: ["end", "end", 3, 3] },
     today: false,
   },
@@ -105,11 +105,10 @@ export function coneSvg({ phone = false } = {}) {
   const pxPerDay = (g.xFar - g.x0) / far;
   const X = (d) => g.x0 + d * pxPerDay;
   const Y = (pct) => g.yc - pct * g.pxPerPct;
-  const reportDays = days(DECK_CLOSE_ISO, OPTIONS_CARD.report.date);
 
   const label = `Price over the last month into today at $${SPOT.toFixed(2)}, then the range options price in to each horizon: ${horizons
     .map((h, i) => `${["Near", "Mid", "Far"][i]}, plus or minus ${h.pct.toFixed(1)}% through ${monthDay(h.landing).replace(/^(\w)(\w+)/, (_, a, b) => a + b.toLowerCase())}`)
-    .join("; ")}. The ${OPTIONS_CARD.report.label.replace("report ", "")} report falls inside the Mid range.`;
+    .join("; ")}.`;
 
   // The cone: every 3 days out to the last whole step inside the far horizon, mirrored below.
   const upper = [[g.x0, g.yc]];
@@ -161,25 +160,19 @@ export function coneSvg({ phone = false } = {}) {
     );
   }
 
-  // The report, marked on the axis and tied up to the cone's lower edge.
-  const rx = X(reportDays);
-  const edge = g.yc + coneHalfWidthPct(horizons, reportDays) * g.pxPerPct;
-  const r = g.report;
-  out.push(
-    `<line x1="${f(rx)}" y1="${f(edge)}" x2="${f(rx)}" y2="${r.y2}" stroke="var(--text)" stroke-dasharray="1 2" opacity=".6"/>`,
-    `<rect x="${f(rx - r.diamond / 2)}" y="${r.y2 - (phone ? 0 : 1)}" width="${r.diamond}" height="${r.diamond}" transform="rotate(45 ${f(rx)} ${f(r.y2 + (phone ? 4 : 3.5))})" fill="var(--text)"/>`,
-    text(rx + r.labelDx, r.labelY, "end", r.size, "var(--text)", OPTIONS_CARD.report.label, { weight: 600 }),
-    `</svg>`,
-  );
+  // No report marker: the report date is not on this site (Security, stock-analyst-platform#3046).
+  out.push(`</svg>`);
   return out.join("");
 }
 
-/** The five-session skew line under card 5's Skew row (62×16). */
+/** The five-session skew line under card 5's Skew row (62×16). The read's last session has no value
+ *  (`null`): that slot stays empty, with no point and no dot, never a value made up for it. */
 export function skewSparkSvg() {
   const s = OPTIONS_CARD.skew.fiveSession;
-  const lo = Math.min(...s);
-  const hi = Math.max(...s);
-  const pts = s.map((v, i) => [2 + i * 14, 12.5 - ((v - lo) / (hi - lo)) * 9]);
+  const held = s.filter((v) => v !== null);
+  const lo = Math.min(...held);
+  const hi = Math.max(...held);
+  const pts = s.flatMap((v, i) => (v === null ? [] : [[2 + i * 14, 12.5 - ((v - lo) / (hi - lo || 1)) * 9]]));
   const last = pts[pts.length - 1];
   return (
     `<svg class="spark" viewBox="0 0 62 16" width="62" height="16" aria-hidden="true">` +
@@ -200,7 +193,7 @@ export function earningsSvg({ phone = false } = {}) {
   const c = phone ? f : f2;
   const pitch = (g.x1 - g.x0) / EARNINGS_HISTORY.length;
   const movedMore = EARNINGS_HISTORY.filter((r) => Math.abs(r.moved) > r.implied).length;
-  const label = `The last eight reports, oldest first: what options implied against how the stock moved. It moved more than implied ${movedMore === 2 ? "twice" : `${movedMore} times`}.`;
+  const label = `The last eight reports, oldest first: what options implied against how the stock moved. It moved more than implied ${movedMore === 1 ? "once" : movedMore === 2 ? "twice" : `${movedMore} times`}.`;
   const out = [svgOpen(phone, label, g.w, g.h)];
   const axis = (y, name, strong) => {
     const yy = phone && strong ? g.zero.toFixed(1) : y;
@@ -223,62 +216,73 @@ export function earningsSvg({ phone = false } = {}) {
     if (Math.abs(r.moved) > r.implied) {
       out.push(`<circle cx="${f(cx)}" cy="${c(cy)}" r="8" fill="none" stroke="var(--text)"${g.ring !== 1 ? ` stroke-width="${g.ring}"` : ""}/>`);
     }
-    // The year shows on the first report and wherever it turns over.
-    const showYear = i === 0 || r.year !== EARNINGS_HISTORY[i - 1].year;
-    if (phone) {
-      out.push(text(cx, g.labelY, "middle", 11, "var(--muted)", r.month, { family: "var(--font-family-sans)" }));
-      if (showYear) out.push(text(cx, 171, "middle", 10, "var(--muted)", r.year));
-    } else {
-      out.push(text(cx, g.labelY, "middle", 10, "var(--muted)", showYear ? `${r.month} ${r.year}` : r.month));
-    }
   });
-  out.push(`</svg>`);
+  // No report dates or month labels on this site (Security, stock-analyst-platform#3046): the axis
+  // states only its direction.
+  out.push(
+    text(g.x0, g.labelY, "start", phone ? 11 : 10, "var(--muted)", "oldest", phone ? { family: "var(--font-family-sans)" } : {}),
+    text(g.x1, g.labelY, "end", phone ? 11 : 10, "var(--muted)", "newest", phone ? { family: "var(--font-family-sans)" } : {}),
+    `</svg>`,
+  );
   return out.join("");
 }
 
 /* ── Card 7: the insider timeline ──────────────────────────────────────────────────────────────── */
 
 const INS = {
-  desk: { w: 420, h: 118, x0: 12, x1: 408, axis: 30, mar1: 20.12, pxPerDay: 2.1216, tall: 54, bar: 9, tickY: 110, size: 10.5, tick: 3 },
-  phone: { w: 280, h: 88, x0: 6, x1: 274, axis: 10, mar1: 13.41, pxPerDay: 1.4145, tall: 56, bar: 8, tickY: 83, size: 10, tick: 3 },
+  desk: { w: 420, h: 118, x0: 12, x1: 408, axis: 30, tall: 54, bar: 9, tickY: 110, size: 10.5, tick: 3 },
+  phone: { w: 280, h: 88, x0: 6, x1: 274, axis: 10, tall: 56, bar: 8, tickY: 83, size: 10, tick: 3 },
 };
+/** Space kept clear of the window's two ends, so a bar on the first or last day stays in the box. */
+const INS_PAD = 6;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Sells hang below the line, buys stand above it; height is √dollars, the largest sell the tallest. */
+/** Sells hang below the line, buys stand above it (when the window holds any); height is √dollars,
+ *  the largest sell the tallest. The window is the read's own, month ticks at each 1st inside it. */
 export function insidersSvg({ phone = false } = {}) {
   const g = INS[phone ? "phone" : "desk"];
-  const mar1 = `${INSIDERS.from.slice(0, 4)}-03-01`;
-  const X = (iso) => g.mar1 + days(mar1, iso) * g.pxPerDay;
+  const pxPerDay = (g.x1 - g.x0 - 2 * INS_PAD) / days(INSIDERS.from, INSIDERS.to);
+  const X = (iso) => g.x0 + INS_PAD + days(INSIDERS.from, iso) * pxPerDay;
   const maxSell = Math.max(...INSIDERS.sells.map((s) => s.usd));
-  const H = (usd) => g.tall * Math.sqrt(usd / maxSell);
+  // A sale rounds to $0.0M in the read: it still gets a hairline, so it shows on the line.
+  const H = (usd) => Math.max(1, g.tall * Math.sqrt(usd / maxSell));
   const largest = INSIDER_FIGURES.largest;
   const buy = INSIDERS.buys[0];
-  const month = (m) => ["Mar", "Apr", "May", "Jun", "Jul", "Aug"][m];
-  const label = `Officer and director trades from Feb 28 to Aug 28: ${INSIDERS.sells.length} sells and ${INSIDERS.buys.length} buy. Sells hang below the line, the buy stands above, height is dollar value. ${INSIDER_FIGURES.underPlan.replace(" of", " of the")} were under a 10b5-1 plan. The largest, the ${largest.title} on ${monthDay(largest.date).replace(/^(\w)(\w+)/, (_, a, b) => a + b.toLowerCase())}, was minus ${largest.usd} million dollars; the one buy, a ${buy.title.toLowerCase()}, plus ${buy.usd} million.`;
+  const firsts = [];
+  for (let t = Date.parse(`${INSIDERS.from.slice(0, 7)}-01T00:00:00Z`); t <= Date.parse(`${INSIDERS.to}T00:00:00Z`); ) {
+    const d = new Date(t);
+    const iso = d.toISOString().slice(0, 10);
+    if (iso > INSIDERS.from) firsts.push({ iso, name: MONTH_NAMES[d.getUTCMonth()] });
+    t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  }
+  const spoken = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+  const label = `Officer and director trades from ${spoken(INSIDERS.from)} to ${spoken(INSIDERS.to)}: ${INSIDER_FIGURES.counts.replace(" · ", " and ")}. Sells hang below the line${buy ? ", the buy stands above" : ""}, height is dollar value. ${INSIDER_FIGURES.underPlan.replace(" of", " of the")} were under a 10b5-1 plan. The largest${largest.title ? `, the ${largest.title}` : ""} on ${spoken(largest.date)}, was minus ${largest.usd} million dollars${buy ? `; the one buy, plus ${buy.usd} million` : ""}.`;
   // Two decimals, like the v2.52 artifact (the other drawings print one).
   const t = (x, y, anchor, body) =>
     `<text x="${f2(x)}" y="${f2(y)}" text-anchor="${anchor}" font-family="var(--font-family-sans)" font-size="${g.size}" font-weight="600" fill="var(--text)">${esc(body)}</text>`;
   const out = [svgOpen(phone, label, g.w, g.h)];
   out.push(`<line x1="${g.x0}" y1="${g.axis}" x2="${g.x1}" y2="${g.axis}" stroke="var(--border-strong)" stroke-width="1.2"/>`);
-  for (let m = 0; m < 6; m++) {
-    const x = X(`${INSIDERS.from.slice(0, 4)}-${String(m + 3).padStart(2, "0")}-01`);
+  for (const m of firsts) {
+    const x = X(m.iso);
     out.push(
       `<line x1="${f2(x)}" y1="${g.axis - g.tick}" x2="${f2(x)}" y2="${g.axis + g.tick}" stroke="var(--border-strong)"/>`,
-      `<text x="${f2(x)}" y="${g.tickY}" text-anchor="middle" font-family="var(--font-family-sans)" font-size="${g.size}" fill="var(--muted)">${month(m)}</text>`,
+      `<text x="${f2(x)}" y="${g.tickY}" text-anchor="middle" font-family="var(--font-family-sans)" font-size="${g.size}" fill="var(--muted)">${m.name}</text>`,
     );
   }
   for (const s of INSIDERS.sells) {
     const fill = s.plan ? `fill="var(--muted)" fill-opacity=".75"` : `fill="var(--text)"`;
     out.push(`<rect x="${f2(X(s.date) - g.bar / 2)}" y="${g.axis + 1}" width="${g.bar}" height="${f2(H(s.usd))}" rx="1" ${fill}/>`);
   }
-  const bx = X(buy.date) - g.bar / 2;
-  const bh = H(buy.usd);
-  out.push(`<rect x="${f2(bx)}" y="${f2(g.axis - bh)}" width="${g.bar}" height="${f2(bh)}" rx="1" fill="var(--text)"/>`);
-  // The two value labels are the desktop twin's; a phone-width card has no room for them.
+  // The window holds no buy in this read: nothing is drawn above the line.
+  if (buy) {
+    const bx = X(buy.date) - g.bar / 2;
+    const bh = H(buy.usd);
+    out.push(`<rect x="${f2(bx)}" y="${f2(g.axis - bh)}" width="${g.bar}" height="${f2(bh)}" rx="1" fill="var(--text)"/>`);
+    if (!phone) out.push(t(bx + g.bar / 2, g.axis - bh - 5, "middle", `+${money(buy.usd)}`));
+  }
+  // The largest sale's label is the desktop twin's; a phone-width card has no room for it.
   if (!phone) {
-    out.push(
-      t(bx + g.bar / 2, g.axis - bh - 5, "middle", `${buy.title} +${money(buy.usd)}`),
-      t(X(largest.date) - g.bar / 2 - 5, g.axis + H(largest.usd) - 1, "end", `${largest.title} −${money(largest.usd)}`),
-    );
+    out.push(t(X(largest.date) - g.bar / 2 - 5, g.axis + H(largest.usd) - 1, "end", `${largest.title ? `${largest.title} ` : ""}−${money(largest.usd)}`));
   }
   out.push(`</svg>`);
   return out.join("");

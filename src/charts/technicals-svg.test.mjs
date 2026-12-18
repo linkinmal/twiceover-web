@@ -11,29 +11,26 @@ import { priceLineChartModel } from "./technicals-chart.mjs";
 import { technicalsPriceSvgBody } from "./technicals-svg.mjs";
 import { TECHNICALS, TECHNICALS_SERIES } from "./site-fixture.mjs";
 
-/** The crowded case #3019 was measured on: the site fixture as it stood, with the 50-DMA stated at
- *  175.43. The fixture now derives 178.70 (#3829/#3935), which un-crowds the pair at desktop width, so
- *  the regression pins its own input rather than riding the fixture's current value. */
-const CROWDED = { ...TECHNICALS, ma50: "175.43" };
+/** A crowded case, made from this fixture's own levels: the 50-DMA stated four points above the
+ *  200-DMA, closer together than either level's own two-line label block is tall. The pair is built
+ *  from the fixture rather than typed, so a monthly refresh of the read keeps the case crowded. */
+const CROWDED = { ...TECHNICALS, ma50: (Number(TECHNICALS.ma200) + 4).toFixed(2) };
 
 function svgOf(compact, technicals = CROWDED) {
   const m = priceLineChartModel({ series: TECHNICALS_SERIES, technicals, compact });
   return { m, svg: technicalsPriceSvgBody(m, { compact }) };
 }
 
-describe("the site's own fixture, with the derived 50-DMA (#3829)", () => {
-  it("draws both moving averages at desktop width, where they no longer crowd", () => {
-    const { svg } = svgOf(false, TECHNICALS);
+describe("the site's own fixture, with the pipeline's own moving averages", () => {
+  it.each([
+    ["desktop", false],
+    ["compact", true],
+  ])("draws every level the model admits when they do not crowd (%s)", (_label, compact) => {
+    const { m, svg } = svgOf(compact, TECHNICALS);
+    expect(m.levels.map((l) => l.name)).toEqual(expect.arrayContaining(["50-DMA", "200-DMA"]));
     expect.soft(svg).toContain(`>${TECHNICALS.ma50}<`);
+    expect.soft(svg).toContain(`>${TECHNICALS.ma200}<`);
     expect.soft(svg).toContain(">200-DMA<");
-  });
-
-  it("still withholds the 200-DMA at the compact width the homepage draws — as the artifact does", () => {
-    // Build reference homepage-3818-v3 (band card and deck card, both compact) draws 50-DMA 178.70 and
-    // the 52-week pair, and no 200-DMA.
-    const { svg } = svgOf(true, TECHNICALS);
-    expect.soft(svg).toContain(">178.70<");
-    expect.soft(svg).not.toContain("200-DMA");
   });
 });
 
@@ -43,16 +40,17 @@ describe("a crowded level is withheld as a pair, never just the label (#3019)", 
     ["compact", true],
   ])("drops the FARTHER candidate's rule AND both label lines together (%s)", (_label, compact) => {
     const { m, svg } = svgOf(compact);
-    // The model still computes all four — this asserts the render, not the model.
+    // The model still computes both — this asserts the render, not the model.
     expect(m.levels.map((l) => l.name)).toContain("200-DMA");
 
-    // 50-DMA (175.43) is nearer the site's own last close (184.52, distance 9.09) than 200-DMA
-    // (168.90, distance 15.62) — the higher-priority candidate survives.
+    // The 50-DMA is nearer the last close than the 200-DMA, so the higher-priority candidate survives.
+    const last = Number(TECHNICALS_SERIES.at(-1).close);
+    expect(Math.abs(last - Number(CROWDED.ma50))).toBeLessThan(Math.abs(last - Number(CROWDED.ma200)));
     expect.soft(svg).toContain("50-DMA");
-    expect.soft(svg).toContain("175.43");
+    expect.soft(svg).toContain(CROWDED.ma50);
     // The farther one is gone entirely: no rule, no name, no value — never a bare rule (§4b).
     expect.soft(svg).not.toContain("200-DMA");
-    expect.soft(svg).not.toContain("168.90");
+    expect.soft(svg).not.toContain(CROWDED.ma200);
   });
 
   it("still draws every level once the crowding is resolved by wider spacing", () => {

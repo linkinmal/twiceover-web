@@ -9,17 +9,45 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { captionsFor, formatBoardDate, formatBoardValue, LONG_CAPTIONS, macroGraphSvg, macroTile, SHORT_CAPTIONS } from "./macro-board-svg.mjs";
-import { BAND_CARDS, MACRO_BOARD } from "./site-fixture.mjs";
+import READ from "../data/home-read.json" with { type: "json" };
+import { BAND_CARDS, FRED_NOTICE, MACRO_BOARD, MACRO_SOURCE_LINES, READ_MACRO_BOARD } from "./site-fixture.mjs";
 import { EXMP_BAND_CARDS } from "./exmp-fixture.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 describe("the macro cards draw board tiles, not the retired gauge (#4415, #4432)", () => {
-  it("feeds both band cards two tiles and the deck four, two of them large", () => {
-    expect.soft(BAND_CARDS.macro).toEqual([{ macroTiles: ["vix", "treasury-10y"] }]);
+  it("feeds the home band the read's two rows and the deck the same two; the explainer keeps its made-up pair", () => {
+    expect.soft(BAND_CARDS.macro).toEqual([{ macroTiles: ["treasury-10y", "inflation"], read: true }, { macroSources: true }]);
     expect.soft(EXMP_BAND_CARDS.macro).toEqual([{ macroTiles: ["vix", "treasury-10y"] }]);
     const deck = read("src/components/HeroDeck.astro");
-    for (const row of ["vix", "sp500", "treasury-10y", "inflation"]) expect.soft(deck).toContain(`<MacroTile row="${row}"`);
+    for (const row of ["treasury-10y", "inflation"]) expect.soft(deck).toContain(`<MacroTile row="${row}"`);
+    // The VIX and the S&P 500 are not licensed for this site's pages (Security, #3046).
+    for (const row of ["vix", "sp500"]) expect.soft(deck).not.toContain(`<MacroTile row="${row}"`);
+    expect.soft(Object.keys(READ_MACRO_BOARD)).toEqual(["treasury-10y", "inflation"]);
+  });
+
+  it("draws the read's rows from the file, leaving out the point the file does not hold", () => {
+    for (const r of READ.macro.rows) {
+      const row = READ_MACRO_BOARD[r.key];
+      const svg = macroGraphSvg(r.key, 259, "", READ_MACRO_BOARD);
+      const held = r.points.filter(([d]) => d !== null);
+      expect.soft(svg.match(/class="macro-graph__old"/g) ?? [], r.key).toHaveLength(held.length - 1);
+      expect.soft(svg.match(/class="macro-graph__now"/g), r.key).toHaveLength(1);
+      expect.soft(svg.match(/<polyline class="macro-graph__path" points="([^"]+)"/)[1].split(" "), r.key).toHaveLength(held.length);
+      expect.soft(macroTile(r.key, READ_MACRO_BOARD).low, r.key).toBe(formatBoardValue(r.range[0], row));
+      for (const [, v] of held) expect.soft(svg).toContain(`>${formatBoardValue(v, row)}</text>`);
+      expect.soft(svg).not.toContain("NaN");
+    }
+    // Inflation's one-month point is not held: its caption stays, and the label says so.
+    expect.soft(macroGraphSvg("inflation", 259, "", READ_MACRO_BOARD)).toContain("Month ago no reading");
+  });
+
+  it("states each row's §3 source line, and the FRED notice verbatim with its ®, on the home page", () => {
+    expect.soft(MACRO_SOURCE_LINES).toEqual(READ.macro.sourceLines);
+    expect.soft(FRED_NOTICE).toBe("This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis");
+    expect.soft(read("src/components/AnalysisBand.astro")).toContain("FRED_NOTICE");
+    expect.soft(read("src/components/AnalysisMini.astro")).toContain("MACRO_SOURCE_LINES");
+    expect.soft(read("src/components/HeroDeck.astro")).toContain("MACRO_SOURCE_LINES");
   });
 
   it("leaves no trace of the gauge or the regime words in markup or styles", () => {

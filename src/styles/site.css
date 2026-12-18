@@ -763,6 +763,11 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 }
 .band__head h2 { margin: 0; }
 @media (min-width: 640px) { .band__head { padding-inline: var(--space-300); } }
+/* The band's caption and source lines (stock-analyst-platform#3046): the read's date, the four named
+   sources and the FRED notice, quiet and in the head's own column. */
+.band__foot { max-width: 72rem; margin-inline: auto; padding: 0 var(--space-200) var(--space-300); display: grid; gap: var(--space-050); }
+@media (min-width: 640px) { .band__foot { padding-inline: var(--space-300); } }
+.mb-src { margin: 6px 0 0; font-size: var(--font-size-100); color: var(--color-text-muted); line-height: 1.35; }
 .band__wrap { overflow: hidden; }
 .band__track { display: flex; width: max-content; padding: var(--space-300) 0 var(--space-400); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1201,7 +1206,8 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 .phone__horizon-label { margin: 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 8px; letter-spacing: 0.06em; color: var(--color-text-secondary); }
 .phone__horizon-price { margin: 4px 0 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 19px; }
 .phone__section { margin: 14px 0 6px; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 13px; }
-.phone__placeholder { height: 64px; padding: 0; }
+.phone__tech { padding: 0; }
+.phone__tech svg { display: block; width: 100%; height: auto; }
 
 /* Outlook artifact — the reserved accent surface (ADR 0008), same tokens as the
    app's Paths/Outlook pair. Never rendered without the label + non-personalization
@@ -1771,6 +1777,10 @@ main { padding-block-end: var(--space-800); }
 .dcard .figs3, .dcard .pv__rule { margin-top: auto; }
 .dcard .pv__rule + .figs3 { margin-top: 0; }
 .dcard .pf-chart { margin: 6px 0 4px; }
+/* The deck draws the payoff chart's desktop state at every width (PositionCard.astro). `.dcard__fill > svg`
+   above out-ranks `.pf-chart--phone { display: none }`, so without this the phone twin sits beside it
+   and spills past the card's right edge at phone widths (found at 375px, stock-analyst-platform#3046). */
+.dcard .pf-chart--phone { display: none; }
 .t-chart--hero { display: block; width: 100%; height: auto; }
 .nw { white-space: nowrap; }
 
@@ -1799,7 +1809,7 @@ main { padding-block-end: var(--space-800); }
 
 /* Cards 5–8 (stock-analyst-platform#4411; build reference hero-deck-8-cards-4410-2026-10-18.html).
    The drawings in hero-deck-svg.mjs name short colours; .hc binds them to the site's tokens. */
-.hc {
+.hc, .spark {
   --muted: var(--color-text-muted); --faint: var(--color-border-interactive); --text: var(--color-text-primary);
   --accent: var(--color-accent-default); --bmark: var(--accent-surface-marker);
   --border: var(--color-border-default); --border-strong: var(--color-border-strong); --mono: var(--font-family-mono);
@@ -1811,7 +1821,8 @@ main { padding-block-end: var(--space-800); }
 .chartk { font: 600 10px/1.3 var(--font-family-mono); letter-spacing: 0.05em; color: var(--color-text-muted); margin: 4px 0; }
 .figs3 em { display: block; white-space: nowrap; font-style: normal; font-family: var(--font-family-mono); font-size: 10.5px; color: var(--color-text-muted); }
 .figs3 b.wrap { display: block; white-space: normal; font-size: 12.5px; line-height: 1.25; padding-top: 1px; }
-.figs3 em.sk { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.figs3 em.sk { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; white-space: nowrap; }
+.figs3 em.sk svg { flex: 0 0 auto; }
 .figs3 em.sk i, .figs3 em.two i { font-style: normal; }
 .figs3 em.two { white-space: normal; }
 .figs3 em.two i { display: block; }
@@ -1880,7 +1891,9 @@ main { padding-block-end: var(--space-800); }
 .ib-bar>i{position:absolute;inset:0 auto 0 0;background:var(--color-text-primary)}
 .dcard--ins .figs3{margin-top:12px}
 @container (max-width: 400px){
- .ib-hd,.ib-row{grid-template-columns:minmax(0,1fr) 6.6em 7.4em;column-gap:8px}
+ .ib-hd,.ib-row{grid-template-columns:minmax(0,1fr) 84px 6.6em;column-gap:8px}
+ .ib-amt{white-space:nowrap}
+ .ib-who{overflow-wrap:anywhere}
  .ib-pct{gap:6px}
  .dcard--ins .figs3 span{letter-spacing:.03em}
  .dcard--ins .figs3 span{font-size:9.5px}

@@ -117,16 +117,19 @@ describe("the $0 line is always on the axis", () => {
   });
 });
 
-describe("the site's fixture — the 2x Dec 18 175C/190C bull call spread", () => {
+describe("the site's fixture — the 2x bull call spread on the read's ticker", () => {
   const m = payoffChartModel({ ...SPREAD_PAYOFF, compact: false });
+  const width = SPREAD.upperStrike - SPREAD.lowerStrike;
 
-  it("draws the published max loss, breakeven and max profit exactly, from the sampler alone", () => {
+  it("draws the stated max loss, breakeven and max profit exactly, from the sampler alone", () => {
     // The three figures the page states beside this chart. Derived, never transcribed — if the
     // fixture's legs and debit stopped producing them, this fails rather than the chart quietly
     // disagreeing with the row above it.
-    expect.soft(spreadPnlAt(SPREAD.lowerStrike)).toBe(-1240);
-    expect.soft(spreadPnlAt(SPREAD.upperStrike)).toBe(1760);
+    expect.soft(spreadPnlAt(SPREAD.lowerStrike)).toBe(-SPREAD.netDebit);
+    expect.soft(spreadPnlAt(SPREAD.upperStrike)).toBe(width * SPREAD.multiplier * SPREAD.contracts - SPREAD.netDebit);
     expect.soft(spreadPnlAt(SPREAD.breakeven)).toBeCloseTo(0, 6);
+    // The Designer's spec for the invented position, as a check on the rule that derives it.
+    expect.soft([spreadPnlAt(SPREAD.lowerStrike), spreadPnlAt(SPREAD.upperStrike), SPREAD.breakeven]).toEqual([-2460, 3540, 322.3]);
   });
 
   it("is a SPREAD, not a covered call — bounded on both sides", () => {
@@ -134,22 +137,20 @@ describe("the site's fixture — the 2x Dec 18 175C/190C bull call spread", () =
     expect.soft(m.hiSideUnbounded).toBe(false);
     expect.soft(m.loSideFlatAtKink).toBe(true);
     // Both offsetting legs are real kinks; a covered call has one.
-    expect.soft(m.corners.map((c) => c.price).slice(1, -1)).toEqual([175, 190]);
+    expect.soft(m.corners.map((c) => c.price).slice(1, -1)).toEqual([SPREAD.lowerStrike, SPREAD.upperStrike]);
   });
 
-  it("plateaus at both ends — the loss is realized at 175, the profit capped at 190", () => {
+  it("plateaus at both ends — the loss is realized at the lower strike, the profit capped at the upper", () => {
     const first = m.corners[0];
     const last = m.corners[m.corners.length - 1];
-    expect.soft(first.value).toBe(-1240);
-    expect.soft(last.value).toBe(1760);
+    expect.soft(first.value).toBe(spreadPnlAt(SPREAD.lowerStrike));
+    expect.soft(last.value).toBe(spreadPnlAt(SPREAD.upperStrike));
   });
 
   it("keeps the last close and the breakeven inside the plot, and distinct", () => {
     expect.soft(m.lastCloseX).toBeGreaterThan(m.padLeft);
     expect.soft(m.lastCloseX).toBeLessThan(m.width - m.padRight);
     const beX = m.breakevenMarks[0].x;
-    // 184.52 against 181.20 — close enough that the artifact dropped the last close's numeric tick
-    // rather than let two mono figures collide. They are still distinct positions.
     expect.soft(Math.abs(m.lastCloseX - beX)).toBeGreaterThan(0);
   });
 
