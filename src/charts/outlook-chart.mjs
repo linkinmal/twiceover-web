@@ -21,7 +21,7 @@
  * type-check step in CI; every script, test and Worker file here is `.mjs`. A `.ts` island would be
  * un-checked decoration, so the types are dropped and their content moved into the assertions.
  *
- * The site draws one fixed illustrative fixture (`site-fixture.mjs`) — no live figures, ever.
+ * The site draws one fixed read (`site-fixture.mjs`, from `src/data/home-read.json`), never a live figure.
  */
 
 /** Fixed near → mid → far. Never wire or array order. */
@@ -64,9 +64,11 @@ export function horizonCalendarDays(horizon) {
 
 /** "2 WKS" / "3 MOS" / "6 MOS" — the axis's abbreviated form of the card's own label, from the same
  *  source, so the two can never name different windows. */
-function axisTick(horizon) {
-  const days = horizonCalendarDays(horizon);
+export function tickForDays(days) {
   return days < 28 ? `${Math.round(days / 7)} WKS` : `${Math.round(days / 30.4)} MOS`;
+}
+function axisTick(horizon) {
+  return tickForDays(horizonCalendarDays(horizon));
 }
 
 function horizonLandingDate(asOf, horizon) {
@@ -127,8 +129,12 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
     days: daysFromAsOf(asOf, s.date),
     close: Number(s.close),
   }));
+  // A horizon that names the date it ends on (`ends`, ISO) sits at that date's real calendar distance
+  // from the read; one that does not sits at the app's standard 14 / 91 / 182 days.
+  const endsBy = new Map(horizons.filter((h) => h.ends).map((h) => [h.horizon, h.ends]));
+  const daysOf = (horizon) => (endsBy.has(horizon) ? daysFromAsOf(asOf, endsBy.get(horizon)) : horizonCalendarDays(horizon));
   const startDays = sessions.length ? sessions[0].days : 0;
-  const spanDays = horizonCalendarDays("far") - startDays;
+  const spanDays = daysOf("far") - startDays;
 
   // The closes widen the value domain; the price of record is NEVER appended to them — a gap between
   // the two is the connector's to show (consult 0989's build constraint).
@@ -170,7 +176,7 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
   const darkMarks = [];
   for (const horizon of HORIZON_ORDER) {
     const price = byHorizon.get(horizon) ?? null;
-    const days = horizonCalendarDays(horizon);
+    const days = daysOf(horizon);
     if (price === null) {
       darkMarks.push({ horizon, x: x(days) });
       continue;
@@ -180,8 +186,8 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
       x: x(days),
       y: y(price),
       axisLabel: {
-        tick: axisTick(horizon),
-        sub: formatLandingDate(horizonLandingDate(asOf, horizon)),
+        tick: endsBy.has(horizon) ? tickForDays(days) : axisTick(horizon),
+        sub: endsBy.has(horizon) ? formatLandingDate(new Date(`${endsBy.get(horizon)}T00:00:00Z`)) : formatLandingDate(horizonLandingDate(asOf, horizon)),
       },
     });
   }

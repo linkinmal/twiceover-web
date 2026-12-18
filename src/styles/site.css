@@ -763,6 +763,11 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 }
 .band__head h2 { margin: 0; }
 @media (min-width: 640px) { .band__head { padding-inline: var(--space-300); } }
+/* The band's caption and source lines (stock-analyst-platform#3046): the read's date, the four named
+   sources and the FRED notice, quiet and in the head's own column. */
+.band__foot { max-width: 72rem; margin-inline: auto; padding: 0 var(--space-200) var(--space-300); display: grid; gap: var(--space-050); }
+@media (min-width: 640px) { .band__foot { padding-inline: var(--space-300); } }
+.mb-src { margin: 6px 0 0; font-size: var(--font-size-100); color: var(--color-text-muted); line-height: 1.35; }
 .band__wrap { overflow: hidden; }
 .band__track { display: flex; width: max-content; padding: var(--space-300) 0 var(--space-400); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1771,6 +1776,10 @@ main { padding-block-end: var(--space-800); }
 .dcard .figs3, .dcard .pv__rule { margin-top: auto; }
 .dcard .pv__rule + .figs3 { margin-top: 0; }
 .dcard .pf-chart { margin: 6px 0 4px; }
+/* The deck draws the payoff chart's desktop state at every width (PositionCard.astro). `.dcard__fill > svg`
+   above out-ranks `.pf-chart--phone { display: none }`, so without this the phone twin sits beside it
+   and spills past the card's right edge at phone widths (found at 375px, stock-analyst-platform#3046). */
+.dcard .pf-chart--phone { display: none; }
 .t-chart--hero { display: block; width: 100%; height: auto; }
 .nw { white-space: nowrap; }
 
@@ -1799,7 +1808,7 @@ main { padding-block-end: var(--space-800); }
 
 /* Cards 5–8 (stock-analyst-platform#4411; build reference hero-deck-8-cards-4410-2026-10-18.html).
    The drawings in hero-deck-svg.mjs name short colours; .hc binds them to the site's tokens. */
-.hc {
+.hc, .spark {
   --muted: var(--color-text-muted); --faint: var(--color-border-interactive); --text: var(--color-text-primary);
   --accent: var(--color-accent-default); --bmark: var(--accent-surface-marker);
   --border: var(--color-border-default); --border-strong: var(--color-border-strong); --mono: var(--font-family-mono);

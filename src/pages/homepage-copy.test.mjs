@@ -55,7 +55,8 @@ const PINNED = [
       "Connect your broker →",
       "Or analyze any US-listed stock, down to a projected price for each horizon. No account needed.",
       "Analyze",
-      "Illustrative example with made-up figures and positions.",
+      "{READ_CAPTION}",
+      "Illustrative example with made-up positions.",
     ]],
     ["band", [
       "Inside an analysis",
@@ -63,7 +64,7 @@ const PINNED = [
     ["synthesis", [
       "How the sections become three projected prices.",
       "Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price for about two weeks, three months and six months out, each with the thesis behind it.",
-      "Illustrative example with made-up figures.",
+      "{READ_CAPTION}",
     ]],
     ["portfolio", [
       "Your book, with your own rules checked on the positions they fit.",

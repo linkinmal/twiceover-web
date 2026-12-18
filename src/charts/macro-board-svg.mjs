@@ -13,6 +13,10 @@
  */
 import { MACRO_BOARD } from "./site-fixture.mjs";
 
+// A tile draws from a `board`: the explainer pages' made-up one (`MACRO_BOARD`, the default) or the
+// home page's real read (`READ_MACRO_BOARD`). A point a board does not hold is `null`: it is left out
+// of the line and its dot and value, and its caption stays, as the product leaves it.
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const LONG_CAPTIONS = ["Year ago", "3 mo ago", "Month ago", "Now"];
 export const SHORT_CAPTIONS = ["1y ago", "3m ago", "1m ago", "Now"];
@@ -42,8 +46,8 @@ export function captionsFor(width) {
 }
 
 /** What a tile states above its graph: the latest value and its date, and the year's range. */
-export function macroTile(key) {
-  const row = MACRO_BOARD[key];
+export function macroTile(key, board = MACRO_BOARD) {
+  const row = board[key];
   const [nowIso, nowValue] = row.points[row.points.length - 1];
   const nowYear = nowIso.slice(0, 4);
   return {
@@ -57,8 +61,8 @@ export function macroTile(key) {
 }
 
 /** One tile's graph at `width` px, as a whole `<svg>`. `cls` lets a card carry a desk and a phone twin. */
-export function macroGraphSvg(key, width, cls = "") {
-  const row = MACRO_BOARD[key];
+export function macroGraphSvg(key, width, cls = "", board = MACRO_BOARD) {
+  const row = board[key];
   const w = width;
   const n = row.points.length;
   const capH = 16;
@@ -66,7 +70,8 @@ export function macroGraphSvg(key, width, cls = "") {
   const padB = 19;
   const ph = 70;
   const h = ph + capH;
-  const values = row.points.map(([, v]) => Number(v));
+  const held = row.points.flatMap((p, k) => (p ? [{ k, date: p[0], v: p[1] }] : []));
+  const values = held.map(({ v }) => Number(v));
   const lo = Math.min(...values, Number(row.range[0]));
   const hi = Math.max(...values, Number(row.range[1]));
   const span = hi - lo || 1;
@@ -74,11 +79,11 @@ export function macroGraphSvg(key, width, cls = "") {
   const X = (k) => col * (k + 0.5);
   const Y = (v) => padT + ((hi - v) / span) * (ph - padT - padB);
   const caps = captionsFor(w);
-  const label = `${row.name}: ${row.points.map(([, v], k) => `${caps[k]} ${formatBoardValue(v, row)}`).join(", ")}`;
+  const label = `${row.name}: ${row.points.map((p, k) => `${caps[k]} ${p ? formatBoardValue(p[1], row) : "no reading"}`).join(", ")}`;
   const bandTop = Y(Number(row.range[1])) - 6;
   const bandH = Y(Number(row.range[0])) - Y(Number(row.range[1])) + 12;
-  const dots = row.points
-    .map(([, v], k) => {
+  const dots = held
+    .map(({ k, v }) => {
       const last = k === n - 1;
       const up = (n - 1 - k) % 2 === 0;
       const y = Y(Number(v));
@@ -96,7 +101,7 @@ export function macroGraphSvg(key, width, cls = "") {
     // drawn for (Designer gate, twiceover-web PR 165).
     `<svg class="mb-graph${cls ? ` ${cls}` : ""}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:${w}px" role="img" aria-label="${label}">` +
     `<rect class="macro-graph__band" x="0" y="${bandTop.toFixed(1)}" width="${w}" height="${bandH.toFixed(1)}" rx="4"/>` +
-    `<polyline class="macro-graph__path" points="${row.points.map(([, v], k) => `${X(k).toFixed(1)},${Y(Number(v)).toFixed(1)}`).join(" ")}"/>` +
+    `<polyline class="macro-graph__path" points="${held.map(({ k, v }) => `${X(k).toFixed(1)},${Y(Number(v)).toFixed(1)}`).join(" ")}"/>` +
     dots +
     captions +
     `</svg>`

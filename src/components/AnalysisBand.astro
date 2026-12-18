@@ -1,8 +1,8 @@
 ---
 // Flowing analysis band (site-prelaunch.md §2 Home; homepage v3.4, stock-analyst-platform#3829 —
-// build reference ai-team/design/assets/homepage-3818-v3-2026-09-23.html, ADR 0991). The thirteen
+// build reference ai-team/design/assets/homepage-3818-v3-2026-09-23.html, ADR 0991). The twelve
 // analysis sections in the band's order, each with the plan that adds it, continuous right-to-left
-// scroll — full-bleed, one illustrative sample analysis.
+// scroll — full-bleed, one real analysis (stock-analyst-platform#3046).
 //
 // The cards read src/data/sections.mjs, the site's one section list (ADR 0990: section names and
 // plan placement "must never disagree with /pricing or the homepage band"). Nothing here types a
@@ -13,8 +13,13 @@
 // animation off-screen (battery/CPU courtesy, not a functional requirement).
 import AnalysisMini from "./AnalysisMini.astro";
 import { SECTIONS, planTag } from "../data/sections.mjs";
+import { BAND_CARDS, FRED_NOTICE, READ_CAPTION, SOURCES_LINE } from "../charts/site-fixture.mjs";
 
-const total = SECTIONS.length;
+// The band shows the sections the real read has a card for. News & catalysts has none: its headline is
+// licensed to End Customers only, so it is not shown to anonymous visitors (Security, #3046). The
+// section stays in the list (pricing and the plans read it), so the cell numbers count what is shown.
+const shown = SECTIONS.filter((sec) => BAND_CARDS[sec.key]);
+const total = shown.length;
 ---
 <section class="band" aria-labelledby="band-heading">
   <div class="band__head">
@@ -23,7 +28,7 @@ const total = SECTIONS.length;
   <div class="band__wrap">
     <div class="band__track" id="bandTrack">
       {[false, true].map((duplicate) =>
-        SECTIONS.map((sec, i) => (
+        shown.map((sec, i) => (
           <div class="band__cell" aria-hidden={duplicate ? "true" : undefined}>
             <p class="band__cell-name">
               {sec.name}
@@ -36,6 +41,11 @@ const total = SECTIONS.length;
         )),
       )}
     </div>
+  </div>
+  <div class="band__foot">
+    <p class="proof__caption type-caption">{READ_CAPTION}</p>
+    <p class="proof__caption type-caption band__src">{SOURCES_LINE}</p>
+    <p class="proof__caption type-caption band__src">{FRED_NOTICE}</p>
   </div>
 </section>
 

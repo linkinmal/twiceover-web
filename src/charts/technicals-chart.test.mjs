@@ -15,6 +15,7 @@ import {
   isFiniteNumericString,
   priceLineChartModel,
 } from "./technicals-chart.mjs";
+import READ from "../data/home-read.json" with { type: "json" };
 import { TECHNICALS, TECHNICALS_SERIES } from "./site-fixture.mjs";
 
 /** A series of `n` sessions climbing from `lo` to `hi`, dated consecutively inside one month. */
@@ -153,54 +154,52 @@ describe("priceLineChartModel — the axis (§4b v3.47)", () => {
 describe("priceLineChartModel — the site's own fixture (#2992)", () => {
   const desk = model(TECHNICALS_SERIES, TECHNICALS, false);
   const comp = model(TECHNICALS_SERIES, TECHNICALS, true);
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  it("draws 90 sessions ending on the page's own last close", () => {
-    expect(TECHNICALS_SERIES).toHaveLength(90);
-    expect(desk.points).toHaveLength(90);
-    expect(desk.last.value).toBe("184.52");
+  it("draws every session of the read's series, ending on the page's own last close", () => {
+    expect(TECHNICALS_SERIES).toHaveLength(READ.technicals.line.length);
+    expect(desk.points).toHaveLength(TECHNICALS_SERIES.length);
+    expect(desk.last.value).toBe(String(READ.technicals.line.at(-1)[1]));
     // The only point carrying a figure.
-    expect(TECHNICALS_SERIES[TECHNICALS_SERIES.length - 1].date).toBe("2026-08-28");
+    expect(TECHNICALS_SERIES[TECHNICALS_SERIES.length - 1].date).toBe(READ.price.close);
   });
 
-  it("admits all four levels on this fixture — a computed outcome, not an encoded list", () => {
-    // The build reference's §6 picture draws three; the real algorithm admits four here because
-    // this fixture's closes (157.00..196.86) already span nearly the whole 156..198 level range,
-    // so no candidate moves the domain enough to breach the floor. Recorded rather than tuned: the
-    // spec's rule is the authority, and the mockup is a picture of one outcome of it.
-    expect(desk.levels.map((l) => l.name)).toEqual([
-      "50-DMA",
-      "52-week high",
-      "200-DMA",
-      "52-week low",
+  it("admits the levels the spec's rule admits on this series — a computed outcome, not an encoded list", () => {
+    // Whatever the rule admits is some subset of the four candidates, each at the pipeline's own
+    // figure, and the closes still take up most of the plot (the 60% floor).
+    const candidates = new Map([
+      ["50-DMA", READ.technicals.ma50],
+      ["200-DMA", READ.technicals.ma200],
+      ["52-week high", READ.technicals.range52w.high],
+      ["52-week low", READ.technicals.range52w.low],
     ]);
+    expect(desk.levels.length).toBeGreaterThan(0);
+    for (const l of desk.levels) expect.soft(candidates.has(l.name), l.name).toBe(true);
     expect(desk.closesShare).toBeGreaterThan(MIN_CLOSES_SHARE);
-    expect(desk.closesShare).toBeCloseTo(0.949, 3);
   });
 
-  it("crosses four month boundaries, thinning to three in the compact state", () => {
-    expect(desk.ticks.map((t) => t.label)).toEqual(["May", "Jun", "Jul", "Aug"]);
-    expect(comp.ticks.map((t) => t.label)).toEqual(["May", "Jul", "Aug"]);
+  it("crosses the month boundaries the series' own dates cross, thinning in the compact state", () => {
+    const boundaries = TECHNICALS_SERIES.slice(1)
+      .filter((s, i) => s.date.slice(0, 7) !== TECHNICALS_SERIES[i].date.slice(0, 7))
+      .map((s) => MONTHS[Number(s.date.slice(5, 7)) - 1]);
+    expect(desk.ticks.map((t) => t.label)).toEqual(boundaries);
+    expect(comp.ticks.length).toBeLessThanOrEqual(desk.ticks.length);
+    expect(comp.ticks.length).toBeGreaterThan(0);
+    for (const t of comp.ticks) expect.soft(boundaries).toContain(t.label);
   });
 
   it("still ADMITS both close-together MAs — the crowding is the render's problem, not the model's", () => {
-    // 175.43 and 168.90 are 6.53 apart in a 42-point domain, which at the desktop plot's 116px is
-    // ~18px — narrower than the two-line label block those rules each carry (name at y-1, value at
-    // y+8, ~8.5px type). Measured on the built page: 1.97px overlap at 620, 5.23px in the band
-    // card, 7.62px at the compact width.
-    //
-    // The fix (#3019, Designer/Architect-ruled Option 2) deliberately does NOT live here: the model
-    // stays pure domain arithmetic and admits both, and `technicals-svg.test.mjs` asserts that the
-    // RENDER withholds the farther one as a pair — rule and both label lines together, never the
-    // label alone (§4b). Pinned in both places so the boundary between them cannot drift: if the
-    // gap changes here the number below fails, and if the withholding stops the sibling suite does.
-    // twiceover-app's `TechnicalsPriceChart.tsx` carries the identical split (PR #1096).
-    // Pinned to the crowded input it was measured on (ma50 175.43): the fixture now derives 178.70
-    // (#3829/#3935), which un-crowds the pair at this width — technicals-svg.test.mjs covers that case.
-    const crowded = model(TECHNICALS_SERIES, { ...TECHNICALS, ma50: "175.43" }, false);
+    // Two moving averages a few points apart are narrower, on the plot, than the two-line label block
+    // each rule carries (name above, value below, ~8.5px type). The fix (#3019, Designer/Architect-
+    // ruled Option 2) deliberately does NOT live here: the model stays pure domain arithmetic and
+    // admits both, and `technicals-svg.test.mjs` asserts that the RENDER withholds the farther one as
+    // a pair — rule and both label lines together, never the label alone (§4b). Pinned to a crowded
+    // input made from this series' own 200-DMA, so the boundary between the two suites cannot drift.
+    const crowded = model(TECHNICALS_SERIES, { ...TECHNICALS, ma50: (Number(TECHNICALS.ma200) + 4).toFixed(2) }, false);
     const byY = [...crowded.levels].sort((a, b) => a.y - b.y);
     const gaps = byY.slice(1).map((l, i) => l.y - byY[i].y);
     expect(crowded.levels.map((l) => l.name)).toContain("200-DMA");
+    expect(crowded.levels.map((l) => l.name)).toContain("50-DMA");
     expect(Math.min(...gaps)).toBeLessThan(18.5);
-    expect(Math.min(...gaps)).toBeGreaterThan(17);
   });
 });

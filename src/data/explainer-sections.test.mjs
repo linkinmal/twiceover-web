@@ -25,7 +25,9 @@ describe("one section list across the homepage, page 1 and /pricing (ADR 0990)",
   });
 
   it("draws a card for every section on both pages, from the same renderer's vocabulary", () => {
-    expect(Object.keys(BAND_CARDS).sort()).toEqual(keys);
+    // The home page draws every section but the News list, whose only content is a vendor headline
+    // this site may not print (Security, stock-analyst-platform#3046).
+    expect(Object.keys(BAND_CARDS).sort()).toEqual(keys.filter((k) => k !== "news"));
     expect(Object.keys(EXMP_BAND_CARDS).sort()).toEqual(keys);
   });
 

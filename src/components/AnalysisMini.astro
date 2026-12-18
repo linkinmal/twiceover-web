@@ -1,6 +1,6 @@
 ---
 // One band card's miniature, drawn from blocks (homepage v3.4, stock-analyst-platform#3829; the
-// explainer's page 1, ADR 0993). The homepage feeds it the NVDA cards (`BAND_CARDS`,
+// explainer's page 1, ADR 0993). The homepage feeds it the real AAPL read's cards (`BAND_CARDS`,
 // charts/site-fixture.mjs); "How our analysis works" feeds it the EXMP cards (`EXMP_BAND_CARDS`,
 // charts/exmp-fixture.mjs) — "the homepage band's own card renderers, fed EXMP figures" (ADR 0993),
 // so the two pages draw each section the same way. Every figure is the fixture's; nothing is typed here.
@@ -11,7 +11,7 @@ import TechnicalsPriceChart from "./TechnicalsPriceChart.astro";
 import OutlookPathChart from "./OutlookPathChart.astro";
 import MacroTile from "./MacroTile.astro";
 import { EXMP_OUTLOOK_CHART } from "../charts/exmp-fixture.mjs";
-import { BAND_CARDS } from "../charts/site-fixture.mjs";
+import { BAND_CARDS, MACRO_SOURCE_LINES, READ_MACRO_BOARD } from "../charts/site-fixture.mjs";
 
 interface Props {
   kind: string;
@@ -58,14 +58,24 @@ const blocks = cards[kind];
       )}
       {b.post && (
         /* Date first, as the product's own Voices row reads (read-components §8a; site-prelaunch v2.54). */
-        <p class="narr narr--post"><span class="sub">{b.post[0]} · </span><span class="handle">@handle</span><span class="sub"> — </span>{b.post[1].charAt(0).toUpperCase() + b.post[1].slice(1)} <span class="src">X ↗</span></p>
+        <p class="narr narr--post"><span class="sub">{b.post[0]} · </span>{b.post[1].charAt(0).toUpperCase() + b.post[1].slice(1)} <span class="src">X ↗</span></p>
+      )}
+      {b.ourRead && (
+        /* The home page's one post, as our own read of it: no handle, link or X styling, because nothing
+           of the post itself is kept on a static page (Security, stock-analyst-platform#3046). */
+        <p class="narr narr--post"><span class="sub">{b.ourRead[0]} · </span><strong>Our read of a post on X:</strong> {b.ourRead[1]}</p>
+      )}
+      {b.macroSources && (
+        <>
+          {Object.values(MACRO_SOURCE_LINES).map((line) => <p class="sub">{line}</p>)}
+        </>
       )}
       {b.macroTiles && (
         /* Two of the product's Macro board tiles (stock-analyst-platform#4432/#4438), which replaced
            the risk-appetite gauge (#4415). The graph is drawn for the band card's ~208px inner width
            unless the caller names the width it renders at. */
         <div class="mb mb--mini">
-          {b.macroTiles.map((row) => <MacroTile row={row} width={macroWidth} phoneWidth={macroPhoneWidth} range={false} />)}
+          {b.macroTiles.map((row) => <MacroTile row={row} width={macroWidth} phoneWidth={macroPhoneWidth} range={false} board={b.read ? READ_MACRO_BOARD : undefined} />)}
         </div>
       )}
       {b.okh && b.okh.map(([label, value, cond]) => (

@@ -62,11 +62,14 @@ describe("no plan or tier word in any card", () => {
 
 // #4415 closed 2026-10-19: the product's Macro board shows the VIX and the S&P 500 (#4432/#4438).
 describe("card 8 draws the Macro board's tiles", () => {
-  it("leads with the VIX and the S&P 500, then two small tiles that drop on a phone", () => {
+  it("leads with the 10-year Treasury and inflation, each drawn from the read's own rows, with their source lines below", () => {
     const macro = deck.slice(deck.indexOf('data-key="macro"'));
-    expect.soft(macro).toContain('<MacroTile row="vix" width={177} phoneWidth={259} />');
-    expect.soft(macro).toContain('<MacroTile row="sp500" width={177} phoneWidth={259} />');
-    expect.soft(macro).toContain('<MacroTile row="treasury-10y" width={177} class="dk-only" />');
+    expect.soft(macro).toContain('<MacroTile row="treasury-10y" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />');
+    expect.soft(macro).toContain('<MacroTile row="inflation" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />');
+    // The VIX and the S&P 500 are not licensed for this site's pages (Security, stock-analyst-platform#3046).
+    expect.soft(macro).not.toContain('row="vix"');
+    expect.soft(macro).not.toContain('row="sp500"');
+    expect.soft(macro).toContain("MACRO_SOURCE_LINES");
     expect.soft(macro).not.toContain("Economic calendar");
   });
 });
@@ -87,7 +90,7 @@ describe("every fixture figure the deck reads exists", () => {
   });
 
   it("states the Insiders closing counts in words", () => {
-    expect.soft(deck).toContain("{INSIDERS.sellers} sellers · {INSIDERS.buyers} buyer");
+    expect.soft(deck).toContain('{plural(INSIDERS.sellers, "seller")} · {plural(INSIDERS.buyers, "buyer")}');
   });
 });
 

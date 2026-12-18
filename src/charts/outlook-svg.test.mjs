@@ -5,10 +5,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { projectionChartModel } from "./outlook-chart.mjs";
+import { projectionChartModel, tickForDays } from "./outlook-chart.mjs";
 import { outlookPathSvgBody } from "./outlook-svg.mjs";
 import { HERO_OUTLOOK, HORIZON_CARDS, OUTLOOK_HISTORY } from "./site-fixture.mjs";
 
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const upperDay = (iso) => `${MON[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 const LABELS = Object.fromEntries(HORIZON_CARDS.map((c) => [c.key, c.label]));
 
 function body(compact = false, horizons = HERO_OUTLOOK.horizons) {
@@ -55,20 +58,20 @@ describe("no horizon price is rendered as chart text", () => {
     const svg = body();
     // Every figure is stated as real text in the cards below; the tooltip is the only place the
     // chart itself names one, and it carries its attribution marker with it.
-    for (const price of ["178.00", "192.00", "205.00"]) {
+    for (const price of HERO_OUTLOOK.horizons.map((h) => h.price.toFixed(2))) {
       expect.soft(svg).toContain(`Our projection points to $${price}`);
     }
     expect.soft(svg).not.toContain("lands at");
     const withoutTitles = svg.replace(/<title>[\s\S]*?<\/title>/g, "");
-    for (const price of ["178", "192", "205"]) {
+    for (const price of HERO_OUTLOOK.horizons.map((h) => String(h.price))) {
       expect.soft(withoutTitles).not.toMatch(new RegExp(`>[^<]*${price}[^<]*<`));
     }
   });
 
   it("labels each horizon with its window and landing date", () => {
     const svg = body();
-    for (const tick of ["TODAY", "2 WKS", "3 MOS", "6 MOS"]) expect.soft(svg).toContain(`>${tick}<`);
-    for (const sub of ["AUG 31", "SEP 14", "NOV 30", "MAR 1"]) expect.soft(svg).toContain(`>${sub}<`);
+    for (const tick of ["TODAY", ...HERO_OUTLOOK.horizons.map((h) => tickForDays(daysBetween(HERO_OUTLOOK.asOf.slice(0, 10), h.ends)))]) expect.soft(svg).toContain(`>${tick}<`);
+    for (const sub of [HERO_OUTLOOK.asOf.slice(0, 10), ...HERO_OUTLOOK.horizons.map((h) => h.ends)].map(upperDay)) expect.soft(svg).toContain(`>${sub}<`);
   });
 });
 
@@ -117,13 +120,13 @@ describe("recent price history (#3959, read-components-outlook.md v3.68)", () =>
     const points = svg.match(/<polyline class="k-hist" points="([^"]+)"/)?.[1] ?? "";
     expect.soft(points.trim().split(/\s+/)).toHaveLength(21);
     expect.soft(svg.match(/class="k-conn"/g) ?? []).toHaveLength(1);
-    expect.soft(svg.match(/class="k-hist-date"[^>]*>([^<]*)</)?.[1]).toBe("JUL 31");
+    expect.soft(svg.match(/class="k-hist-date"[^>]*>([^<]*)</)?.[1]).toBe(upperDay(OUTLOOK_HISTORY[0].date));
   });
 
   it("states no figure on or near the history — the one new label is a date", () => {
     const svg = withHistory();
     const texts = [...svg.replace(/<title>[\s\S]*?<\/title>/g, "").matchAll(/>([^<]+)</g)].map(([, t]) => t);
-    expect(texts).toContain("JUL 31");
+    expect(texts).toContain(upperDay(OUTLOOK_HISTORY[0].date));
     for (const t of texts) expect.soft(t, t).not.toMatch(/\$|\d+\.\d|%|\b(high|low|return)\b/i);
   });
 

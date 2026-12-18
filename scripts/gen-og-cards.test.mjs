@@ -49,6 +49,13 @@ import {
   appCardSvg,
 } from "./gen-og-cards.mjs";
 import { APP_COPY } from "../src/app-launch.mjs";
+import READ from "../src/data/home-read.json" with { type: "json" };
+import { HERO_OUTLOOK, PRICE_CAPTION, SPREAD, money } from "../src/charts/site-fixture.mjs";
+import { tickForDays } from "../src/charts/outlook-chart.mjs";
+
+const MONTH = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const upperDay = (iso) => `${MONTH[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+const dayCount = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 import { FACES as BLOG_SHARE_FACES } from "./blog-share/card.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -103,9 +110,9 @@ describe("the set is three members, one chassis (ADR 0905)", () => {
       )
       .toEqual([980, 900, 744]);
     expect.soft(MEMBERS.map((m) => m.caption)).toEqual([
-      "price $184.52 · AUG 28",
+      PRICE_CAPTION,
       "last 90 sessions · the levels",
-      "your 2× Dec 18 175C/190C · breakeven $181.20",
+      `your ${SPREAD.contracts}× ${SPREAD.expiry} ${SPREAD.lowerStrike}C/${SPREAD.upperStrike}C · breakeven ${money(SPREAD.breakeven)}`,
     ]);
   });
 });
@@ -261,11 +268,11 @@ describe("ADR 0905 build rule 2 — stacked label pairs render on one baseline",
         ticks.map((t) => t.inner),
         "each keeps its OWN date, as a mono span after its name",
       )
-      .toEqual([
-        '2 WKS · <tspan class="k-sub">SEP 14</tspan>',
-        '3 MOS · <tspan class="k-sub">NOV 30</tspan>',
-        '6 MOS · <tspan class="k-sub">MAR 1</tspan>',
-      ]);
+      .toEqual(
+        HERO_OUTLOOK.horizons.map(
+          (h) => `${tickForDays(dayCount(HERO_OUTLOOK.asOf.slice(0, 10), h.ends))} · <tspan class="k-sub">${upperDay(h.ends)}</tspan>`,
+        ),
+      );
     expect
       .soft(
         texts(body).filter((t) => t.cls === "k-sub" && t.y === 182),
@@ -276,7 +283,7 @@ describe("ADR 0905 build rule 2 — stacked label pairs render on one baseline",
 
   it("A lifts the TODAY date clear of its own tick rather than merging it into the rule's label", () => {
     const { body } = plotFor("path");
-    const sub = texts(body).find((t) => t.cls === "k-sub" && t.inner === "AUG 31");
+    const sub = texts(body).find((t) => t.cls === "k-sub" && t.inner === upperDay(HERO_OUTLOOK.asOf.slice(0, 10)));
 
     // The module emits this pair 11 units apart (y=11 / y=22), spaced for 8.5px type; at 1.53x it
     // collides like the horizon pairs do. It is NOT merged — the artifact separates it instead,
@@ -291,20 +298,20 @@ describe("ADR 0905 build rule 2 — stacked label pairs render on one baseline",
     const { body } = plotFor("levels");
     const names = texts(body).filter((t) => t.cls === "t-level-name");
 
-    expect
-      .soft(
-        names.map((t) => t.inner),
-        "value as a mono span after its name, one baseline each",
-      )
-      .toEqual([
-        // The 50-DMA is derived from the series since #3829 (178.70, not the typed 175.43), which
-        // un-crowds it from the 200-DMA at this width — so the 200-DMA draws again, in the
-        // chart's own candidate order.
-        '50-DMA <tspan class="t-level-value">178.70</tspan>',
-        '52-week high <tspan class="t-level-value">198.00</tspan>',
-        '200-DMA <tspan class="t-level-value">168.90</tspan>',
-        '52-week low <tspan class="t-level-value">156.00</tspan>',
-      ]);
+    // Which of the four candidates the chart admits is the model's call (technicals-chart.test.mjs);
+    // what this card guarantees is that each admitted one is one label, at the pipeline's own figure.
+    const candidates = {
+      "50-DMA": READ.technicals.ma50,
+      "200-DMA": READ.technicals.ma200,
+      "52-week high": READ.technicals.range52w.high,
+      "52-week low": READ.technicals.range52w.low,
+    };
+    expect.soft(names.length, "at least the two moving averages or the range's ends").toBeGreaterThanOrEqual(2);
+    for (const t of names) {
+      const m = t.inner.match(/^(.+) <tspan class="t-level-value">([\d.]+)<\/tspan>$/);
+      expect.soft(m, `${t.inner}: value as a mono span after its name, one baseline each`).not.toBeNull();
+      expect.soft(Number(m?.[2]), t.inner).toBe(Number(candidates[m?.[1]]));
+    }
     expect
       .soft(
         texts(body).filter((t) => t.cls === "t-level-value"),
@@ -316,8 +323,8 @@ describe("ADR 0905 build rule 2 — stacked label pairs render on one baseline",
     expect
       .soft(names.map((t) => t.y), "merged onto the name's baseline, never the value's")
       .toEqual(ruleYs.map((y) => Number((y - 1).toFixed(2))));
-    // Geometry untouched: one dashed rule per merged label — four since the 200-DMA un-crowded (#3829).
-    expect.soft((body.match(/class="t-level"/g) ?? []).length, "four rules, four labels").toBe(4);
+    // Geometry untouched: one dashed rule per merged label.
+    expect.soft((body.match(/class="t-level"/g) ?? []).length, "one rule per label").toBe(names.length);
   });
 
   it("refuses to merge when the pair it was told to expect is not there", () => {
@@ -383,9 +390,9 @@ describe("ADR 0905 — C carries no dollar outcome figure at all", () => {
     expect.soft(body, "the payoff shape stays").toContain('class="pf-line"');
     expect.soft(body, "both bounded endpoints stay").toContain('class="pf-maxprof-d"');
     expect.soft(body, "the breakeven rule stays").toContain('class="pf-berule"');
-    expect.soft(body, "the lower strike price stays").toContain("$175.00");
-    expect.soft(body, "the upper strike price stays").toContain("$190.00");
-    expect.soft(body, "the breakeven price stays").toContain("$181.20");
+    expect.soft(body, "the lower strike price stays").toContain(money(SPREAD.lowerStrike));
+    expect.soft(body, "the upper strike price stays").toContain(money(SPREAD.upperStrike));
+    expect.soft(body, "the breakeven price stays").toContain(money(SPREAD.breakeven));
     expect.soft(body, "the two zones stay worded").toContain("profit at expiry");
   });
 
