@@ -5,13 +5,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { projectionChartModel, tickForDays } from "./outlook-chart.mjs";
+import { axisTick, projectionChartModel } from "./outlook-chart.mjs";
 import { outlookPathSvgBody } from "./outlook-svg.mjs";
 import { HERO_OUTLOOK, HORIZON_CARDS, OUTLOOK_HISTORY } from "./site-fixture.mjs";
 
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const upperDay = (iso) => `${MON[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 const LABELS = Object.fromEntries(HORIZON_CARDS.map((c) => [c.key, c.label]));
 
 function body(compact = false, horizons = HERO_OUTLOOK.horizons) {
@@ -70,7 +69,7 @@ describe("no horizon price is rendered as chart text", () => {
 
   it("labels each horizon with its window and landing date", () => {
     const svg = body();
-    for (const tick of ["TODAY", ...HERO_OUTLOOK.horizons.map((h) => tickForDays(daysBetween(HERO_OUTLOOK.asOf.slice(0, 10), h.ends)))]) expect.soft(svg).toContain(`>${tick}<`);
+    for (const tick of ["TODAY", ...HERO_OUTLOOK.horizons.map((h) => axisTick(h.horizon))]) expect.soft(svg).toContain(`>${tick}<`);
     for (const sub of [HERO_OUTLOOK.asOf.slice(0, 10), ...HERO_OUTLOOK.horizons.map((h) => h.ends)].map(upperDay)) expect.soft(svg).toContain(`>${sub}<`);
   });
 });

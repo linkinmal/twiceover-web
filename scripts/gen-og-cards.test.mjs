@@ -51,11 +51,10 @@ import {
 import { APP_COPY } from "../src/app-launch.mjs";
 import READ from "../src/data/home-read.json" with { type: "json" };
 import { HERO_OUTLOOK, PRICE_CAPTION, SPREAD, money } from "../src/charts/site-fixture.mjs";
-import { tickForDays } from "../src/charts/outlook-chart.mjs";
+import { axisTick } from "../src/charts/outlook-chart.mjs";
 
 const MONTH = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const upperDay = (iso) => `${MONTH[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-const dayCount = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 import { FACES as BLOG_SHARE_FACES } from "./blog-share/card.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -270,7 +269,7 @@ describe("ADR 0905 build rule 2 — stacked label pairs render on one baseline",
       )
       .toEqual(
         HERO_OUTLOOK.horizons.map(
-          (h) => `${tickForDays(dayCount(HERO_OUTLOOK.asOf.slice(0, 10), h.ends))} · <tspan class="k-sub">${upperDay(h.ends)}</tspan>`,
+          (h) => `${axisTick(h.horizon)} · <tspan class="k-sub">${upperDay(h.ends)}</tspan>`,
         ),
       );
     expect

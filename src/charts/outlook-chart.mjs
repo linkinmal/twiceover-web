@@ -67,7 +67,7 @@ export function horizonCalendarDays(horizon) {
 export function tickForDays(days) {
   return days < 28 ? `${Math.round(days / 7)} WKS` : `${Math.round(days / 30.4)} MOS`;
 }
-function axisTick(horizon) {
+export function axisTick(horizon) {
   return tickForDays(horizonCalendarDays(horizon));
 }
 
@@ -186,7 +186,7 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
       x: x(days),
       y: y(price),
       axisLabel: {
-        tick: endsBy.has(horizon) ? tickForDays(days) : axisTick(horizon),
+        tick: axisTick(horizon),
         sub: endsBy.has(horizon) ? formatLandingDate(new Date(`${endsBy.get(horizon)}T00:00:00Z`)) : formatLandingDate(horizonLandingDate(asOf, horizon)),
       },
     });
