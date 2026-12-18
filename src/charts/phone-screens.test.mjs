@@ -95,3 +95,12 @@ describe("the analysis phone", () => {
     expect.soft(Math.abs(hy - a.today.y)).toBeLessThan(1);
   });
 });
+
+describe("the analysis phone's Technicals card", () => {
+  it("draws every close of the read's series, inside its 256×48 plot", () => {
+    const pts = parse(analysisScreen().technicals);
+    expect.soft(pts).toHaveLength(READ.technicals.line.length);
+    expect.soft(inside(pts, 256, 48)).toBe(true);
+    expect.soft(pts.at(-1)[0]).toBe(244);
+  });
+});

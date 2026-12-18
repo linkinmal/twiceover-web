@@ -85,7 +85,9 @@ const analysis = screen === "analysis" ? analysisScreen() : null;
             ))}
           </div>
           <p class="phone__section">Technicals</p>
-          <div class="phone__card phone__placeholder"></div>
+          <div class="phone__card phone__tech">
+            <svg width="256" height="48" viewBox="0 0 256 48" aria-hidden="true"><polyline class="phone__plot-line" points={analysis.technicals} /></svg>
+          </div>
         </>
       )}
     </div>

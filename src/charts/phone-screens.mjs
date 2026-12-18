@@ -14,6 +14,7 @@ import {
   SPOT,
   SPREAD,
   SPREAD_ROW,
+  TECHNICALS_SERIES,
   TICKER,
   money,
   signedMoney,
@@ -78,6 +79,8 @@ export function analysisScreen() {
     price: money(SPOT),
     stamp: `Analysis · ${stampDate(AS_OF)}, ${AS_OF_CLOCK}`,
     history: history.join(" "),
+    // The Technicals card's own line: every close of the read's series across a 232×40 plot (x 12–244, y 4–44).
+    technicals: technicalsLine(),
     today,
     projection: [today, ...projected].map((p) => `${p.x},${p.y}`).join(" "),
     projected,
@@ -86,4 +89,14 @@ export function analysisScreen() {
       price: `$${HERO_OUTLOOK.horizons.find((h) => h.horizon === card.key).price}`,
     })),
   };
+}
+
+/** The 90 closes as polyline points on the 256×48 Technicals card plot. */
+function technicalsLine() {
+  const closes = TECHNICALS_SERIES.map((s) => Number(s.close));
+  const lo = Math.min(...closes);
+  const hi = Math.max(...closes);
+  return closes
+    .map((c, i) => `${round(12 + (i * 232) / (closes.length - 1))},${round(44 - ((c - lo) * 40) / (hi - lo))}`)
+    .join(" ");
 }

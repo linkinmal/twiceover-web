@@ -359,7 +359,7 @@ export const BAND_CARDS = {
     { sub: `${OPTIONS_CARD.skew.volPoints.toFixed(1)} vol points · options as of ${OPTIONS_CARD.at}` },
   ],
   // MASSIVE: the session totals and the calls/puts share.
-  flow: [{ row: ["Premium", READ.largeTrades.total] }, { sub: READ.largeTrades.totalSub }, { sub: `${READ.largeTrades.callsShare} · ${READ.largeTrades.putsShare}` }],
+  flow: [{ row: ["Total premium", READ.largeTrades.total] }, { sub: READ.largeTrades.totalSub }, { sub: `${READ.largeTrades.callsShare} · ${READ.largeTrades.putsShare}` }],
   sector: [
     { narr: READ.sector.narrative.text },
     { sub: `${READ.sector.narrative.source}, ${shortDate(READ.sector.narrative.published)} · the sector, not the stock` },
