@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import READ from "../data/home-read.json" with { type: "json" };
+import { axisTick } from "./outlook-chart.mjs";
 import { coneHalfWidthPct, coneSvg, earningsSvg, insidersSvg, outlookDeckSvg, skewSparkSvg } from "./hero-deck-svg.mjs";
 import {
   BAND_CARDS,
@@ -254,13 +255,19 @@ describe("card 1: the deck's own Outlook drawing (v2.52 ruling 9)", () => {
     }
   });
 
-  it("puts each horizon's price in a tile directly under its own point", () => {
+  it("puts each horizon's price in a tile under its own point, never touching its neighbour", () => {
     const prices = HERO_OUTLOOK.horizons.map((h) => `$${h.price.toFixed(2)}`);
     for (const [svg, w] of [[desk, 104], [phone, 74]]) {
       const tiles = [...svg.matchAll(/<rect class="k-tile" x="([\d.]+)" y="[\d.]+" width="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
       const xs = pts(svg, "k-point").map(([x]) => x);
       expect.soft(tiles).toHaveLength(3);
-      tiles.forEach(([x, tw], i) => { expect.soft(tw).toBe(w); expect.soft(Math.abs(x + tw / 2 - xs[i])).toBeLessThanOrEqual(0.02); });
+      // Each tile spans its own point; two tiles never touch (a nudge, never a swap of order).
+      tiles.forEach(([x, tw], i) => {
+        expect.soft(tw).toBe(w);
+        expect.soft(xs[i]).toBeGreaterThan(x);
+        expect.soft(xs[i]).toBeLessThan(x + tw);
+        if (i > 0) expect.soft(x - (tiles[i - 1][0] + tiles[i - 1][1])).toBeGreaterThanOrEqual(10);
+      });
       expect.soft([...svg.matchAll(/class="k-hzv"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(prices);
       for (const price of prices) expect.soft(svg).toContain(`Our projection points to ${price}`);
       expect.soft(svg).not.toContain("lands at");
@@ -271,5 +278,23 @@ describe("card 1: the deck's own Outlook drawing (v2.52 ruling 9)", () => {
   it("states the shape and the three prices in its label", () => {
     const words = HERO_OUTLOOK.horizons.map((h) => `${h.horizon} to ${["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"][Number(h.ends.slice(5, 7)) - 1]} ${Number(h.ends.slice(8, 10))} $${h.price.toFixed(2)}`);
     expect.soft(desk).toContain(`${words.join(". ")}.`);
+  });
+});
+
+describe("a horizon's axis tick is its name, with the real end date beneath (the near horizon is 18 days out, not three weeks)", () => {
+  it("reads 2 WKS / 3 MOS / 6 MOS over each horizon's own end date, on the Outlook and on the Options cone", () => {
+    const ticks = HERO_OUTLOOK.horizons.map((h) => axisTick(h.horizon));
+    expect.soft(ticks).toEqual(["2 WKS", "3 MOS", "6 MOS"]);
+    const subs = HERO_OUTLOOK.horizons.map((h) => upperDay(h.ends));
+    for (const svg of [outlookDeckSvg(), outlookDeckSvg({ phone: true })]) {
+      const got = [...svg.matchAll(/class="k-tick"[^>]*y="(?!11")[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
+      expect.soft(got).toEqual(ticks);
+      for (const s of subs) expect.soft(svg).toContain(`>${s}</text>`);
+    }
+    expect.soft(OPTIONS_CARD.horizons.map((h) => h.tick)).toEqual(ticks);
+    const cone = coneSvg();
+    for (const t of ticks) expect.soft(cone).toContain(`>${t}</text>`);
+    expect.soft(cone).not.toContain(">3 WKS<");
+    for (const s of subs) expect.soft(cone).toContain(`>${s}</text>`);
   });
 });

@@ -15,7 +15,7 @@
  * Single source on purpose: anything that states one of these figures imports it from here.
  */
 import READ from "../data/home-read.json" with { type: "json" };
-import { tickForDays } from "./outlook-chart.mjs";
+import { axisTick } from "./outlook-chart.mjs";
 
 export { READ };
 
@@ -229,7 +229,7 @@ export const OPTIONS_CARD = {
     key: h.horizon,
     pct: h.pct,
     landing: h.ends,
-    tick: tickForDays(daysBetween(READ_DAY, h.ends)),
+    tick: axisTick(h.horizon),
   })),
   /** `fiveSession` ends in null: no value for Dec 17, drawn as a blank slot, never invented. */
   skew: { word: READ.options.skew.word, volPoints: READ.options.skew.volPoints, fiveSession: READ.options.skew.fiveSession },

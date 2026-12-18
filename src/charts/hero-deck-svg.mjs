@@ -324,18 +324,25 @@ export function outlookDeckSvg({ phone = false } = {}) {
     ...m.segments.map((sg) => `<line class="k-seg" x1="${f2(sg.from.x)}" y1="${f2(sg.from.y)}" x2="${f2(sg.to.x)}" y2="${f2(sg.to.y)}"/>`),
     `<circle class="k-origin" cx="${f2(m.origin.x)}" cy="${f2(m.origin.y)}" r="${g.r}"/>`,
   ];
+  // A tile sits under its own point; where two would touch (near is only days out) the later one is
+  // nudged right, then the run is pulled back inside the frame. Each tile still spans its own point.
+  const GAP = 16;
+  const cx = m.points.map((p) => p.x);
+  for (let i = 1; i < cx.length; i += 1) cx[i] = Math.max(cx[i], cx[i - 1] + g.tile.w + GAP);
+  const right = m.width - m.padRight - g.tile.w / 2;
+  for (let i = cx.length - 1; i >= 0; i -= 1) cx[i] = Math.min(cx[i], i === cx.length - 1 ? right : cx[i + 1] - g.tile.w - GAP);
   const dy = phone ? 7 : 8;
-  for (const p of m.points) {
+  for (const [i, p] of m.points.entries()) {
     const tileY = bottom + 38;
     out.push(
       `<line class="k-lead" x1="${f2(p.x)}" y1="${f2(p.y + dy)}" x2="${f2(p.x)}" y2="${bottom - 3}"/>`,
-      `<line class="k-lead" x1="${f2(p.x)}" y1="${bottom + 26}" x2="${f2(p.x)}" y2="${tileY}"/>`,
+      `<line class="k-lead" x1="${f2(p.x)}" y1="${bottom + 26}" x2="${f2(Math.min(Math.max(p.x, cx[i] - g.tile.w / 2 + 8), cx[i] + g.tile.w / 2 - 8))}" y2="${tileY}"/>`,
       `<circle class="k-point" cx="${f2(p.x)}" cy="${f2(p.y)}" r="${g.r}"/>`,
       `<text class="k-tick" x="${f2(p.x)}" y="${bottom + 8}" text-anchor="middle">${esc(p.axisLabel.tick)}</text>`,
       `<text class="k-sub" x="${f2(p.x)}" y="${bottom + 20}" text-anchor="middle">${esc(p.axisLabel.sub)}</text>`,
-      `<rect class="k-tile" x="${f2(p.x - g.tile.w / 2)}" y="${tileY}" width="${g.tile.w}" height="${g.tile.h}" rx="7"/>`,
-      `<text class="k-hzk" x="${f2(p.x)}" y="${f2(tileY + g.tile.k[0])}" text-anchor="middle" style="font-size:${g.tile.k[1]}px">${p.key.toUpperCase()}</text>`,
-      `<text class="k-hzv" x="${f2(p.x)}" y="${f2(tileY + g.tile.v[0])}" text-anchor="middle" style="font-size:${g.tile.v[1]}px">${usd(priceOf(p.key))}</text>`,
+      `<rect class="k-tile" x="${f2(cx[i] - g.tile.w / 2)}" y="${tileY}" width="${g.tile.w}" height="${g.tile.h}" rx="7"/>`,
+      `<text class="k-hzk" x="${f2(cx[i])}" y="${f2(tileY + g.tile.k[0])}" text-anchor="middle" style="font-size:${g.tile.k[1]}px">${p.key.toUpperCase()}</text>`,
+      `<text class="k-hzv" x="${f2(cx[i])}" y="${f2(tileY + g.tile.v[0])}" text-anchor="middle" style="font-size:${g.tile.v[1]}px">${usd(priceOf(p.key))}</text>`,
       `<circle class="k-hit" cx="${f2(p.x)}" cy="${f2(p.y)}" r="14"><title>${esc(cards[p.key])} — Our projection points to ${usd(priceOf(p.key))}</title></circle>`,
     );
   }
