@@ -78,7 +78,7 @@ At the opening state: put premium $300, call premium $300, `X` $600, `N` 7, `Y` 
 
 ## The why sentence, chosen by rule
 
-- **Path 1:** "The put was never assigned, so the premium is the whole result."
+- **Path 1:** "No put was assigned, so the premium is the whole result."
 - **Path 2**, comparing `Kc` with `Kp`:
   - `Kc > Kp`: "The shares cost `Kp` and went at `Kc`, so the stock added `|Y|`."
   - `Kc = Kp`: "The shares cost `Kp` and went at `Kc`, so the stock added nothing."
@@ -94,12 +94,14 @@ At the opening state: put premium $300, call premium $300, `X` $600, `N` 7, `Y` 
 
 ## The other lines
 
-- **Cash set aside**, every path: "`$cash` for each put: the strike times 100 shares."
-- **Breakeven**, path 3 only: when `B > 0`, "The net is zero if the stock ends at `B`: the put strike less all the premium, per share." When `B ≤ 0`, "The premium adds up to the whole put strike or more, so the net does not fall below zero at any stock price."
+- **Cash set aside**, every path: "`$cash` while a put is open: the strike times 100 shares."
+- **Breakeven**, path 3 only: when `B > 0`, "The net is zero if the stock ends at `B`: the put strike less all the premium, per share, often called the adjusted cost basis." When `B ≤ 0`, "The premium adds up to the whole put strike or more, so the net does not fall below zero at any stock price."
+
+- **Note**, path 3 only, when `S` is above `Kc`: "At `S`, a `Kc` call would be exercised at expiration, so the shares would go at `Kc`. Pick Called away to see that." The figures are unchanged: the page still values the shares at `S`, as typed, and says beside it that a call at that strike would have taken them. When `S` is at or below `Kc` there is no note.
 
 ## The bad-input messages
 
-Each bad box is marked on its own, under it; the page keeps the last good result and says so in one line under the boxes: "One of these numbers is out of range. The page still shows the last numbers that worked."
+Each bad box is marked on its own, under it; the page keeps the last good result and says so in one line under the boxes: "One of these numbers is out of range. The page still shows the last numbers that worked." Step 1 says it too, above the path sentence: "A number in Step 2 is out of range for this path. The figures below are the last ones that worked." (A path switch can land on a bad box; the pressed chip then sits over the last good result.)
 
 | Box | Message |
 |---|---|

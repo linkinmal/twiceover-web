@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { init } from "./client.mjs";
+import { BAD_NUMBER_TOP, init } from "./client.mjs";
 import { COMMA_MESSAGE, EXAMPLE, MESSAGES, runWheel } from "./wheel.mjs";
 import { headlineHtml, pathHtml, resultHtml, resultLine, waterfallSvg, whyHtml, cashHtml, breakEvenHtml } from "./wheel-view.mjs";
 import { BAD_NUMBER, rowHtml } from "../_kit/number-input.mjs";
@@ -24,11 +24,11 @@ function served() {
     <div data-js hidden>
       <button class="chip" data-path-id="never" aria-pressed="false">Never assigned</button>
       <button class="chip" data-path-id="called" aria-pressed="false">Called away</button>
-      <button class="chip" data-path-id="holding" aria-pressed="true">Still holding</button>
+      <button class="chip" data-path-id="holding" aria-pressed="true">Holding</button>
     </div>
-    <p data-path>${pathHtml(r)}</p><p data-head>${headlineHtml(r)}</p><p data-res>${resultHtml(r)}</p>
+    <p data-bad-top></p><p data-path>${pathHtml(r)}</p><p data-head>${headlineHtml(r)}</p><p data-res>${resultHtml(r)}</p>
     <svg data-wf viewBox="0 0 600 270">${waterfallSvg(r)}</svg>
-    <p data-why>${whyHtml(r)}</p><p data-cash>${cashHtml(r)}</p><p data-be>${breakEvenHtml(r)}</p>
+    <p data-why>${whyHtml(r)}</p><p data-cash>${cashHtml(r)}</p><p data-be>${breakEvenHtml(r)}</p><p data-note hidden></p>
     <section data-js hidden><div data-in>${rows}</div><p data-bad></p><button data-reset>Back to the example</button></section>
   </div>`;
   return document.querySelector("[data-wheel]");
@@ -88,6 +88,28 @@ describe("the wheel block script", () => {
     type("wh-pp", "1");
     expect($("[data-bad]").textContent).toBe("");
     expect($("#wh-pp-x").hidden).toBe(true);
+  });
+
+  it("a path switch onto a bad box says so in Step 1 and keeps the last good result", () => {
+    type("wh-s", "abc");
+    click('[data-path-id="never"]');
+    expect($("[data-bad-top]").textContent).toBe("");
+    click('[data-path-id="holding"]');
+    expect($("[data-bad-top]").textContent).toBe(BAD_NUMBER_TOP);
+    expect(res()).toContain("Net: +$300");
+    type("wh-s", "45");
+    expect($("[data-bad-top]").textContent).toBe("");
+  });
+
+  it("a stock price above the call strike on Holding shows the note, and it goes away below it", () => {
+    type("wh-s", "60");
+    expect($("[data-note]").hidden).toBe(false);
+    expect($("[data-note]").textContent).toContain("a $51.00 call would be exercised");
+    click('[data-path-id="called"]');
+    expect($("[data-note]").hidden).toBe(true);
+    click('[data-path-id="holding"]');
+    type("wh-s", "50");
+    expect($("[data-note]").hidden).toBe(true);
   });
 
   it("a thousands comma gets its own message", () => {

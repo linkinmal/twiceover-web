@@ -9,7 +9,7 @@ export default {
   kind: "tool",
   title: "Wheel strategy calculator",
   label: "Wheel strategy calculator",
-  deck: "Puts are sold until one is assigned, then calls until the shares are called away. Type your strikes, premiums and cycles: the page sets the premium collected beside what the stock did, and adds them up.",
+  deck: "Type your strikes, premiums and how many of each were sold. See the premium collected beside what the stock did, and the net.",
   description: "Wheel strategy calculator: type the put and call strikes, premiums and cycles, and see the premium collected beside the stock result and the net, on one contract.",
   look: "house",
   topic: "expiration-assignment",

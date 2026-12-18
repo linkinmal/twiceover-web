@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXAMPLE, runWheel } from "./wheel.mjs";
-import { breakEvenHtml, cashHtml, dollars, headlineHtml, pathHtml, perShare, resultHtml, resultLine, signed, waterfallLabel, waterfallSteps, waterfallSvg, whyHtml } from "./wheel-view.mjs";
+import { breakEvenHtml, callNoteHtml, cashHtml, dollars, headlineHtml, pathHtml, perShare, resultHtml, resultLine, signed, waterfallLabel, waterfallSteps, waterfallSvg, whyHtml } from "./wheel-view.mjs";
 
 const run = (over = {}) => runWheel({ ...EXAMPLE, ...over });
 const text = (html) => html.replace(/<[^>]+>/g, "").replace(/\u2060/g, "");
@@ -56,7 +56,7 @@ describe("headline and path sentence", () => {
 
 describe("why, cash and breakeven lines", () => {
   const cases = [
-    [{ path: "never" }, "The put was never assigned, so the premium is the whole result."],
+    [{ path: "never" }, "No put was assigned, so the premium is the whole result."],
     [{ path: "called" }, "The shares cost $50.00 and went at $51.00, so the stock added $100."],
     [{ path: "called", callStrike: 50 }, "The shares cost $50.00 and went at $50.00, so the stock added nothing."],
     [{ path: "called", callStrike: 48 }, "The shares cost $50.00 and went at $48.00, so the stock took $200."],
@@ -68,13 +68,28 @@ describe("why, cash and breakeven lines", () => {
   ];
   for (const [over, want] of cases) it(want, () => expect(text(whyHtml(run(over)))).toBe("Why. " + want));
   it("cash set aside on every path", () => {
-    expect(text(cashHtml(run({ path: "never", putStrike: 1250 })))).toBe("Cash set aside. $125,000 for each put: the strike times 100 shares.");
+    expect(text(cashHtml(run({ path: "never", putStrike: 1250 })))).toBe("Cash set aside. $125,000 while a put is open: the strike times 100 shares.");
   });
   it("breakeven on path 3 only, both ways", () => {
-    expect(text(breakEvenHtml(run()))).toBe("Breakeven. The net is zero if the stock ends at $44.00: the put strike less all the premium, per share.");
+    expect(text(breakEvenHtml(run()))).toBe("Breakeven. The net is zero if the stock ends at $44.00: the put strike less all the premium, per share, often called the adjusted cost basis.");
     expect(text(breakEvenHtml(run({ putStrike: 6 })))).toBe("Breakeven. The premium adds up to the whole put strike or more, so the net does not fall below zero at any stock price.");
     expect(breakEvenHtml(run({ path: "never" }))).toBe("");
     expect(breakEvenHtml(run({ path: "called" }))).toBe("");
+  });
+});
+
+describe("the note when the stock is above the call strike (path 3)", () => {
+  it("says a call at that strike would have been exercised", () => {
+    expect(text(callNoteHtml(run({ stockEnd: 60 })))).toBe("Note. At $60.00, a $51.00 call would be exercised at expiration, so the shares would go at $51.00. Pick Called away to see that.");
+  });
+  it("is empty at or below the call strike, and off path 3", () => {
+    expect(callNoteHtml(run({ stockEnd: 51 }))).toBe("");
+    expect(callNoteHtml(run({ stockEnd: 51.01 }))).not.toBe("");
+    expect(callNoteHtml(run({ path: "called", stockEnd: 60 }))).toBe("");
+    expect(callNoteHtml(run({ path: "never", stockEnd: 60 }))).toBe("");
+  });
+  it("leaves the figures as typed", () => {
+    expect(run({ stockEnd: 60 })).toMatchObject({ stock: 1000, net: 1600 });
   });
 });
 

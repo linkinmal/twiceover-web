@@ -6,7 +6,7 @@
 // (wheel-view.mjs), so the script only moves what is already here. The chips and the typed boxes are hidden until
 // the script runs them; with script off the example reads as a page of its own.
 import { EXAMPLE, FIELDS_FOR, PATHS, runWheel } from "./wheel.mjs";
-import { breakEvenHtml, cashHtml, headlineHtml, pathHtml, resultHtml, waterfallLabel, waterfallSvg, whyHtml } from "./wheel-view.mjs";
+import { breakEvenHtml, callNoteHtml, cashHtml, headlineHtml, pathHtml, resultHtml, waterfallLabel, waterfallSvg, whyHtml } from "./wheel-view.mjs";
 import { rowHtml } from "../_kit/number-input.mjs";
 
 const r = runWheel(EXAMPLE);
@@ -26,6 +26,7 @@ const rows = ROWS.map(([id, key, label, value, unit]) =>
   rowHtml(id, label, value, unit).replace('<div class="trow"', `<div class="trow" data-row="${key}"${used.includes(key) ? "" : " hidden"}`),
 ).join("");
 const be = breakEvenHtml(r);
+const note = callNoteHtml(r);
 ---
 <div data-wheel>
   <section class="blk calc" aria-labelledby="wh-h1">
@@ -34,14 +35,15 @@ const be = breakEvenHtml(r);
     <div class="chips" data-js hidden role="group" aria-label="Paths">
       {PATHS.map((p) => <button type="button" class="chip" data-path-id={p.id} aria-pressed={p.id === EXAMPLE.path ? "true" : "false"}>{p.label}</button>)}
     </div>
+    <p class="twarn" data-bad-top aria-live="polite"></p>
     <p class="pdesc" data-path aria-live="polite" set:html={pathHtml(r)}></p>
     <div class="tans" aria-live="polite"><p class="thead" data-head set:html={headlineHtml(r)}></p><p class="tsent" data-res set:html={resultHtml(r)}></p></div>
     <div class="plate">
       <p class="lab">Where the net came from, on one contract</p>
       <svg class="ch" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
     </div>
-    <div class="why" aria-live="polite"><p data-why set:html={whyHtml(r)}></p><p data-cash set:html={cashHtml(r)}></p><p data-be hidden={!be} set:html={be}></p></div>
-    <p class="stamp"><span><b>As of</b> your numbers</span><span><b>Source</b> computed on this page. Sample example, not a quote.</span></p>
+    <div class="why" aria-live="polite"><p data-why set:html={whyHtml(r)}></p><p data-cash set:html={cashHtml(r)}></p><p data-be hidden={!be} set:html={be}></p><p data-note hidden={!note} set:html={note}></p></div>
+    <p class="stamp"><span><b>As of</b> your numbers</span><span><b>Source</b> computed on this page. Sample numbers, not a quote.</span></p>
   </section>
   <section class="blk calc" data-js hidden aria-labelledby="wh-h2">
     <h2 class="lab" id="wh-h2">Step 2 · Type your own numbers</h2>
@@ -56,6 +58,6 @@ const be = breakEvenHtml(r);
   <section class="blk teach">
     <p class="lab">What it shows</p>
     <p class="big">The premium comes in a little at a time. The stock result comes once, and it can be bigger than all of it.</p>
-    <p>Keep the same numbers and switch paths: the premium barely changes, and the net follows the stock. On the path that still holds the shares, the breakeven is the put strike less every dollar of premium, per share.</p>
+    <p data-js hidden>Keep the same numbers and switch between Called away and Holding: the premium stays the same, and the net follows the stock. On Holding, the breakeven is the put strike less every dollar of premium, per share.</p>
   </section>
 </div>

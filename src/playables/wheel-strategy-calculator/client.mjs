@@ -6,7 +6,7 @@
  */
 import { EXAMPLE, FIELDS_FOR, PATHS, readWheel } from "./wheel.mjs";
 import { BAD_NUMBER } from "../_kit/number-input.mjs";
-import { breakEvenHtml, cashHtml, headlineHtml, pathHtml, resultHtml, waterfallLabel, waterfallSvg, whyHtml } from "./wheel-view.mjs";
+import { breakEvenHtml, callNoteHtml, cashHtml, headlineHtml, pathHtml, resultHtml, waterfallLabel, waterfallSvg, whyHtml } from "./wheel-view.mjs";
 
 const BOXES = [
   ["wh-kp", "putStrike"],
@@ -17,6 +17,8 @@ const BOXES = [
   ["wh-nc", "calls"],
   ["wh-s", "stockEnd"],
 ];
+/** Step 1 says the same when a path switch lands on a bad box, so the pressed chip never sits over a stale result unremarked. */
+export const BAD_NUMBER_TOP = "A number in Step 2 is out of range for this path. The figures below are the last ones that worked.";
 const shown = (key) => (key === "puts" || key === "calls" ? String(EXAMPLE[key]) : EXAMPLE[key].toFixed(2));
 
 /** @param {Element} root the [data-wheel] element */
@@ -42,6 +44,10 @@ export function init(root) {
     const beEl = q("[data-be]");
     beEl.innerHTML = be;
     beEl.hidden = !be;
+    const note = callNoteHtml(r);
+    const noteEl = q("[data-note]");
+    noteEl.innerHTML = note;
+    noteEl.hidden = !note;
     const W = Math.max(260, Math.round(svg.clientWidth || (svg.parentNode && svg.parentNode.clientWidth) || 600));
     svg.setAttribute("viewBox", `0 0 ${W} 270`);
     svg.innerHTML = waterfallSvg(r, W);
@@ -64,6 +70,8 @@ export function init(root) {
       note.textContent = bad ? errors[key] : "";
     }
     q("[data-bad]").textContent = r.ok ? "" : BAD_NUMBER;
+    const top = q("[data-bad-top]");
+    if (top) top.textContent = r.ok ? "" : BAD_NUMBER_TOP;
     root.querySelectorAll(".chip[data-path-id]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pathId === path)));
     if (!r.ok) return;
     last = r;

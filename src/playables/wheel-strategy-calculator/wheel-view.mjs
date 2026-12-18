@@ -50,7 +50,7 @@ export function whyHtml(r) {
   const i = r.inputs;
   const move = dollars(r.stock);
   const text = {
-    never: "The put was never assigned, so the premium is the whole result.",
+    never: "No put was assigned, so the premium is the whole result.",
     "called-up": `The shares cost ${perShare(i.putStrikeC)} and went at ${perShare(i.callStrikeC)}, so the stock added ${move}.`,
     "called-flat": `The shares cost ${perShare(i.putStrikeC)} and went at ${perShare(i.callStrikeC)}, so the stock added nothing.`,
     "called-down": `The shares cost ${perShare(i.putStrikeC)} and went at ${perShare(i.callStrikeC)}, so the stock took ${move}.`,
@@ -64,7 +64,7 @@ export function whyHtml(r) {
 }
 
 export function cashHtml(r) {
-  return `<b>Cash set aside.</b> ${dollars(r.cashPerPut)} for each put: the strike times 100 shares.`;
+  return `<b>Cash set aside.</b> ${dollars(r.cashPerPut)} while a put is open: the strike times 100 shares.`;
 }
 
 /** Path 3 only; "" elsewhere, so the line is empty and not shown. */
@@ -72,7 +72,17 @@ export function breakEvenHtml(r) {
   if (r.path !== "holding") return "";
   return r.breakEvenC === null
     ? "<b>Breakeven.</b> The premium adds up to the whole put strike or more, so the net does not fall below zero at any stock price."
-    : `<b>Breakeven.</b> The net is zero if the stock ends at <b>${perShare(r.breakEvenC)}</b>: the put strike less all the premium, per share.`;
+    : `<b>Breakeven.</b> The net is zero if the stock ends at <b>${perShare(r.breakEvenC)}</b>: the put strike less all the premium, per share, often called the adjusted cost basis.`;
+}
+
+/**
+ * Path 3 only, when the stock price now is above the call strike: a call at that strike would have been exercised,
+ * so the page says so beside the figures instead of letting an uncapped gain stand unremarked. "" otherwise.
+ */
+export function callNoteHtml(r) {
+  const i = r.inputs;
+  if (r.path !== "holding" || i.stockEndC <= i.callStrikeC) return "";
+  return `<b>Note.</b> At ${perShare(i.stockEndC)}, a ${perShare(i.callStrikeC)} call would be exercised at expiration, so the shares would go at ${perShare(i.callStrikeC)}. Pick Called away to see that.`;
 }
 
 /** The four bars as [name, from, to, kind]: Puts, Calls, Stock deltas, then the Net total. */

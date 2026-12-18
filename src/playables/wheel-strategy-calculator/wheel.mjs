@@ -18,7 +18,7 @@ import { readNumber } from "../_kit/number-input.mjs";
 export const PATHS = Object.freeze([
   Object.freeze({ id: "never", label: "Never assigned" }),
   Object.freeze({ id: "called", label: "Called away" }),
-  Object.freeze({ id: "holding", label: "Still holding" }),
+  Object.freeze({ id: "holding", label: "Holding" }),
 ]);
 
 /** Which inputs each path reads (definition: "An input that the picked path does not use is neither read nor checked"). */
