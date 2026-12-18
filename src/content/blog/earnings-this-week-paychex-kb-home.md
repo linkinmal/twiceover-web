@@ -1,6 +1,6 @@
 ---
 title: "Earnings this week: Paychex and KB Home, and how far each has moved before"
-description: "Two companies worth more than $1 billion report in Christmas week, both on Tuesday 22 December. KB Home matters most. Its own books put its worth at $62.56 a share on 31 August, and its stock closed at $40.58 on 17 December. It fell after three of its last four reports."
+description: "Two companies worth more than $1 billion report in Christmas week, both on Tuesday 22 December. KB Home matters most. Its stock closed at $40.58 on 17 December, about 65 cents for each dollar of its own book value, $62.56 a share on 31 August."
 publishAt: "2026-12-21T07:00:00-05:00"
 topic: "earnings"
 lens: "actuality"
@@ -17,7 +17,7 @@ stocks: "KBH, PAYX"
 terms: "earnings calendar, earnings reaction, earnings history, book value, price to book, below book value, homebuilder, payroll, market holiday hours, christmas eve close, implied move, straddle"
 ---
 
-Last week first. Oracle, the first of last week’s reports, rose 9.9% on Tuesday 15 December, the session after its results. That is its largest rise after any of its last five reports. Micron reported after the close on Thursday 17 December, which is the last close this post uses.
+Last week first. Oracle rose 9.9% on Tuesday 15 December, the session after its results. That is its largest rise after any of its last five reports. Micron, the largest company that reported last week, had its first session after its report on Friday 18 December. That is after Thursday 17 December, the last close this post uses.
 
 KB Home is the report that matters most this week. KB Home builds houses, and most of what it owns is land and homes it has not sold yet. Its stock closed at $40.58 on Thursday 17 December. That is about 65 cents for each dollar of the company’s own book value. Tuesday’s report brings its accounts to 30 November, the first since August.
 
@@ -38,7 +38,7 @@ The two rows share their dates because in each of those quarters KB Home reporte
 
 A straddle is a call and a put at the same strike and expiry. To see the move options are pricing this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle’s price into the move it implies.
 
-US stock markets close at 1:00 pm New York time on Thursday 24 December and stay shut on Friday 25 December, by the New York Stock Exchange’s calendar. Both first sessions after these reports are full days. [The day after Thanksgiving, which also closes at 1:00 pm,](/blog/day-after-thanksgiving-half-day) traded on average about half a normal day’s shares from 2015 to 2025.
+US stock markets close at 1:00 pm New York time on Thursday 24 December and stay shut on Friday 25 December, by the New York Stock Exchange’s calendar. Both first sessions after these reports are full days.
 
 ## 2. KB Home
 
