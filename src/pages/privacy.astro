@@ -118,11 +118,22 @@ const cookiesHref = chrome === "none" ? "/in-app/cookies" : "/cookies";
     <p>You join by your own choice, and your consent is why we hold your address. Every email carries an unsubscribe link. One click stops the emails and withdraws your consent. Kit then keeps your address on the list, marked as unsubscribed, with its history. To have it deleted from Kit, together with that history, write to <a href="mailto:support@twiceover.io">support@twiceover.io</a>. We will delete it and reply when it is done. Write to the same address to ask what we hold about you.</p>
   </section>
 
+  {/* In the app, before you have an account — PM-authored (stock-analyst-platform#4712, built
+      by #4730). Security's condition of 2026-12-18: live before the browser note is first set.
+      Copy is verbatim from ai-team/pm/site-copy-legal.md (/privacy — do not reword). Not in
+      the anchor list, matching the sibling clauses. */}
+  <section class="in-app-before-account" aria-labelledby="in-the-app">
+    <h2 class="type-heading-2" id="in-the-app">In the app, before you have an account</h2>
+    <p>You can run an analysis without an account. When you do, the app keeps a small note in your browser's own storage: that an analysis was run, when, and the campaign tags of the link your browser first arrived through, if it had any. The note holds nothing that identifies you or your device, and it is not a cookie. It stays in your browser for at most 30 days.</p>
+    <p>If you create an account in that browser, the note is read once and deleted, and your sign-up is recorded with whether an analysis came first and with those campaign tags. If you never create an account, the note never leaves your browser.</p>
+    <p>After an analysis, the app may ask one optional question: what brought you here? You answer with one tap on a short list, or not at all. Nothing is typed. If you tap a choice, we record that choice, the campaign tags your browser first arrived with, whether you were on the web, the iPhone app or the Android app, and the day. The answer is kept with no account, no IP address and no device identifier, and we read the answers only as counts.</p>
+  </section>
+
   <p>Your privacy is important to us. It is our policy to respect your privacy and comply with any applicable law and regulation regarding any personal information we may collect about you, including across our website, https://twiceover.io, and other sites we own and operate.</p>
   <p>Personal information is any information about you which can be used to identify you. This includes information about you as a person (such as name, address, and date of birth), your devices, payment details, and even information about how you use a website or online service.</p>
   <p>In the event our site contains links to third-party sites and services, please be aware that those sites and services have their own privacy policies. After following a link to any third-party content, you should read their posted privacy policy information about how they collect and use personal information. This Privacy Policy does not apply to any of your activities after you leave our site.</p>
   <p>This policy is effective as of June 11, 2026</p>
-  <p>Last updated: December 15, 2026</p>
+  <p>Last updated: December 19, 2026</p>
 
   <h2 class="type-heading-2" id="information-we-collect">Information We Collect</h2>
   <p>Information we collect falls into one of two categories: "voluntarily provided" information and "automatically collected" information.</p>
