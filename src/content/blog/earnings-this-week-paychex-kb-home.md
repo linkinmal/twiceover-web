@@ -10,9 +10,9 @@ hit: "KB Home"
 image:
   src: "/blog-images/earnings-this-week-paychex-kb-home.png"
   alt: "KB Home’s stock after its last four reports: −8.5%, −1.5%, +16.7%, −3.0%"
-  source: "Interactive Brokers daily prices"
+  source: "Tiingo daily prices"
   licence: "Own chart"
-sources: "Paychex notice | https://investor.paychex.com/news-events/press-releases/detail/862/paychex-schedules-second-quarter-fiscal-2027-earnings; KB Home notice | https://investor.kbhome.com/company-news/news-releases/press-release-details/2026/KB-HOME-TO-RELEASE-2026-FOURTH-QUARTER-AND-FULL-YEAR-EARNINGS-ON-DECEMBER-22-2026/default.aspx; KB Home results, 22 Sep 2026 | https://www.sec.gov/Archives/edgar/data/795266/000079526626000068/exh991kbh-earningsrelease0.htm; Paychex results, 23 Sep 2026 | https://www.sec.gov/Archives/edgar/data/723531/000072353126000004/payx-ex99_1.htm; Interactive Brokers daily prices"
+sources: "Paychex notice | https://investor.paychex.com/news-events/press-releases/detail/862/paychex-schedules-second-quarter-fiscal-2027-earnings; KB Home notice | https://investor.kbhome.com/company-news/news-releases/press-release-details/2026/KB-HOME-TO-RELEASE-2026-FOURTH-QUARTER-AND-FULL-YEAR-EARNINGS-ON-DECEMBER-22-2026/default.aspx; KB Home results, 22 Sep 2026 | https://www.sec.gov/Archives/edgar/data/795266/000079526626000068/exh991kbh-earningsrelease0.htm; Paychex results, 23 Sep 2026 | https://www.sec.gov/Archives/edgar/data/723531/000072353126000004/payx-ex99_1.htm; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "KBH, PAYX"
 terms: "earnings calendar, earnings reaction, earnings history, book value, price to book, below book value, homebuilder, payroll, market holiday hours, christmas eve close, implied move, straddle"
 ---

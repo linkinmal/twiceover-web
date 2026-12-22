@@ -7,7 +7,7 @@ lens: "actuality"
 build: "text-led"
 look: "risograph"
 hit: "Broadcom"
-sources: "Broadcom notice | https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026; Synopsys notice | https://news.synopsys.com/2026-11-05-Synopsys-Announces-Earnings-Release-Date-For-Fourth-Quarter-and-Fiscal-Year-2026; Company announcements; Interactive Brokers daily prices; SEC EDGAR | https://www.sec.gov/edgar/search/"
+sources: "Broadcom notice | https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026; Synopsys notice | https://news.synopsys.com/2026-11-05-Synopsys-Announces-Earnings-Release-Date-For-Fourth-Quarter-and-Fiscal-Year-2026; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "AVGO, ADBE, COST, CIEN"
 terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---

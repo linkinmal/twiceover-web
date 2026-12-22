@@ -13,8 +13,9 @@
 // Emitted fields are EXACTLY six, exhaustively (ADR 0136 / consult 0163):
 //   path, referrer (origin only), utm_source, utm_medium, utm_campaign, country.
 // On a press of a home-page control `path` also names the control (see pressPath).
-// No IP, cookie, user-agent, or hash/identifier of any kind is read, retained, or
-// written anywhere. ci/check-worker-source.mjs asserts this at the source level
+// No IP, cookie, or hash/identifier of any kind is read, retained, or written anywhere.
+// The browser's name is read in one place, on /go/try, to tell a link-preview robot from a
+// person (share-card.js), and is not kept. ci/check-worker-source.mjs asserts this at the source level
 // (denylist + writeDataPoint allowlist + console.* coverage) in the verify job every deploy needs.
 //
 // run_worker_first:true (wrangler.jsonc) lets this Worker see page navigations before
@@ -43,6 +44,7 @@
 //                 has to keep working. It is the same mechanism, not an exception to it —
 //                 which is why it lives in this map rather than in a branch of its own.
 import { isAnalysisPath, livePage } from "./analysis.js";
+import { isPreviewRobot, previewPage } from "./share-card.js";
 
 const APP_TRY_URL = "https://app.twiceover.io/";
 
@@ -377,6 +379,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const country = (request.cf && request.cf.country) || "";
+
+    // A robot drawing the card of a shared link asks here (stock-analyst-platform#4594). It gets the card's page
+    // instead of the app, and writes no row: its fetch is not a visit.
+    if (url.pathname === "/go/try" && isPreviewRobot(request)) {
+      return withCsp(await previewPage(readTicker(url.searchParams), env));
+    }
 
     // MQ2 — a /go/* CTA click. Log, then 302 to the app forwarding only the named,
     // bounded keys `buildAppRedirect` enumerates — never the incoming query wholesale.
