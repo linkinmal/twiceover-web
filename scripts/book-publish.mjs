@@ -8,8 +8,9 @@
  * calendar and rule the page uses (src/book/record.mjs `bookFile`), so a row that is not due never reaches this
  * public repository. A row still waiting out its ten days leaves only its fill date, in `waiting`. From the
  * ledger's `sameDayFrom` day the file also carries the score, read from score.json beside the ledger. A ledger that
- * lost the switch, or a score that lost a published day, is refused and the file stays as it was. There is no
- * way to choose the day or the hour: they are the clock's. Growth commits the result in a pull request that
+ * lost the switch or moved its day, a first publish whose `sameDayFrom` is already past, or a score that lost a
+ * published day, is refused and the file stays as it was. So the first publish runs on the switch day itself. There
+ * is no way to choose the day or the hour: they are the clock's. Growth commits the result in a pull request that
  * touches only src/data/book.json.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

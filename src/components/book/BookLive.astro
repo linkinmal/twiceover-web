@@ -6,9 +6,9 @@
 // script is the stock box's typeahead, the same as the home page's (ci/check-entry-box.mjs declares it).
 import BookTrade from "./BookTrade.astro";
 import { isDue, sameDayOn } from "../../book/record.mjs";
-import { closedKey, daysBetween, dmd, entryShort, latestDay, md, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
+import { closedKey, daysBetween, dmd, entryShort, latestDay, md, outsideScore, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
 import { analysisHref } from "../../book/record.mjs";
-import { HEADLINE, SUB, how } from "../../book/words.mjs";
+import { HEADLINE, SCORED, SUB, how } from "../../book/words.mjs";
 
 interface Props {
   book: any;
@@ -59,6 +59,7 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
             <div class="bk-idx"><small>S&P 500</small><b>{words.bench}</b></div>
           </div>
           <p class="bk-unit">{words.unit}</p>
+          <p class="bk-unit">{SCORED}</p>
           <p class="bk-tally">{words.tally.map((part) => <span>{part}</span>)}</p>
           <div class="bk-scorechart" set:html={chart} />
           <p class="bk-sig"><span>Real money</span><b>twiceover.io/book</b></p>
@@ -128,13 +129,13 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
             <h2>Closed: winners and losers</h2>
             <ul class="bk-tiles">
               {held.closed.map((c) => (
-                <li class:list={{ "bk-out": c.carried }}>
+                <li class:list={{ "bk-out": outsideScore(c) }}>
                   <small>{c.t}</small>
                   {c.pct != null || c.result != null ? <b class={`bk-${tone(c.result)}`}>{tileFigure(c)}</b> : <b class="bk-none">{tileFigure(c)}</b>}
                 </li>
               ))}
             </ul>
-            <p class="bk-key">{closedKey(book.opened, held.closed, words?.s.before ?? 0)}</p>
+            <p class="bk-key">{closedKey(book.opened, held.closed, words?.s.before ?? 0, asOf)}</p>
             {closedGroups.map((group, i) => {
               if (group.length === 0) return null;
               const list = (
