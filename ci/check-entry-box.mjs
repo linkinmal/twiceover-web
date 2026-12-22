@@ -96,12 +96,18 @@ import { BLOG_SCRIPTS, BLOG_SCRIPT_PATTERN, SEARCH_DATA, SEARCH_SCRIPT, readSear
 // (ADR 0810) and Security-reviewed (consult 0811). It is deliberately NOT `is:inline` — an
 // inline script reading a field stays barred below, and the Worker's `script-src 'self'`
 // admits no inline exception.
+// /book draws one of two pages (stock-analyst-platform#4707): static until the data file carries `sameDayFrom`,
+// and from then on the new page, whose stock box carries the home page's typeahead, one bundle. The data file says
+// which, so a data-only pull request that turns the switch is checked against the page it builds.
+const bookSwitched = () => !!JSON.parse(readFileSync(new URL("../src/data/book.json", import.meta.url), "utf8")).sameDayFrom;
+
 const EXPECTED_SCRIPTS = {
   "404.html": { inline: 0, external: 0 },
   // The mobile app page (stock-analyst-platform#4598): badges, phones and the QR are drawn at build.
   "app/index.html": { inline: 0, external: 0 },
-  // The book's public record (stock-analyst-platform#4707): static, every row drawn at build.
-  "book/index.html": { inline: 0, external: 0 },
+  // The book's public record (stock-analyst-platform#4707): every row drawn at build. The typeahead comes with the
+  // switch (above).
+  "book/index.html": { inline: 0, external: bookSwitched() ? 1 : 0 },
   "cookies/index.html": { inline: 0, external: 0 },
   "delete-account/index.html": { inline: 0, external: 0 },
   // The explainer pages (stock-analyst-platform#3829) are static: every picture is drawn at build.
@@ -495,6 +501,28 @@ export function scanEntryUtm(utmSource, homeBundles) {
   return failures;
 }
 
+/**
+ * /book's stock box, from the switch day (stock-analyst-platform#4707). The home page's GET to /go/try, with the
+ * book's own campaign tags as fixed fields: one typed field, `ticker`, three literal hidden ones, nothing else.
+ */
+export function scanBookForm(html) {
+  const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
+  if (forms.length !== 1) return [`[structure] book/index.html: expected exactly 1 <form> from the switch day, found ${forms.length}`];
+  const [form] = forms;
+  const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1] ?? null;
+  const open = form.match(/<form\b[^>]*>/i)[0];
+  const failures = [];
+  if (attr(open, "action") !== "/go/try" || attr(open, "method") !== "get") {
+    failures.push(`[security] book/index.html: the stock box is a GET to "/go/try" and nothing else, got ${attr(open, "method")} ${attr(open, "action")}`);
+  }
+  const fields = (form.match(/<(?:input|select|textarea)\b[^>]*>/gi) ?? []).map((tag) =>
+    attr(tag, "type") === "hidden" ? `${attr(tag, "name")}=${attr(tag, "value")}` : attr(tag, "name"));
+  const want = ["ticker", "utm_source=site", "utm_medium=book", "utm_campaign=record"];
+  if (fields.join("&") !== want.join("&")) failures.push(`[security] book/index.html: the stock box may serialize ${want.join(", ")} and nothing else, got ${fields.join(", ")}`);
+  if (/<button\b[^>]*\s(?:formaction|formmethod|name)=/i.test(form)) failures.push("[security] book/index.html: the stock box's button may carry no name and may not override the form");
+  return failures;
+}
+
 /** Regex-escape a literal source fragment so it can be matched verbatim. */
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
@@ -725,6 +753,9 @@ function main() {
   const indexPage = pages.find((p) => p.rel === "index.html");
   if (!indexPage) failures.push(`[structure] dist/index.html not found — the entry-form check cannot run`);
   else failures.push(...scanEntryForm(indexPage.html));
+
+  const bookPage = pages.find((p) => p.rel === "book/index.html");
+  if (bookPage && bookSwitched()) failures.push(...scanBookForm(bookPage.html));
 
   try {
     const utmSource = readFileSync(join(root, "src", "entry-utm.js"), "utf8");

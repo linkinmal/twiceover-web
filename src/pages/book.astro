@@ -3,16 +3,22 @@
 // fronts/the-book-engine.md sections 2, 4 and 6).
 //
 // Static, built from src/data/book.json, which Growth's desk writes from its private ledger. A row joins
-// this page ten trading days after its fill. src/book/record.mjs decides that on the build's own New York
-// day; the daily scheduled build in .github/workflows/ci.yml (07:07 New York) moves the page on with no
-// new commit. No real-clock override exists on purpose: nothing can build this page as of a later day.
+// this page ten trading days after its fill, or, from the switch day in the file, on the day of its fill from
+// 16:00 New York. src/book/rule.mjs decides that on the build's own New York clock; the daily scheduled build
+// in .github/workflows/ci.yml (07:07 New York) moves the page on with no new commit. No real-clock override
+// exists on purpose: nothing can build this page as of a later day.
+//
+// One switch, two pages. Until the file carries `sameDayFrom` this is the page below, unchanged. From then on it
+// is components/book/BookLive.astro, the approved design (ai-team/design/assets/book-4707-2026-12-22 in
+// stock-analyst-platform).
 //
 // Wording follows Growth's rails: the subject of a trade is the book, projected prices are "our
 // projection", no sentence tells the reader what to do. The room is named once, as a fact, apart from the
 // rows; no line sells it beside a result (Security, #4707).
 import Base from "../layouts/Base.astro";
+import BookLive from "../components/book/BookLive.astro";
 import data from "../data/book.json";
-import { newYorkDay } from "../book/trading-days.mjs";
+import { DESCRIPTION, TITLE } from "../book/words.mjs";
 import {
   analysisHref,
   carriedCloseText,
@@ -22,6 +28,7 @@ import {
   exitRuleText,
   isTrade,
   longDate,
+  newYorkMoment,
   parseBook,
   projections,
   publicRows,
@@ -36,10 +43,13 @@ import {
 } from "../book/record.mjs";
 
 const book = parseBook(data);
-const today = newYorkDay(new Date());
+const now = newYorkMoment(new Date());
+const today = now.day;
 if (book.asOf > today) throw new Error(`src/data/book.json says it was written on ${book.asOf}, after the build's day ${today}`);
-const rows = publicRows(book, today);
-const waiting = waitingTrades(book, today);
+const rows = publicRows(book, now);
+const waiting = waitingTrades(book, now);
+const switched = book.sameDayFrom != null;
+const lastScore = switched ? book.score?.at(-1) : undefined;
 const ROOM = "https://whop.com/twiceover";
 const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
 
@@ -51,9 +61,11 @@ const count = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.a
 const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
 ---
 <Base
-  title="The book: a public record of a real options book — TwiceOver"
-  description="A real options book run on TwiceOver analyses. Every trade joins this record ten trading days after its fill, losses included."
+  title={switched ? TITLE : "The book: a public record of a real options book — TwiceOver"}
+  description={switched ? DESCRIPTION : "A real options book run on TwiceOver analyses. Every trade joins this record ten trading days after its fill, losses included."}
+  image={lastScore && `/og-card-book-${lastScore.date}.png`}
 >
+  {switched ? <BookLive book={book} now={now} /> : (
   <article class="book">
     <div class="page-title-block">
       <h1 class="type-heading-1">The book</h1>
@@ -126,6 +138,7 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
       </section>
     )}
   </article>
+  )}
 </Base>
 
 <style>

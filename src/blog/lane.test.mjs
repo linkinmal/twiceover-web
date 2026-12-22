@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BOOK_DATA, BOOK_DELAY, BOOK_KEYS, bookDataProblems } from "./lane.mjs";
-import { BookSchema, DELAY_TRADING_DAYS } from "../book/record.mjs";
+import { BOOK_DATA, BOOK_KEYS, bookDataProblems } from "./lane.mjs";
+import { BookSchema } from "../book/record.mjs";
 import { FIXTURE_DIR, GENERATOR_DIR, GENERATOR_EXTENSIONS, GENERATOR_MAX_DIRS, LIMITS, REGEN_EXACT, REGEN_GROUPS, evaluateLane, kindOf, magicKind, regenKind, show } from "./lane.mjs";
 
 const NOW = Date.parse("2026-10-12T12:00:00Z");
@@ -424,8 +424,26 @@ describe("a book pull request (ADR 1090 Amendment 5)", () => {
     expect(p(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-16", waiting: [], rows: [{ t: "AAA" }] }))).toContain("rows[0] has no readable fill date");
   });
 
-  it("uses the record's own delay and the contract's keys", () => {
-    expect(BOOK_DELAY).toBe(DELAY_TRADING_DAYS);
+  // ADR 1195 Amendment 1. 30 Dec 2026 is the switch day; 17:00Z is midday in New York and 21:00Z is 16:00.
+  it("under the switch passes a row filled today only from 16:00 New York, and the waiting rows from the start of the day", async () => {
+    const same = (o, now) => book({ asOf: "2026-12-30", sameDayFrom: "2026-12-30", ...o }, [], Date.parse(now));
+    clean(await same({ rows: [{ date: "2026-12-29" }] }, "2026-12-30T05:00:00Z"));
+    const midday = await same({ rows: [{ date: "2026-12-30" }] }, "2026-12-30T17:00:00Z");
+    expect(midday.problems.join("\n")).toContain("filled 2026-12-30 is public only from 2026-12-30, 16:00 New York");
+    clean(await same({ rows: [{ date: "2026-12-30" }], score: [] }, "2026-12-30T21:00:00Z"));
+    const ahead = await same({ rows: [{ date: "2026-12-31" }] }, "2026-12-30T23:00:00Z");
+    expect(ahead.problems.join("\n")).toContain("filled 2026-12-31 is public only from");
+  });
+
+  it("refuses a switch dated after today or one that is not a day, and keeps ten days without one", () => {
+    const p = (o, now = "2026-12-30T21:00:00Z") => bookDataProblems(enc(JSON.stringify({ opened: "2026-12-02", asOf: "2026-12-30", waiting: [], rows: [{ date: "2026-12-29" }], ...o })), Date.parse(now)).join("\n");
+    expect(p({ sameDayFrom: "2027-01-04" })).toContain("is after today");
+    expect(p({ sameDayFrom: "30 Dec" })).toContain("are YYYY-MM-DD days");
+    expect(p({ sameDayUntil: "2026-12-30" })).toContain("needs a sameDayFrom");
+    expect(p({})).toContain("filled 2026-12-29 is public only from 2027-01-13");
+  });
+
+  it("uses the contract's keys", () => {
     // Pinned to the schema itself: a top-level key added there fails here, in its own pull request, and not the next
     // morning's unattended publish.
     expect(BOOK_KEYS).toEqual(Object.keys(BookSchema.innerType().shape).sort());
