@@ -58,7 +58,26 @@ describe("scripts/deploy.sh and the post folder", () => {
   });
 });
 
+describe("scripts/deploy.sh and the stock pages' switches", () => {
+  it.each([
+    [{ ANALYSIS_PREVIEW: "1" }, "ANALYSIS_PREVIEW is set"],
+    [{ ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" }, "ANALYSIS_DATA_DIR is set"],
+  ])("refuses to run with %o, before it starts anything", (env, why) => {
+    const r = runGuarded(env);
+    expect.soft(r.status).toBe(1);
+    expect.soft(r.stderr).toContain(why);
+    expect.soft(r.ran, "no npm, npx, node, wrangler or security was started").toBe(false);
+  });
+});
+
 describe(".github/workflows/ci.yml", () => {
+  it("builds the unreleased stock pages only for a pull request, and never where a deploy runs", () => {
+    const yml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const [checking, deploying] = yml.split(/\n  deploy:/);
+    expect.soft(checking).toMatch(/ANALYSIS_PREVIEW: \$\{\{ github\.event_name == 'pull_request' && '1' \|\| '' \}\}/);
+    expect.soft(deploying).not.toContain("ANALYSIS_");
+  });
+
   const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const [buildJob, deployJob] = ci.split(/\n  deploy:/);
 

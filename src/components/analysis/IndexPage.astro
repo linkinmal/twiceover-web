@@ -1,0 +1,28 @@
+---
+// /analysis, the list of published stock pages (stock-analyst-platform#4594). No price and no projection.
+import * as W from "../../analysis/words.mjs";
+import "./analysis.css";
+
+interface Props {
+  records: any[];
+}
+const { records } = Astro.props;
+const rows = [...records].sort((a, b) => a.company.localeCompare(b.company));
+---
+<div class="stock-index">
+  <h1>{W.INDEX.heading}</h1>
+  <p>{W.INDEX.intro}</p>
+  <ul>
+    {rows.map((r) => (
+      <li>
+        <a href={`/analysis/${r.ticker.toLowerCase()}`}>
+          <div>
+            <b>{r.company}<span>{r.ticker}</span></b>
+            <small>{W.INDEX.asOf(W.etDay(r.asOf))}{r.report && <span data-until={r.reportNoticeFrom}> · {W.INDEX.report(r.report.date)}</span>}</small>
+          </div>
+          <i aria-hidden="true">→</i>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>

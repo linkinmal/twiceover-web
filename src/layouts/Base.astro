@@ -10,6 +10,8 @@ import Mark from "../components/Mark.astro";
 import Disclaimer from "../components/Disclaimer.astro";
 import { YEAR } from "../config.mjs";
 import { FOLLOW } from "../blog/org.mjs";
+import { FOOTER_LINK } from "../analysis/words.mjs";
+import { loadRecords } from "../analysis/records.mjs";
 import { assertShareImage } from "../blog/url.mjs";
 import { SHARE_CARD_FILE } from "../charts/site-fixture.mjs";
 import { APP_COPY, APP_PAGE_PATH, APP_STORES, APP_STORE_ID, storesFor } from "../app-launch.mjs";
@@ -26,8 +28,12 @@ interface Props {
   // A root-relative path to this page's own share image (a blog post's, 1200 × 630). Omitted, the
   // site card below stays the og:image (ADR 1088 Decision 4).
   image?: string;
+  // A robots directive for this page alone (the stock pages ask not to be archived).
+  robots?: string;
 }
-const { title, description, chrome = "full", image } = Astro.props;
+const { title, description, chrome = "full", image, robots } = Astro.props;
+// The stock pages (stock-analyst-platform#4594) are linked only from a build that publishes one.
+const stockPages = loadRecords().length > 0;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).href;
 
 // The site card: the home page's headline over the example analysis, one file per example
@@ -52,6 +58,7 @@ const ourTrades = !!book.sameDayFrom;
     <meta name="description" content={description} />
     {smartAppBanner && <meta name="apple-itunes-app" content={`app-id=${APP_STORE_ID}`} />}
     {chrome === "none" && <meta name="robots" content="noindex" />}
+    {robots && <meta name="robots" content={robots} />}
     <link rel="canonical" href={canonicalURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -115,6 +122,7 @@ const ourTrades = !!book.sameDayFrom;
           {/* "Our trades" first, as drawn (#4707); the two explainer pages follow, on every page (ADR 0996, consult 0995). */}
           <a href="/how-our-analysis-works">How our analysis works</a>
           <a href="/your-portfolio">How Your Portfolio works</a>
+          {stockPages && <a href="/analysis">{FOOTER_LINK}</a>}
           {/* Mobile app third, beside the explainers: a product page, not a legal one (app-launch-surfaces.md §4). */}
           <a href={APP_PAGE_PATH}>{APP_COPY.navLabel}</a>
           {/* Blog after the explainers, before Terms (blog.md §1 ruling 10b). */}

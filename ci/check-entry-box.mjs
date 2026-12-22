@@ -278,7 +278,10 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
     // from a playable's client.mjs (BLOG_SCRIPTS) or the search's one bundle. A post can add no script, so no row is needed, and a new page under
     // blog/ cannot ship unscanned. Every other check below applies to it unchanged.
     const blog = rel.startsWith("blog/");
-    const declared = blog ? { inline: 0, external: null } : expected[rel];
+    // The stock pages are one per committed record, so they are declared by shape: no script at all, on any of them
+    // (stock-analyst-platform#4594).
+    const stock = /^analysis\/(?:[a-z]{1,6}\/)?index\.html$/.test(rel);
+    const declared = blog ? { inline: 0, external: null } : stock ? { inline: 0, external: 0 } : expected[rel];
     if (!declared) {
       failures.push(
         `[scripts] ${rel}: built page is not declared in EXPECTED_SCRIPTS — every page must be declared so a new one cannot ship unscanned`,

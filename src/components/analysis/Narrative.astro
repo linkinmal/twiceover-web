@@ -1,0 +1,35 @@
+---
+// Sector regime or macro on a stock page: the first unit shown, the rest folded, each with its source and date.
+import * as W from "../../analysis/words.mjs";
+
+interface Props {
+  heading: string;
+  units: any[];
+}
+const { heading, units = [] } = Astro.props;
+const [first, ...rest] = units;
+---
+{first && (
+  <section class="sec">
+    <h2>{heading}</h2>
+    {[first].map((u) => (
+      <div class="unit">
+        <p>{u.text}</p>
+        {u.scenarios && <ul>{u.scenarios.map((s: string) => <li>{s}</li>)}</ul>}
+        <a class="src" href={u.url} rel="noopener noreferrer">{u.source} · {W.dayLong(u.date)}</a>
+      </div>
+    ))}
+    {rest.length > 0 && (
+      <details>
+        <summary>{W.more(rest.length)}</summary>
+        {rest.map((u) => (
+          <div class="unit">
+            <p>{u.text}</p>
+            {u.scenarios && <ul>{u.scenarios.map((s: string) => <li>{s}</li>)}</ul>}
+            <a class="src" href={u.url} rel="noopener noreferrer">{u.source} · {W.dayLong(u.date)}</a>
+          </div>
+        ))}
+      </details>
+    )}
+  </section>
+)}

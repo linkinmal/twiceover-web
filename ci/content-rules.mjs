@@ -640,7 +640,7 @@ function homeTextWithoutTitles(html, postTitles) {
  * @param {{rel:string, html:string, disclaimer:string, postSlugs?:string[], listStrings?:string[], allowedScripts?:readonly string[]}} p
  * @returns {string[]} failures, empty when the page passes
  */
-export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = [], postTitles = [], allowedScripts = BLOG_SCRIPTS }) {
+export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = [], postTitles = [], allowedScripts = BLOG_SCRIPTS, cleared = [] }) {
   const failures = [];
   const kind = pageKind(rel, postSlugs);
   const isBlog = kind !== "other";
@@ -680,6 +680,8 @@ export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = 
   // keep it after their exact post titles and descriptions are subtracted; everything else keeps it.
   if (kind !== "post") {
     for (const phrase of ALLOWED) scrubbed = scrubbed.replaceAll(isBlog ? normalizeBlog(phrase) : normalize(phrase).toLowerCase(), " ");
+    // A captured sentence on a stock page, cleared whole in its committed record (check-content.mjs).
+    for (const sentence of cleared) scrubbed = scrubbed.replaceAll(normalize(sentence).toLowerCase(), " ");
     if (kind === "list") for (const s of listStrings) {
         const n = normalizeBlog(s);
         if (n.length >= MIN_SUBTRACT) scrubbed = scrubbed.replaceAll(n, " ");
