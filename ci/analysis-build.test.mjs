@@ -4,7 +4,7 @@
  * would. The build writes to a temp folder, never to dist/.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
@@ -134,6 +134,29 @@ describe("the built page, served after a price is due off", () => {
     expect.soft(before).not.toContain("These figures are from before");
     expect.soft(after).not.toContain("Next report:");
     expect.soft(after).toContain("These figures are from before");
+  });
+});
+
+describe("a company that lost money", () => {
+  it("prints the loss per share sign first", () => {
+    const data = mkdtempSync(join(tmpdir(), "analysis-data-"));
+    outs.push(data);
+    const r = structuredClone(RECORD);
+    r.fundamentals.eps = "-4.38";
+    writeFileSync(join(data, "EXMP.json"), JSON.stringify(r));
+    const page = read(build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: data }), PAGE);
+    expect.soft(page).toContain("−$4.38");
+    expect.soft(page).not.toContain("$-");
+  }, 150000);
+});
+
+// The 320-wide price line is for phones: from 640 px the wide one shows (the Designer's gate).
+describe("the price line's two drawings", () => {
+  it("swap at 640 px", () => {
+    const css = readFileSync(join(root, "src/components/analysis/analysis.css"), "utf8");
+    const block = /@media \(min-width: 640px\) \{([\s\S]*?)\n\}/.exec(css)[1];
+    expect.soft(block).toContain(".stock-page .chart--narrow { display: none; }");
+    expect.soft(block).toContain(".stock-page .chart--wide { display: block; }");
   });
 });
 

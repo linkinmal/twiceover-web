@@ -248,7 +248,9 @@ export const TICKER_PATTERN = /^[A-Z]{1,6}$/;
  * Normalize-then-validate (not validate-only) so a lower-case "nvda" is carried rather
  * than silently dropped; anything still outside /^[A-Z]{1,6}$/ after that is discarded,
  * never forwarded. Public data by construction (consult 0739), so it may travel in a
- * query string to our own Worker — but it is never written to site metrics (consult 0163).
+ * query string to our own Worker. This value is never written to site metrics (consult 0163). A link may name
+ * its stock in its own campaign tag, as a stock page's run button and the app's copy-link do, and site metrics
+ * record a campaign tag.
  */
 export function readTicker(searchParams) {
   const raw = searchParams.get("ticker");

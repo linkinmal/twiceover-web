@@ -1,7 +1,7 @@
 /**
  * What captured prose may not say on a public page (Security on stock-analyst-platform#4594, 22 December).
  * Prose is never edited: a sentence that fails takes its whole horizon, or its whole unit, off the page.
- * A false refusal costs one block and is printed for a person to read; a miss publishes a licensed figure.
+ * A false refusal costs one block and is printed for a person to read.
  */
 
 /** Names whose VALUES may not appear (naming them without a number is fine). */
@@ -26,7 +26,7 @@ const BARRED_NAMES = [
 /** Numbers that are part of a name or a span of time, not a reading. */
 const NOT_A_VALUE = /\bs\s*&\s*p\s*500\b|\bs&p500\b|\bvix3m\b|\b\d+[- ](?:day|week|month|year|quarter|session|trading[- ]day)s?\b|\b(?:19|20)\d\d\b|\bq[1-4]\b|\b[1-4]q\b/gi;
 
-/** Macro board rows whose values no prose may repeat: index levels, survey and vendor series, and what reaches us only through FRED. */
+/** Macro board rows whose values no prose may repeat. */
 export const BARRED_ROWS = Object.freeze([
   "vix",
   "vix-3m",

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { analysisFailures, analysisPageFailures, clearedByPage, darkFailures } from "./analysis-rules.mjs";
+import { analysisFailures, analysisPageFailures, clearedByPage, darkFailures, missingFailures } from "./analysis-rules.mjs";
 import { scanPages } from "./check-entry-box.mjs";
 import { scanPage } from "./content-rules.mjs";
 import { runHref } from "../worker/analysis.js";
@@ -54,6 +54,12 @@ describe("a build that could deploy while the pages are off", () => {
     [undefined, 0],
   ])("on %s", (event, n) => {
     expect(darkFailures(built, { live: [], event })).toHaveLength(n);
+  });
+
+  it("fails a build where a released ticker has no page, unless the stock is switched off", () => {
+    const pages = [{ rel: "analysis/jpm/index.html" }];
+    expect.soft(missingFailures(pages, { live: ["JPM", "NFLX"] })).toEqual([expect.stringMatching(/NFLX/)]);
+    expect.soft(missingFailures(pages, { live: ["JPM", "NFLX"], off: ["NFLX"] })).toEqual([]);
   });
 
   it("is allowed for a released page and the index, and for no other page", () => {

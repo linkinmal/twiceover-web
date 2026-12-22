@@ -70,6 +70,12 @@ export function darkFailures(pages, { live = [], event }) {
   return pages.filter((p) => isAnalysisRel(p.rel) && !released.has(p.rel)).map((p) => `[ANALYSIS] ${p.rel}: not released in ANALYSIS_LIVE, built in a run that can deploy (${event})`);
 }
 
+/** A released ticker with no page would publish nothing and say nothing: a mistyped name, or a record not committed. */
+export function missingFailures(pages, { live = [], off = [] }) {
+  const built = new Set(pages.map((p) => p.rel));
+  return live.filter((t) => !off.includes(t) && !built.has(`analysis/${t.toLowerCase()}/index.html`)).map((t) => `[ANALYSIS] ${t} is in ANALYSIS_LIVE and the build has no page for it`);
+}
+
 /** The sentences each stock page's record clears from the word scan, by the page's built path. */
 export function clearedByPage(dir) {
   if (!existsSync(dir)) return {};
@@ -81,6 +87,6 @@ export function clearedByPage(dir) {
   return out;
 }
 
-export function analysisFailures(pages, { live, event } = {}) {
-  return [...darkFailures(pages, { live, event }), ...pages.filter((p) => isAnalysisRel(p.rel)).flatMap(analysisPageFailures)];
+export function analysisFailures(pages, { live, event, off } = {}) {
+  return [...darkFailures(pages, { live, event }), ...missingFailures(pages, { live, off }), ...pages.filter((p) => isAnalysisRel(p.rel)).flatMap(analysisPageFailures)];
 }

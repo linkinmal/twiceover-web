@@ -4,7 +4,9 @@
  *
  *   node scripts/analysis/capture.mjs --ticker JPM                  dry run: says what it would do and cost
  *   node scripts/analysis/capture.mjs --ticker JPM --confirm-paid   runs it, once
- *   node scripts/analysis/capture.mjs --record-price 0.31           the measured cost of one capture, in dollars
+ *   node scripts/analysis/capture.mjs --record-price 0.25           the price the cap counts per capture, in dollars:
+ *                                   0.25 first (60 captures, the most a month allows, then stay inside the cap),
+ *                                   or the measured cost of a capture where that is higher
  *
  *   --start-ledger   once, before the first capture ever
  *   --retake         a person's second attempt inside six days (counted as spend)
@@ -22,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OFF, SPEND_CAP_USD } from "../../src/analysis/config.mjs";
 import { STOCKS, stockFor } from "../../src/analysis/stocks.mjs";
+import { nyDate } from "../../src/analysis/time.mjs";
 import { CHROME_DEFAULT, readAnalysis } from "./browser.mjs";
 import { append, mayCapture, monthSpend, readLedger, startLedger, withLock } from "./ledger.mjs";
 
@@ -44,7 +47,7 @@ export function refusedEnvironment(env) {
   return set ? `${set} is set. Captures are never run from a build, CI, deploy or Worker (ADR 1201).` : null;
 }
 
-export async function main(argv, { env = process.env, now = () => new Date(), read = readAnalysis, log = console.log } = {}) {
+export async function main(argv, { env = process.env, now = () => new Date(), read = readAnalysis, log = console.log, stocks = STOCKS } = {}) {
   const { values: a } = parseArgs({
     args: argv,
     options: {
@@ -82,9 +85,13 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
   }
 
   if (!a.ticker) return;
-  const stock = stockFor(a.ticker);
+  const stock = stockFor(a.ticker, stocks);
   if (!stock) throw new Error(`${a.ticker} is not one of the stocks in src/analysis/stocks.mjs`);
   if (OFF.includes(stock.ticker)) throw new Error(`${stock.ticker} is switched off (src/analysis/config.mjs); a refresh does not override that`);
+  // Refused before anything is counted: the trim could not use an analysis made now.
+  const today = nyDate(now());
+  if (stock.next.announced && today >= stock.next.date) throw new Error(`${stock.ticker}'s report date, ${stock.next.date}, has come: move its dates on in src/analysis/stocks.mjs before paying for a capture`);
+  if (today <= stock.last.date) throw new Error(`${stock.ticker} reported on ${stock.last.date}: an analysis made that day shows no projection, so capture from the next day`);
 
   await withLock(dir, async () => {
     const may = mayCapture(readLedger(dir), stock.ticker, now(), { retake: a.retake });

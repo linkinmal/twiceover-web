@@ -38,7 +38,8 @@ const moveEnds = moveRows.flatMap((x: any) => [x.low, x.high]).filter(Boolean).m
 const moveScale = { min: Math.min(0, ...moveEnds), max: Math.max(0, ...moveEnds) };
 
 const f = r.fundamentals;
-const figures = f ? [f.marketCap ?? "—", f.peRatio ?? "—", f.eps ? `$${f.eps}` : "—"] : [];
+// A loss per share reads sign first.
+const figures = f ? [f.marketCap ?? "—", f.peRatio ?? "—", f.eps ? f.eps.replace(/^[-−]?/, (sign: string) => `${sign && "−"}$`) : "—"] : [];
 
 const projectionOn = Boolean(r.projection);
 const horizons = r.projection?.horizons ?? [];
@@ -185,7 +186,7 @@ const KEYS = ["near", "mid", "far"] as const;
         </div>
         <p class="after">{W.NOT_YOURS}</p>
       </section>
-      <section class="proj off" data-from={last.expiresAt} data-nosnippet>
+      <section class="proj off" id="projection" data-from={last.expiresAt} data-nosnippet>
         <h2>{W.PROJECTION_HEADING}</h2>
         <p>{W.allOff(r, W.cause(r, last))}</p>
       </section>

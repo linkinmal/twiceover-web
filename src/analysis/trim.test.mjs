@@ -71,7 +71,7 @@ describe("a Free capture of the real page", () => {
     expect.soft(record.report).toEqual({ date: "2027-02-18", timing: "after the close", source: EXMP.next.source });
     expect.soft(record.credits.map((c) => c.text)).toEqual(["Market Data from Tiingo.com", "SEC EDGAR", "TwiceOver AI synthesis"]);
     expect.soft(record.leftOut).toEqual(["disclaimer", "macro", "macro-calendar", "omitted-layers"]);
-    // The macro board never reaches the record (FRED's terms, and the barred index values).
+    // The macro board never reaches the record, nor a barred index value.
     expect.soft(JSON.stringify(record)).not.toMatch(/14\.62|17\.35|6,?123|4\.18|FRED/);
     // Chart closes go out to the cent, no finer.
     expect.soft(record.chart.every(([, close]) => close === Math.round(close * 100) / 100)).toBe(true);
@@ -188,6 +188,14 @@ describe("when a projection comes off", () => {
     const stale = run({ stock: { ...EXMP, last: { ...EXMP.last, date: "2027-01-04" } } });
     expect.soft(stale.record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(3).fill(asOf));
     expect.soft(stale.warnings).toEqual([expect.stringContaining("on or before the last report day")]);
+  });
+
+  // Otherwise the page would say the figures are from before a report that was already out.
+  it.each([
+    ["is made on the day the company announced", "2027-01-04"],
+    ["is made after that day", "2026-12-30"],
+  ])("refuses an analysis that %s, until the dates are moved on", (_name, date) => {
+    expect(() => run({ stock: { ...EXMP, next: { ...EXMP.next, date } } })).toThrow(/move EXMP's dates on/);
   });
 
   it("cuts an unannounced stock at the hand-entered day and prints no date", () => {

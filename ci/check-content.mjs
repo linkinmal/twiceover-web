@@ -54,7 +54,7 @@ import {
   scanPage,
 } from "./content-rules.mjs";
 import { analysisFailures, clearedByPage } from "./analysis-rules.mjs";
-import { ANALYSIS_LIVE, DEFAULT_DATA_DIR } from "../src/analysis/config.mjs";
+import { ANALYSIS_LIVE, DEFAULT_DATA_DIR, OFF } from "../src/analysis/config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // `--dist <dir> --content <dir>` check another build and its posts (the fixture build, ci/blog-build.test.mjs).
@@ -139,7 +139,7 @@ const postTitles = built.filter((b) => pageKind(b.rel, postSlugs) === "post").ma
 // reason ("sell-off") is cleared as that exact sentence, listed in the page's committed record.
 const cleared = clearedByPage(records);
 for (const page of built) failures.push(...scanPage({ ...page, disclaimer, postSlugs, listStrings, postTitles, cleared: cleared[page.rel] }));
-failures.push(...analysisFailures(built, { live: ANALYSIS_LIVE, event: process.env.GITHUB_EVENT_NAME }));
+failures.push(...analysisFailures(built, { live: ANALYSIS_LIVE, off: OFF, event: process.env.GITHUB_EVENT_NAME }));
 
 // Control: with posts to show, the built home page carries at least one marked title. If it carries none, the strip
 // is gone or its marker was renamed, and the exemption above would be passing on a page it never looked at.

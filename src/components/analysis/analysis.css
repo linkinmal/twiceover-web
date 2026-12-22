@@ -10,6 +10,7 @@
 .stock-page .card { background: var(--color-bg-raised); border: 2px solid var(--color-text-primary); border-radius: 14px; padding: 12px 14px 8px; margin-top: 10px; }
 .stock-page h1 { font: 600 20px/1.2 var(--font-family-serif); letter-spacing: -0.02em; }
 .stock-page .stamp { font-size: 14px; color: var(--color-text-muted); }
+.stock-page .stamp span[data-from] { white-space: nowrap; }
 .stock-page .price { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; margin-top: 2px; }
 .stock-page .price b { font: 600 32px/1.15 var(--font-family-serif); font-variant-numeric: tabular-nums; }
 .stock-page .price .chg { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -41,7 +42,7 @@
 .stock-page .summary li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 7px; height: 2px; background: var(--accent-surface-border); }
 
 .stock-page .peers { margin-top: 12px; font-variant-numeric: tabular-nums; }
-.stock-page .prow { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) 3.6rem 3rem; column-gap: 8px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--color-border-default); }
+.stock-page .prow { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) 3.6rem 3.6rem; column-gap: 8px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--color-border-default); }
 .stock-page .prow span:nth-child(3), .stock-page .prow span:nth-child(4) { text-align: right; font-size: 15px; }
 .stock-page .prow b { font: 600 14px var(--font-family-mono); }
 .stock-page .prow small { display: block; font-size: 11.5px; color: var(--color-text-muted); line-height: 1.1; }
@@ -89,7 +90,7 @@
 .stock-page .h .val b { font: 600 34px/1.15 var(--font-family-serif); font-variant-numeric: tabular-nums; }
 .stock-page .h p { font-size: 15px; line-height: 1.45; margin-top: 4px; }
 .stock-page .h p.marker { font-size: 13px; color: var(--accent-surface-on-surface-muted); }
-.stock-page .h .wrong { margin-top: 8px; border-top: 1px solid var(--accent-surface-border); padding-top: 8px; }
+.stock-page .h .wrong { margin-top: 8px; border-top: 1px solid color-mix(in srgb, var(--accent-surface-border) 35%, transparent); padding-top: 8px; }
 .stock-page .h .wrong strong { display: block; font-size: 13px; }
 .stock-page .h.gone p { color: var(--accent-surface-on-surface-muted); }
 .stock-page .proj .after { margin-top: 12px; font-size: 13px; color: var(--accent-surface-on-surface-muted); }
@@ -117,6 +118,9 @@
 
 @media (min-width: 640px) {
   .stock-page .run--bar { margin-inline: calc(-1 * var(--space-300)); padding-inline: var(--space-300); }
+  /* The 320-wide drawing is for phones only: stretched over a tablet its lettering draws far too large. */
+  .stock-page .chart--narrow { display: none; }
+  .stock-page .chart--wide { display: block; }
 }
 
 @media (min-width: 960px) {
@@ -125,8 +129,6 @@
   .stock-page h1 { font-size: 26px; }
   .stock-page .price b { font-size: 40px; }
   .stock-page .headline { font-size: 20px; }
-  .stock-page .chart--narrow { display: none; }
-  .stock-page .chart--wide { display: block; }
   .stock-page .lead .summary { border-top: 0; padding-top: 0; margin-top: 0; }
   .stock-page .run--side { display: grid; grid-template-columns: 1fr; row-gap: 8px; margin-top: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong); border-radius: 12px; padding: 16px; }
   .stock-page .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start; margin-top: 28px; }

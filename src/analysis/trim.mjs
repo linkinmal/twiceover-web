@@ -19,9 +19,9 @@ export const FREE_PROFILE_LABEL = "reduced profile";
 
 /** Sections a Free analysis is never sent. Any one of them means this capture is not a Free one. */
 const PAID_SECTIONS = ["news", "voices", "world-news", "insiders", "earnings-dividends", "earnings-history", "options-short-interest", "large-options-trades", "snapshot-iv"];
-/** OpenFIGI and fund holdings are not ruled on, so the pages carry operating companies only. */
+/** Sections of a fund. Any one of them refuses the capture: the pages carry operating companies only. */
 const FUND_SECTIONS = ["fund-facts", "fund-holdings"];
-/** Known, and never published: the macro board (FRED's terms) and its calendar dates; the rest carry nothing to show. */
+/** Known, and never published: the macro board and its calendar dates; the rest carry nothing to show. */
 const NEVER_PUBLISHED = ["macro", "macro-calendar", "omitted-layers", "disclaimer", "outlook-progress", "flow"];
 const PUBLISHED = ["snapshot", "technicals", "fundamentals", "sector", "market-sensitivity", "sector-narrative", "macro-narrative", "news-filings", "outlook"];
 
@@ -366,7 +366,11 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
   const asOf = new Date(outlook?.asOf ?? snapshot.asOf).toISOString();
   if (outlook && !check.says("outlook", etStamp(asOf))) refuse(`the page does not show the analysis's own time, ${etStamp(asOf)}`);
   const afterLastReport = asOf >= report.lastOver;
-  if (asOf >= report.cutAt) warnings.push(`the next report date in src/analysis/stocks.mjs has passed for ${ticker}: no projection will show until it is moved on`);
+  if (asOf >= report.cutAt) {
+    // A printed date this analysis does not precede would have the page call a report that is out still to come.
+    if (report.printed) refuse(`the next report date in src/analysis/stocks.mjs, ${report.printed.date}, had come when this analysis was made: move ${ticker}'s dates on, then run the trim again`);
+    warnings.push(`the next report date in src/analysis/stocks.mjs has passed for ${ticker}: no projection will show until it is moved on`);
+  }
   if (!afterLastReport) warnings.push("this analysis was made on or before the last report day: no projection will show");
 
   const macroRows = frames.get("macro")?.payload?.rows ?? [];

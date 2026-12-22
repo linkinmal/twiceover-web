@@ -16,9 +16,12 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const NOW = new Date("2026-12-28T15:00:00.000Z");
 const read = () => vi.fn(async () => ({ url: "u", body: '{"kind":"done"}\n', page: "p", sections: {}, horizons: {}, pageError: null }));
+// A stock with made-up dates, so the tests do not move when src/analysis/stocks.mjs does.
+const SRC = "https://www.sec.gov/Archives/edgar/data/1/x.htm";
+const stock = (more) => ({ ticker: "JPM", company: "JPMorgan Chase & Co.", next: { announced: true, date: "2027-01-14", source: SRC }, last: { date: "2026-10-13", source: SRC }, ...more });
 const run = (args, opts = {}) => {
   const lines = [];
-  return main(["--captures", dir, ...args], { env: {}, now: () => NOW, log: (l) => lines.push(l), ...opts }).then(() => lines.join("\n"));
+  return main(["--captures", dir, ...args], { env: {}, now: () => NOW, stocks: [stock()], log: (l) => lines.push(l), ...opts }).then(() => lines.join("\n"));
 };
 const attempts = () => readLedger(dir).filter((e) => e.type === "attempt");
 
@@ -44,6 +47,16 @@ describe("a capture", () => {
     expect.soft(readdirSync(join(dir, "JPM", at)).sort()).toEqual(["admission.ndjson", "screen.json"]);
     await expect(run(["--ticker", "JPM", "--confirm-paid"], { read: reader })).rejects.toThrow(/already attempted/);
     expect.soft(reader).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the announced report day has come", { next: { announced: true, date: "2026-12-28", source: SRC } }, /move its dates on/],
+    ["the company reported that day", { last: { date: "2026-12-28", source: SRC } }, /capture from the next day/],
+  ])("spends nothing when %s", async (_name, more, why) => {
+    const reader = read();
+    await expect(run(["--start-ledger", "--ticker", "JPM", "--confirm-paid"], { read: reader, stocks: [stock(more)] })).rejects.toThrow(why);
+    expect.soft(reader).not.toHaveBeenCalled();
+    expect.soft(attempts()).toEqual([]);
   });
 
   it("counts a failed read too: the money may have been spent", async () => {
