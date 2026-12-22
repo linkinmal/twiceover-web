@@ -26,12 +26,12 @@ import {
   DECK_CLOSE_ISO,
   EARNINGS_HISTORY,
   HERO_OUTLOOK,
-  HORIZON_CARDS,
   INSIDERS,
   INSIDER_FIGURES,
   OPTIONS_CARD,
   OUTLOOK_HISTORY,
   SPOT,
+  TICKER,
   money as usd,
 } from "./site-fixture.mjs";
 
@@ -288,62 +288,62 @@ export function insidersSvg({ phone = false } = {}) {
   return out.join("");
 }
 
-/* ── Card 1: the deck's own Outlook (v2.52 ruling 9) ────────────────────────────────────────────── */
+/* ── Card 1: the Analysis card's drawing (stock-analyst-platform#4746) ───────────────────────────── */
 
 /**
- * The hero Outlook chart at the deck's size, with each horizon's price in a tile under its own point.
- * The scale math is `projectionChartModel`'s; only the frame and the tile row are the deck's. Two
- * twins, swapped by a container query at 360px of band width (`k-dk` / `k-dp`, site.css).
+ * A price and a date for each horizon, in a row across the top, each joined to its own point on the
+ * projection path beneath. One drawing for every place the analysis is shown: the hero card's two
+ * twins (swapped at 360px of band width, `k-dk` / `k-dp`) and the share image. A place differs only
+ * by its row in ANALYSIS_SIZES. The scale math is `projectionChartModel`'s.
  */
-const OUTLOOK_DECK = {
-  desk: { cls: "k-dk", frame: { width: 440, height: 412, padLeft: 8, padRight: 8, padTop: 34, padBottom: 112, insetLeft: 20, insetRight: 48 }, r: 5, tile: { w: 104, h: 64, k: [21.76, 10.5], v: [51.2, 26] } },
-  phone: { cls: "k-dp", frame: { width: 300, height: 322, padLeft: 8, padRight: 8, padTop: 34, padBottom: 100, insetLeft: 10, insetRight: 36 }, r: 4, tile: { w: 74, h: 52, k: [17.68, 9], v: [41.6, 19] } },
+export const ANALYSIS_SIZES = {
+  desk: { cls: "k-dk", w: 496, h: 400, tile: { w: 136, h: 78, gap: 16, date: 16, price: 36 }, axis: 13, r: 6, line: [1.6, 2.5], inset: [14, 58] },
+  phone: { cls: "k-dp", w: 300, h: 405, tile: { w: 88, h: 56, gap: 9, date: 13, price: 24 }, axis: 12, r: 4.5, line: [1.5, 2.5], inset: [8, 34] },
+  share: { cls: "k-share", w: 500, h: 372, tile: { w: 152, h: 100, gap: 14, date: 25, price: 46 }, axis: 23, r: 8, line: [3, 4.5], inset: [32, 66] },
 };
 
-export function outlookDeckSvg({ phone = false } = {}) {
-  const g = OUTLOOK_DECK[phone ? "phone" : "desk"];
-  const m = projectionChartModel({ ...HERO_OUTLOOK, history: OUTLOOK_HISTORY, compact: phone, frame: g.frame });
-  // The value scale ends 6px above the chrome's baseline, and the today rule starts 8px above the scale.
-  const bottom = g.frame.height - g.frame.padBottom + 6;
-  const cards = Object.fromEntries(HORIZON_CARDS.map((c) => [c.key, c.label]));
-  const priceOf = (key) => HERO_OUTLOOK.horizons.find((h) => h.horizon === key).price;
-  const words = m.points.map((p) => {
-    const [k, d] = cards[p.key].split(" · ");
-    return `${k.toLowerCase()} ${d.toLowerCase()} ${usd(priceOf(p.key))}`;
+const dayWords = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+/** A projection is a whole-dollar figure; it never prints cents it does not have. */
+const wholeUsd = (v) => (Number.isInteger(v) ? `$${v.toLocaleString("en-US")}` : usd(v));
+
+export function analysisCardSvg(place) {
+  const g = ANALYSIS_SIZES[place];
+  const m = projectionChartModel({
+    ...HERO_OUTLOOK, history: OUTLOOK_HISTORY, compact: place === "phone",
+    frame: { width: g.w, height: g.h, padLeft: 6, padRight: 6, padTop: g.tile.h + 8, padBottom: g.axis + 8, insetLeft: g.inset[0], insetRight: g.inset[1] },
   });
-  const label = `Recent daily closes leading into today, then the projection path across the three horizons, each point labelled with its projected price. Shape follows time. ${words.join(". ")}.`;
+  const horizonOf = (key) => HERO_OUTLOOK.horizons.find((h) => h.horizon === key);
+  const axisY = g.h - g.axis * 0.3;
+  const plotBottom = g.h - g.axis - 4;
+  // The price of record and the close it is, under the dot it belongs to: the one figure the prices above are read against.
+  const closeDay = dayWords(OUTLOOK_HISTORY[OUTLOOK_HISTORY.length - 1].date);
+  const now = `price $${SPOT.toLocaleString("en-US", { minimumFractionDigits: 2 })} · ${closeDay}`;
+  const words = m.points.map((p) => `${dayWords(horizonOf(p.key).ends)}, ${wholeUsd(horizonOf(p.key).price)}`);
+  const label = `Daily closes to ${closeDay}, then our projection for ${TICKER}: ${words.join("; ")}.`;
   const out = [
-    `<svg class="k-chart ${g.cls}" viewBox="0 0 ${g.frame.width} ${g.frame.height}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">`,
+    `<svg class="k-chart ${g.cls}" viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">`,
     `<line class="k-spotline" x1="${m.padLeft}" y1="${f2(m.spotLine.y)}" x2="${m.width - m.padRight}" y2="${f2(m.spotLine.y)}"/>`,
-    `<line class="k-today" x1="${f2(m.origin.x)}" y1="${m.padTop - 8}" x2="${f2(m.origin.x)}" y2="${bottom}"/>`,
-    `<text class="k-tick" x="${f2(m.origin.x)}" y="11" text-anchor="middle">${esc(m.origin.axisLabel.tick)}</text>`,
-    `<text class="k-sub" x="${f2(m.origin.x)}" y="23" text-anchor="middle">${esc(m.origin.axisLabel.sub)}</text>`,
-    `<polyline class="k-hist" points="${m.history.points.map((p) => `${f2(p.x)},${f2(p.y)}`).join(" ")}"/>`,
+    `<line class="k-today" x1="${f2(m.origin.x)}" y1="${f2(m.origin.y)}" x2="${f2(m.origin.x)}" y2="${f2(plotBottom)}"/>`,
+    `<text class="k-now" x="${m.padLeft}" y="${f2(axisY)}" style="font-size:${g.axis}px">${esc(now)}</text>`,
+    `<polyline class="k-hist" style="stroke-width:${g.line[0]}" points="${m.history.points.map((p) => `${f2(p.x)},${f2(p.y)}`).join(" ")}"/>`,
     `<line class="k-conn" x1="${f2(m.history.connector.from.x)}" y1="${f2(m.history.connector.from.y)}" x2="${f2(m.history.connector.to.x)}" y2="${f2(m.history.connector.to.y)}"/>`,
-    `<text class="k-hist-date" x="${f2(m.history.startLabel.x)}" y="${bottom + 20}" text-anchor="middle">${esc(m.history.startLabel.text)}</text>`,
-    ...m.segments.map((sg) => `<line class="k-seg" x1="${f2(sg.from.x)}" y1="${f2(sg.from.y)}" x2="${f2(sg.to.x)}" y2="${f2(sg.to.y)}"/>`),
+    ...m.segments.map((sg) => `<line class="k-seg" style="stroke-width:${g.line[1]}" x1="${f2(sg.from.x)}" y1="${f2(sg.from.y)}" x2="${f2(sg.to.x)}" y2="${f2(sg.to.y)}"/>`),
     `<circle class="k-origin" cx="${f2(m.origin.x)}" cy="${f2(m.origin.y)}" r="${g.r}"/>`,
   ];
-  // A tile sits under its own point; where two would touch (near is only days out) the later one is
-  // nudged right, then the run is pulled back inside the frame. Each tile still spans its own point.
-  const GAP = 16;
-  const cx = m.points.map((p) => p.x);
-  for (let i = 1; i < cx.length; i += 1) cx[i] = Math.max(cx[i], cx[i - 1] + g.tile.w + GAP);
-  const right = m.width - m.padRight - g.tile.w / 2;
-  for (let i = cx.length - 1; i >= 0; i -= 1) cx[i] = Math.min(cx[i], i === cx.length - 1 ? right : cx[i + 1] - g.tile.w - GAP);
-  const dy = phone ? 7 : 8;
+  // Each tile sits over its own point. Near is only days out, so the row is nudged right until no two
+  // touch, then pulled back inside the frame; every tile still spans the point it is joined to.
+  const { w: tw, h: th, gap } = g.tile;
+  const cx = m.points.map((p) => Math.max(p.x, tw / 2 + 1));
+  for (let i = 1; i < cx.length; i += 1) cx[i] = Math.max(cx[i], cx[i - 1] + tw + gap);
+  for (let i = cx.length - 1; i >= 0; i -= 1) cx[i] = Math.min(cx[i], i === cx.length - 1 ? g.w - 1 - tw / 2 : cx[i + 1] - tw - gap);
   for (const [i, p] of m.points.entries()) {
-    const tileY = bottom + 38;
+    const h = horizonOf(p.key);
     out.push(
-      `<line class="k-lead" x1="${f2(p.x)}" y1="${f2(p.y + dy)}" x2="${f2(p.x)}" y2="${bottom - 3}"/>`,
-      `<line class="k-lead" x1="${f2(p.x)}" y1="${bottom + 26}" x2="${f2(Math.min(Math.max(p.x, cx[i] - g.tile.w / 2 + 8), cx[i] + g.tile.w / 2 - 8))}" y2="${tileY}"/>`,
+      `<line class="k-lead" x1="${f2(p.x)}" y1="${th}" x2="${f2(p.x)}" y2="${f2(p.y - g.r - 2)}"/>`,
       `<circle class="k-point" cx="${f2(p.x)}" cy="${f2(p.y)}" r="${g.r}"/>`,
-      `<text class="k-tick" x="${f2(p.x)}" y="${bottom + 8}" text-anchor="middle">${esc(p.axisLabel.tick)}</text>`,
-      `<text class="k-sub" x="${f2(p.x)}" y="${bottom + 20}" text-anchor="middle">${esc(p.axisLabel.sub)}</text>`,
-      `<rect class="k-tile" x="${f2(cx[i] - g.tile.w / 2)}" y="${tileY}" width="${g.tile.w}" height="${g.tile.h}" rx="7"/>`,
-      `<text class="k-hzk" x="${f2(cx[i])}" y="${f2(tileY + g.tile.k[0])}" text-anchor="middle" style="font-size:${g.tile.k[1]}px">${p.key.toUpperCase()}</text>`,
-      `<text class="k-hzv" x="${f2(cx[i])}" y="${f2(tileY + g.tile.v[0])}" text-anchor="middle" style="font-size:${g.tile.v[1]}px">${usd(priceOf(p.key))}</text>`,
-      `<circle class="k-hit" cx="${f2(p.x)}" cy="${f2(p.y)}" r="14"><title>${esc(cards[p.key])} — Our projection points to ${usd(priceOf(p.key))}</title></circle>`,
+      `<rect class="k-tile" x="${f2(cx[i] - tw / 2)}" y="1" width="${tw}" height="${th - 1}" rx="${f2(th * 0.13)}"/>`,
+      `<text class="k-hzk" x="${f2(cx[i])}" y="${f2(th * 0.33)}" text-anchor="middle" style="font-size:${g.tile.date}px">${dayWords(h.ends)}</text>`,
+      `<text class="k-hzv" x="${f2(cx[i])}" y="${f2(th * 0.82)}" text-anchor="middle" style="font-size:${g.tile.price}px">${wholeUsd(h.price)}</text>`,
     );
   }
   out.push(`</svg>`);

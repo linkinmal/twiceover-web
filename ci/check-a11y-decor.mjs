@@ -62,9 +62,9 @@ function divsByClass(source, className) {
 const failures = [];
 
 const EXPECTED = {
-  // 8 hero-deck slides (v2.51, stock-analyst-platform#4411) + the Portfolio section's two cards; the
+  // 6 hero-deck slides (stock-analyst-platform#4746) + the Portfolio section's two cards; the
   // phone section's three phones (app-launch-surfaces.md §2, stock-analyst-platform#4598).
-  "index.html": { dcard: 10, phone: 3 },
+  "index.html": { dcard: 8, phone: 3 },
   // The mobile app page (§3): the hero's Portfolio phone, the position and analysis blocks, and the
   // small phone beside the web window in the third block.
   "app/index.html": { phone: 4 },

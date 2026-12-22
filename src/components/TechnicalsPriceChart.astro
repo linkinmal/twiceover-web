@@ -38,7 +38,7 @@ interface Props {
 const { variant = "responsive" } = Astro.props;
 
 const render = (compact) => {
-  const m = priceLineChartModel({ series: TECHNICALS_SERIES, technicals: TECHNICALS, compact });
+  const m = priceLineChartModel({ series: TECHNICALS_SERIES, technicals: TECHNICALS, compact, height: variant === "hero" ? 200 : undefined });
   // §4b's two-states rule: the caller renders the chart or renders nothing. `null` here would mean a
   // fixture with fewer than two sessions, which the ported test pins against.
   return m && { viewBox: `0 0 ${m.width} ${m.height}`, body: technicalsPriceSvgBody(m, { compact }) };

@@ -85,9 +85,11 @@ function probeSlope(sample, at, direction) {
 export function payoffChartModel({ kinks, breakevens, sample, lastClose, compact }) {
   const width = compact ? 300 : 620;
   const height = compact ? 210 : 250;
-  const padLeft = compact ? 48 : 58;
+  // The compact chart draws no value axis, so it needs no gutter for one, and its larger type takes
+  // more room above the plot.
+  const padLeft = compact ? 14 : 58;
   const padRight = 14;
-  const padTop = 26;
+  const padTop = compact ? 34 : 26;
   const padBottom = 40;
 
   const kinkLo = Math.min(...kinks);

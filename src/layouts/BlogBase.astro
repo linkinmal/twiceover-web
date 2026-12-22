@@ -14,11 +14,12 @@ import { YEAR } from "../config.mjs";
 import { HUB_PATH, PLAYABLES } from "../blog/playables.mjs";
 import { FOLLOW } from "../blog/org.mjs";
 import { BAR_DOOR_HREF } from "../blog/door.mjs";
+import { SHARE_CARD_FILE } from "../charts/site-fixture.mjs";
 
 interface Props {
   title: string;
   description: string;
-  // A root-relative share image for this page (a post's own); omitted, the site's rotating card stays.
+  // A root-relative share image for this page (a post's own); omitted, the site card stays.
   image?: string;
   // "article" on a post, "website" on a list page.
   ogType?: "article" | "website";
@@ -31,8 +32,7 @@ interface Props {
 }
 const { title, description, image, ogType = "website", preload = [], footerDisclaimer = true, robots } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).href;
-const OG_CARD = "/og-card-path.png";
-const cardURL = new URL(OG_CARD, Astro.site).href;
+const cardURL = new URL(`/${SHARE_CARD_FILE}`, Astro.site).href;
 const ogImageURL = image ? new URL(assertShareImage(image), Astro.site).href : cardURL;
 // The hub exists once there is a playable (and a post, which every page using this frame already implies).
 const hasHub = PLAYABLES.length > 0;

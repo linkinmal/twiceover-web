@@ -89,7 +89,7 @@ describe("the hero states the product's output instead of naming it", () => {
     // Every string in it is real HTML; the chart's own labels come from the SVG builder.
     expect.soft(band).not.toContain("<text");
     // The deck opens on the Outlook: it is card 0 in the server-rendered order.
-    expect.soft(deck.indexOf("<OutlookBand")).toBeLessThan(deck.indexOf("<PortfolioCard"));
+    expect.soft(deck.indexOf("<OutlookBand")).toBeLessThan(deck.indexOf('data-key="technicals"'));
     expect.soft(deck).toMatch(/class="dcard dcard--outlook" data-key="outlook" data-pos="0"/);
   });
 
@@ -107,9 +107,10 @@ describe("the hero states the product's output instead of naming it", () => {
     }
   });
 
-  it("keeps the positions disclosure verbatim, and no longer calls the analysis made up", () => {
-    expect.soft(deck).toContain("{READ_CAPTION} Illustrative example with made-up positions.");
-    expect.soft(deck).not.toContain("made-up figures");
+  it("captions the deck with the read alone: the made-up positions left it, with their disclosure, for the block below", () => {
+    expect.soft(deck).toContain('<figcaption class="proof__caption type-caption">{READ_CAPTION}</figcaption>');
+    expect.soft(deck).not.toContain("made-up");
+    expect.soft(read("src/pages/index.astro")).toContain("Illustrative example with made-up positions.");
   });
 });
 
@@ -217,7 +218,7 @@ describe("Option B — the hero's presentation treatment (#2987/#3013, v2.35 ele
     const band = all.find((r) => r.selector === ".proof__band");
     expect(band.body).not.toMatch(/max-width|margin-inline|width:/);
     const lg = css.slice(css.indexOf("@media (min-width: 960px)"));
-    expect(lg).toMatch(/\.hero__copy \{ flex: 1 1 52%; \}/);
-    expect(lg).toMatch(/\.deck-fig \{ flex: 1 1 44%; \}/);
+    expect(lg).toMatch(/\.hero__copy \{ flex: 1 1 46%; \}/);
+    expect(lg).toMatch(/\.deck-fig \{ flex: 1 1 54%; \}/);
   });
 });

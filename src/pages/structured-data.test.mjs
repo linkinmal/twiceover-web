@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ORGANIZATION } from "../blog/org.mjs";
+import { SHARE_CARD_FILE } from "../charts/site-fixture.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 let indexAstro;
@@ -94,17 +95,12 @@ describe("stock-analyst-platform#2634 — pricing Product JSON-LD (pricing.astro
 // stock-analyst-platform#4156 — Search Console Merchant listings: image (critical), description and
 // brand (non-critical) missing from the Product block.
 describe("stock-analyst-platform#4156 — pricing Product JSON-LD image, description, brand", () => {
-  it("points image at an existing brand card by its own file name", () => {
+  // #4746: the card this named (og-card-path.png) carries the retired headline and is no longer drawn.
+  it("points image at the site's current card, which exists", () => {
     const block = jsonLdBlock(pricingAstro, "productJsonLd");
-    const image = block.match(/image:\s*"(https:\/\/twiceover\.io\/(og-card-[\w-]+\.png))"/);
 
-    expect.soft(image, "image is an absolute URL of an og-card file").toBeTruthy();
-    expect
-      .soft(existsSync(join(root, "../../public", image?.[2] ?? "missing")), "the card file exists")
-      .toBe(true);
-    expect
-      .soft(block, "not the rotating OG_CARD pointer")
-      .not.toMatch(/image:\s*(OG_CARD|ogImageURL)/);
+    expect.soft(block).toContain("image: `https://twiceover.io/${SHARE_CARD_FILE}`,");
+    expect.soft(existsSync(join(root, "../../public", SHARE_CARD_FILE)), "the card file exists").toBe(true);
   });
 
   it("derives description from the same const as the Base description prop", () => {

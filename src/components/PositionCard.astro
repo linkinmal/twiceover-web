@@ -2,10 +2,9 @@
 /**
  * The held position, as a card (homepage v3.4, stock-analyst-platform#3829): the page's canonical
  * bull call spread (`SPREAD`, on the read's ticker), its payoff at expiry drawn by the site's ported payoff chart, the
- * user's option target, and the three figures. Two placements:
- *   - `deck`    — "Your bull call spread · yours · the position page".
- *   - `section` — "Your position", with the four tabs named and the Paths line beneath.
- * The deck card shows the payoff chart's desktop state at every width (site.css `.dcard .pf-chart--*`).
+ * user's option target, and the three figures. "Your position", in the home page's block on the reader's
+ * own positions, with the four tabs named and the Paths line beneath (#4746 took it out of the hero deck).
+ * The payoff chart's phone or desktop drawing is chosen by the card's own width (site.css).
  *
  * The rule line's percent is bare, matching the row's own P&L% (stock-analyst-platform#3963 item 2
  * ruling): "of max" is never a real basis in this system — the rule-state strip only recognizes "%
@@ -18,20 +17,13 @@
 import PayoffChart from "./PayoffChart.astro";
 import { OPTION_TARGET_PCT, SPREAD, SPREAD_ROW, TICKER, money, signedMoney, signedPct } from "../charts/site-fixture.mjs";
 
-interface Props {
-  variant: "deck" | "section";
-}
-const { variant } = Astro.props;
 const tone = (v: number) => (v < 0 ? "dn" : "up");
 const nvda = SPREAD_ROW;
 const maxProfit = (SPREAD.upperStrike - SPREAD.lowerStrike) * SPREAD.multiplier * SPREAD.contracts - SPREAD.netDebit;
-const head = variant === "deck"
-  ? { ttl: "Your bull call spread", note: "yours · the position page" }
-  : { ttl: "Your position", note: "Position · Rules · Scenarios · Paths" };
 ---
 
-<div class:list={["dcard", { "pv__card": variant === "section" }]} {...(variant === "deck" ? { role: "group", "aria-roledescription": "slide", "aria-label": "Your position", "data-key": "position" } : {})}>
-  <div class="dcard__hd"><span class="dcard__ttl">{head.ttl}</span><span class="dcard__note">{head.note}</span></div>
+<div class="dcard pv__card">
+  <div class="dcard__hd"><span class="dcard__ttl">Your position</span><span class="dcard__note">Position · Rules · Scenarios · Paths</span></div>
   <div class="pos-hd">
     <div><span class="pc-tk">{TICKER}</span> <span class="pc-st">Bull call spread · <span class="nw">{SPREAD.contracts} × {SPREAD.expiry} {SPREAD.lowerStrike}/{SPREAD.upperStrike} C</span></span></div>
     <div class={`pos-pl ${tone(nvda.pnl)}`}>{signedMoney(nvda.pnl)} <small>{signedPct(nvda.pct)} open</small></div>
@@ -43,5 +35,5 @@ const head = variant === "deck"
     <div><span>Breakeven</span><b>{money(SPREAD.breakeven)}</b></div>
     <div><span>Max profit</span><b>{signedMoney(maxProfit)}</b></div>
   </div>
-  {variant === "section" && <div class="pv__paths">Paths: make no change · close · reduce · roll, each with its math</div>}
+  <div class="pv__paths">Paths: make no change · close · reduce · roll, each with its math</div>
 </div>

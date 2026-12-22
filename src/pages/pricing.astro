@@ -44,6 +44,7 @@
 import { APP_COPY, APP_STORES } from "../app-launch.mjs";
 import Base from "../layouts/Base.astro";
 import { PLANS, sectionGroups, sectionsOn } from "../data/sections.mjs";
+import { SHARE_CARD_FILE } from "../charts/site-fixture.mjs";
 
 // Offer JSON-LD (SEO audit 2026-07 finding 7) — the Accepted prices, verbatim from
 // pricing-artifact.md §1 (human sign-off 2026-06-30). No numbers invented here.
@@ -53,9 +54,9 @@ import { PLANS, sectionGroups, sectionsOn } from "../data/sections.mjs";
 // trailingSlash: "never", so the old "/pricing/" 307-redirected to the real canonical — dropped the
 // trailing slash. Each offer now also carries its own url (the live CTA it's actually redeemed
 // through, already on the page below) and availability, per Google's Offer recommendations.
-// image/description/brand (Search Console Merchant listings, stock-analyst-platform#4156): image names
-// one brand card by its own file (ADR 0905 rotates og:image by changing OG_CARD in Base.astro, never
-// the files), and description is the same const the <Base> description prop reads, so they cannot drift.
+// image/description/brand (Search Console Merchant listings, stock-analyst-platform#4156): image is the
+// site's current share card (SHARE_CARD_FILE), and description is the same const the <Base> description
+// prop reads, so they cannot drift.
 const pricingDescription =
   "Free, Core and Premium plans for stock and options analysis. One monthly price. Use it with or without a broker.";
 const productJsonLd = {
@@ -64,7 +65,7 @@ const productJsonLd = {
   name: "TwiceOver",
   url: "https://twiceover.io/pricing",
   description: pricingDescription,
-  image: "https://twiceover.io/og-card-path.png",
+  image: `https://twiceover.io/${SHARE_CARD_FILE}`,
   brand: { "@type": "Brand", name: "TwiceOver" },
   offers: [
     {
