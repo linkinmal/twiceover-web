@@ -1,7 +1,12 @@
 /** The pictures for a shared /go/try link (stock-analyst-platform#4594). */
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { Worker } from "node:worker_threads";
 import { describe, expect, it } from "vitest";
 import { TICKER_PATTERN } from "../worker/index.js";
-import { cardColours, cardPng, cardSvg, listedSymbols, symbolSize } from "./gen-share-cards.mjs";
+import { cardPath } from "../worker/share-card.js";
+import { LANE_LIMITS, cardColours, cardPng, cardSvg, listedSymbols, symbolSize } from "./gen-share-cards.mjs";
 
 const colours = cardColours();
 
@@ -32,6 +37,29 @@ describe("the share card", () => {
   it("draws nothing but a symbol", () => {
     for (const bad of ["a<b", "nvda", "TOOLONGX", "BRK.B"]) expect(() => cardSvg(bad, colours), bad).toThrow(/not a symbol/);
   });
+
+  // The build drew every card and kept every 3 MB frame until GitHub's machine was stopped. 400 kept frames are
+  // over 1.2 GB; released as they go, a drawing thread adds a few hundred MB at most.
+  it("releases each drawing's memory as it goes", async () => {
+    const dist = mkdtempSync(join(tmpdir(), "share-cards-"));
+    mkdirSync(join(dist, dirname(cardPath("A"))), { recursive: true });
+    const symbols = listedSymbols().slice(0, 400);
+    const before = process.memoryUsage.rss();
+    let peak = before;
+    const sample = setInterval(() => (peak = Math.max(peak, process.memoryUsage.rss())), 20);
+    try {
+      await new Promise((done, fail) => {
+        const worker = new Worker(new URL("./gen-share-cards.mjs", import.meta.url), { resourceLimits: LANE_LIMITS, workerData: { shareCards: { symbols, dist, colours } } });
+        worker.on("error", fail);
+        worker.on("exit", (code) => (code === 0 ? done() : fail(new Error(`stopped with ${code}`))));
+      });
+      expect(readdirSync(join(dist, dirname(cardPath("A"))))).toHaveLength(400);
+    } finally {
+      clearInterval(sample);
+      rmSync(dist, { recursive: true, force: true });
+    }
+    expect((peak - before) / 2 ** 20).toBeLessThan(700);
+  }, 60000);
 
   it("draws one for every listed symbol", () => {
     const symbols = listedSymbols();

@@ -62,8 +62,18 @@ export function cardPng(symbol, colours) {
   return new Resvg(cardSvg(symbol, colours), { font: { loadSystemFonts: false, fontFiles, defaultFontFamily: "Source Sans 3" } }).render().asPng();
 }
 
-function draw({ symbols, dist, colours }) {
-  for (const symbol of symbols) writeFileSync(join(dist, cardPath(symbol)), cardPng(symbol, colours));
+/**
+ * Each drawing leaves a 3 MB frame in native memory, freed only after V8 has collected its handle and the event
+ * loop has turned. A loop that never yields kept all of them, over 30 GB, and GitHub's machine was stopped. So
+ * each thread yields after every card, and has a young generation small enough to be collected often.
+ */
+export const LANE_LIMITS = Object.freeze({ maxYoungGenerationSizeMb: 1 });
+
+export async function draw({ symbols, dist, colours }) {
+  for (const symbol of symbols) {
+    writeFileSync(join(dist, cardPath(symbol)), cardPng(symbol, colours));
+    await new Promise((next) => setImmediate(next));
+  }
 }
 
 async function main() {
@@ -72,20 +82,24 @@ async function main() {
   mkdirSync(join(dist, dirname(cardPath(null))), { recursive: true });
   const symbols = [null, ...listedSymbols()];
   const colours = cardColours();
-  // One drawing takes a few milliseconds and there are thousands, so they are shared out over the machine's cores.
-  const lanes = Math.min(availableParallelism(), 8);
+  // One drawing takes a few milliseconds and there are thousands, so they are shared out over the machine's cores,
+  // four at most: GitHub's runner has four, and memory grows with the number.
+  const lanes = Math.min(availableParallelism(), 4);
+  const started = Date.now();
   await Promise.all(
     Array.from({ length: lanes }, (_, lane) => {
-      const worker = new Worker(new URL(import.meta.url), { workerData: { shareCards: { symbols: symbols.filter((_s, i) => i % lanes === lane), dist, colours } } });
+      const worker = new Worker(new URL(import.meta.url), { resourceLimits: LANE_LIMITS, workerData: { shareCards: { symbols: symbols.filter((_s, i) => i % lanes === lane), dist, colours } } });
       return new Promise((done, fail) => {
         worker.on("error", fail);
         worker.on("exit", (code) => (code === 0 ? done() : fail(new Error(`a drawing thread stopped with ${code}`))));
       });
     }),
   );
-  console.log(`▸ Share cards: ${symbols.length} drawn into ${join(dist, dirname(cardPath(null)))}`);
+  // The time and the peak are printed so that a build's log shows how much of the machine the drawing took.
+  const peakMb = Math.round(process.resourceUsage().maxRSS / 1024);
+  console.log(`▸ Share cards: ${symbols.length} drawn into ${join(dist, dirname(cardPath(null)))} in ${Math.round((Date.now() - started) / 1000)} s on ${lanes} threads, peak memory ${peakMb} MB`);
 }
 
 // A drawing thread. The key says it is one of ours: a test runner loads this file in threads of its own.
-if (!isMainThread && workerData?.shareCards) draw(workerData.shareCards);
+if (!isMainThread && workerData?.shareCards) await draw(workerData.shareCards);
 else if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
