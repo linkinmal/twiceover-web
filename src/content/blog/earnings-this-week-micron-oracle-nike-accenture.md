@@ -10,9 +10,9 @@ hit: "Micron"
 image:
   src: "/blog-images/earnings-this-week-micron-oracle-nike-accenture.png"
   alt: "Micron’s moves after its last four reports: +10.2%, −3.8%, +15.7%, +3.0%"
-  source: "Interactive Brokers daily prices"
+  source: "Tiingo daily prices"
   licence: "Own chart"
-sources: "Micron notice | https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx; Oracle notice | https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Interactive Brokers daily prices"
+sources: "Micron notice | https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx; Oracle notice | https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "MU, ORCL, NKE, ACN"
 terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---
