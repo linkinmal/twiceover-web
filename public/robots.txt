@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+# The crossings into the app. Following one starts nothing a crawler should start (stock-analyst-platform#4594).
+Disallow: /go/
 
 Sitemap: https://twiceover.io/sitemap-index.xml
 

@@ -1,0 +1,30 @@
+---
+// /analysis and /analysis/<ticker> (stock-analyst-platform#4594, ADR 1201). One route for both, so a build that
+// publishes no page has neither: records.mjs decides which records this build carries.
+import Base from "../../layouts/Base.astro";
+import IndexPage from "../../components/analysis/IndexPage.astro";
+import StockPage from "../../components/analysis/StockPage.astro";
+import * as W from "../../analysis/words.mjs";
+import { loadRecords } from "../../analysis/records.mjs";
+import { INDEX_SHARE_IMAGE, shareImagePath } from "../../analysis/share.mjs";
+
+export function getStaticPaths() {
+  const records = loadRecords();
+  if (!records.length) return [];
+  return [
+    { params: { path: undefined }, props: { records } },
+    ...records.map((record) => ({ params: { path: record.ticker.toLowerCase() }, props: { record } })),
+  ];
+}
+
+const { record, records } = Astro.props;
+---
+{record ? (
+  <Base title={W.title(record)} description={W.description(record)} image={shareImagePath(record.ticker)} robots="noarchive">
+    <StockPage record={record} />
+  </Base>
+) : (
+  <Base title={W.INDEX.title} description={W.INDEX.description} image={INDEX_SHARE_IMAGE} robots="noarchive">
+    <IndexPage records={records} />
+  </Base>
+)}

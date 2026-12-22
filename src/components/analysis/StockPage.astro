@@ -1,0 +1,203 @@
+---
+// One stock page (stock-analyst-platform#4594), built from its committed record to the Designer's render
+// (stock-analyst-platform ai-team/design/assets/analysis-page-4594-2026-12-22). Every string is words.mjs.
+//
+// Captured text goes only through Astro's own interpolation, which escapes it (Security P-3). `set:html` takes
+// the drawings alone: art.mjs builds them from dates and figures that records.mjs has held to their shape.
+//
+// No script. What goes out of date is marked, and worker/analysis.js takes it off as the page is served:
+// `data-until`, `data-from`, `data-age-since`, and the run link's `data-run`.
+import * as A from "../../analysis/art.mjs";
+import * as W from "../../analysis/words.mjs";
+import { addDays, etMidnight } from "../../analysis/time.mjs";
+import Run from "./Run.astro";
+import Narrative from "./Narrative.astro";
+import "./analysis.css";
+
+interface Props {
+  record: any;
+}
+const { record: r } = Astro.props;
+
+const cut = r.reportNoticeFrom;
+const t = r.technicals;
+const chg = r.price.change;
+const day = W.etDay(r.asOf);
+const dayOne = etMidnight(addDays(day, 1));
+const dayTwo = etMidnight(addDays(day, 2));
+
+const p = r.peers;
+const returns = p ? [p.subjectReturn3m, ...p.rows.map((x: any) => x.return3m)].filter(Boolean).map(W.num) : [];
+const returnScale = p && { min: Math.min(0, ...returns), max: Math.max(0, ...returns), median: p.returnMedian ? W.num(p.returnMedian.median) : null };
+const peerRows = p
+  ? [{ ticker: r.ticker, marketCap: r.fundamentals?.marketCap, return3m: p.subjectReturn3m, peRatio: r.fundamentals?.peRatio, own: true }, ...p.rows.map((x: any) => ({ ...x, own: false }))]
+  : [];
+
+const moveRows = r.moves?.rows.filter((x: any) => x.low) ?? [];
+const moveEnds = moveRows.flatMap((x: any) => [x.low, x.high]).filter(Boolean).map(W.num);
+const moveScale = { min: Math.min(0, ...moveEnds), max: Math.max(0, ...moveEnds) };
+
+const f = r.fundamentals;
+const figures = f ? [f.marketCap ?? "—", f.peRatio ?? "—", f.eps ? `$${f.eps}` : "—"] : [];
+
+const projectionOn = Boolean(r.projection);
+const horizons = r.projection?.horizons ?? [];
+/** The horizon that is the last to come off; none when the record holds no price. */
+const last = horizons.reduce((a: any, h: any) => (!a || h.expiresAt > a.expiresAt ? h : a), null);
+const then = W.num(r.price.value);
+const prices = [then, ...horizons.map((h: any) => W.num(h.price))];
+const trackScale = { min: Math.min(...prices), max: Math.max(...prices) };
+const KEYS = ["near", "mid", "far"] as const;
+---
+<div class="stock-page">
+  <div class="lead">
+    <div>
+      <article class="card">
+        <h1>{W.heading(r)}</h1>
+        <p class="stamp">{W.stamp(r)}<span data-from={dayOne} data-until={dayTwo}>{W.AGE_ONE}</span><span data-from={dayTwo}>{W.AGE_MANY[0]}<span data-age-since={r.asOf}>2</span>{W.AGE_MANY[1]}</span></p>
+        <p class="before" data-from={cut}>{W.fromBefore(r)}</p>
+        <p class="price"><b>{r.price.value}</b>{chg && <span class={`chg ${chg.startsWith("+") ? "up" : "down"}`}>{chg.replace("-", "−")}</span>}<small>{W.priceTime(r)}</small></p>
+        <h2 class="headline">{W.headline(r)}</h2>
+        {r.chart && (
+          <Fragment>
+            <div class="chart chart--narrow"><Fragment set:html={A.priceChart(r, { w: 320, h: 144, fs: 12 })} /></div>
+            <div class="chart chart--wide"><Fragment set:html={A.priceChart(r, { w: 660, h: 270, fs: 14 })} /></div>
+          </Fragment>
+        )}
+        {t?.range52w && (
+          <div class="range"><span class="lab">{W.RANGE_LABEL}</span><span>${t.range52w.low}</span><span class="draw" set:html={A.rangeBar(r)} /><span>${t.range52w.high}</span></div>
+        )}
+        {r.report && <p class="next" data-until={cut}><a href={r.report.source} rel="noopener noreferrer">{W.nextReport(r)}</a></p>}
+        <p class="cardfoot"><a href={r.credits[0].href} rel="noopener noreferrer">{r.credits[0].text}</a><span>{W.address(r)}</span></p>
+      </article>
+      {last && <a class="jump" data-until={last.expiresAt} href="#projection">{W.jump(horizons.length)} ↓</a>}
+    </div>
+    <div>
+      <section class="sec summary">
+        <h2>{W.SUMMARY_HEADING}</h2>
+        <ul>{W.summarySentences(r).map((s: string) => <li>{s}</li>)}</ul>
+      </section>
+      <Run record={r} kind="side" />
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      {p && (
+        <section class="sec">
+          <h2>{W.PEERS_HEADING}</h2>
+          <h3>{W.peersHeadline(r)}</h3>
+          <div class="peers">
+            <div class="prow head"><span>Market cap</span><span>3-month return</span><span>P/E</span></div>
+            {peerRows.map((x: any) => (
+              <div class={x.own ? "prow own" : "prow"}>
+                <span><b>{x.ticker}</b>{x.marketCap && <small>{x.marketCap}</small>}</span>
+                {x.return3m ? <span class="draw" set:html={A.returnBar(x.return3m, { ...returnScale!, own: x.own })} /> : <span />}
+                <span>{x.return3m ?? "—"}</span>
+                <span>{x.peRatio ?? "—"}</span>
+              </div>
+            ))}
+            <div class="prow median"><span><b>{W.PEER_MEDIAN}</b></span><span></span><span>{p.returnMedian?.median ?? "—"}</span><span>{p.peRatioMedian?.median ?? "—"}</span></div>
+          </div>
+          <p class="note">{W.peersNote(r)}</p>
+        </section>
+      )}
+      {(r.moves || r.sensitivity) && (
+        <section class="sec">
+          {r.moves && (
+            <Fragment>
+              <h2>{W.MOVES_HEADING}</h2>
+              {moveRows.map((x: any) => (
+                <div class="mrow"><b>{W.span(x.sessions)}</b><span class="draw" set:html={A.movesBar(x, moveScale)} /><p>{W.movesRange(x)}</p><small>{W.movesLine(x)}</small></div>
+              ))}
+              <p class="note">{W.movesNote(r, projectionOn)}</p>
+            </Fragment>
+          )}
+          {r.sensitivity && (
+            <div class="sens">
+              <h3>{W.SENSITIVITY_HEADING}</h3>
+              <table>
+                <tbody>
+                  <tr><th>Against</th><th>Beta</th><th>Correlation</th></tr>
+                  {r.sensitivity.rows.map((x: any) => <tr>{W.sensitivityLine(x).map((c: string) => <td>{c}</td>)}</tr>)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+    <div>
+      {f && (
+        <section class="sec">
+          <h2>{W.FUNDAMENTALS_HEADING}</h2>
+          <dl class="figs">{W.fundamentalLabels(f).map((l: string, i: number) => <div><dt>{l}</dt><dd>{figures[i]}</dd></div>)}</dl>
+        </section>
+      )}
+      <Narrative heading={W.SECTOR_HEADING} units={r.sectorRegime} />
+      <Narrative heading={W.MACRO_HEADING} units={r.macro} />
+      {r.filings && (
+        <section class="sec">
+          <h2>{W.FILINGS_HEADING}</h2>
+          {r.filings.rows.length ? (
+            <Fragment>
+              <h3>{W.filingsKind(r)}</h3>
+              {r.filings.rows.map((x: any) => <p class="filing"><span>{W.dayLong(x.date)}</span><a href={x.url} rel="noopener noreferrer">{x.headline}</a></p>)}
+            </Fragment>
+          ) : (
+            <p class="filing">{W.noFilings(r)}</p>
+          )}
+        </section>
+      )}
+    </div>
+  </div>
+
+  {projectionOn && !last && (
+    <section class="proj off" id="projection" data-nosnippet>
+      <h2>{W.PROJECTION_HEADING}</h2>
+      <p>{W.allOff(r, "none")}</p>
+    </section>
+  )}
+  {last && (
+    <Fragment>
+      <section class="proj" id="projection" data-until={last.expiresAt} data-nosnippet>
+        <h2>{W.PROJECTION_HEADING}</h2>
+        <p class="intro">{W.projectionIntro(r)}</p>
+        <div class="hz">
+          {KEYS.map((key) => {
+            const h = horizons.find((x: any) => x.horizon === key);
+            if (!h) return <div class="h gone"><div class="top"><span class="lbl">{W.HORIZON_LABELS[key]}</span></div><p>{W.withheld(key)}</p></div>;
+            return (
+              <Fragment>
+                <div class="h" data-until={h.expiresAt}>
+                  <div class="top"><span class="lbl">{h.label}</span><span class="dt">{W.horizonDate(h)}</span></div>
+                  <p class="marker">{W.MARKER}</p>
+                  <div class="val"><b>{h.price}</b><span><span class="draw" set:html={A.track(W.num(h.price), then, trackScale)} /></span></div>
+                  <p>{h.thesis}</p>
+                  <p class="wrong"><strong>{W.WRONG}</strong>{h.condition}</p>
+                </div>
+                {h.expiresAt < last.expiresAt && (
+                  <div class="h gone" data-from={h.expiresAt}><div class="top"><span class="lbl">{h.label}</span></div><p>{W.passed(h)}</p></div>
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+        <p class="after">{W.NOT_YOURS}</p>
+      </section>
+      <section class="proj off" data-from={last.expiresAt} data-nosnippet>
+        <h2>{W.PROJECTION_HEADING}</h2>
+        <p>{W.allOff(r, W.cause(r, last))}</p>
+      </section>
+    </Fragment>
+  )}
+
+  <p class="links"><a href="/how-our-analysis-works">{W.HOW} →</a><a href="/analysis">{W.ALL} →</a></p>
+  <p class="credits">
+    {r.credits.map((c: any, i: number) => (
+      <Fragment>{i > 0 && " · "}{c.href ? <a href={c.href} rel="noopener noreferrer">{c.text}</a> : c.text}</Fragment>
+    ))}
+    {r.report && <Fragment>{" · "}<a href={r.report.source} rel="noopener noreferrer">{W.REPORT_CREDIT}</a></Fragment>}
+  </p>
+  <Run record={r} kind="bar" />
+</div>

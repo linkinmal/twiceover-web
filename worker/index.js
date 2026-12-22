@@ -42,6 +42,8 @@
 //                 typed, bookmarked and linked to while it was a static page, so the URL
 //                 has to keep working. It is the same mechanism, not an exception to it —
 //                 which is why it lives in this map rather than in a branch of its own.
+import { isAnalysisPath, livePage } from "./analysis.js";
+
 const APP_TRY_URL = "https://app.twiceover.io/";
 
 /**
@@ -300,9 +302,10 @@ export function readSupportRef(searchParams) {
  * string is NEVER spread or passed through — any other param a link generator or user
  * appended is dropped here, and so is any named param whose value is out of bounds.
  */
-export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false } = {}) {
+export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false, forwardCampaign = true } = {}) {
   const dest = new URL(baseUrl);
   for (const key of UTM_KEYS) {
+    if (key === "utm_campaign" && !forwardCampaign) continue;
     const value = searchParams.get(key);
     if (value) dest.searchParams.set(key, value);
   }
@@ -327,12 +330,22 @@ export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false 
 }
 
 /**
- * The home page's own controls, by route (stock-analyst-platform#4746): the `at` values each one may
- * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
- * carry `?at=book` and `?at=band`. `at` changes the metric's `path` and nothing else: buildAppRedirect
- * copies named keys only, so it never reaches the app.
+ * Whether a /go/try crossing may carry its campaign to the app. On a stock page's button (medium `analysis`
+ * or `analysis-search`) and on the app's copied link (source `share`) the campaign is the ticker, and the app
+ * writes a campaign beside the reader's subject key: a ticker next to a user identifier (Security S5,
+ * stock-analyst-platform#4594). The site's own row keeps it, where there is no identity.
  */
-const HOME_PRESSES = { "/go/try": ["box"], "/go/connect": ["book", "band"] };
+export function campaignMayCross(searchParams) {
+  return !(searchParams.get("utm_medium")?.startsWith("analysis") || searchParams.get("utm_source") === "share");
+}
+
+/**
+ * Our own pages' controls, by route (stock-analyst-platform#4746, #4594): the `at` values each one may
+ * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
+ * carry `?at=book` and `?at=band`; a stock page's "Run it now" carries `at=analysis`. `at` changes the
+ * metric's `path` and nothing else: buildAppRedirect copies named keys only, so it never reaches the app.
+ */
+const OWN_PRESSES = { "/go/try": ["box", "analysis"], "/go/connect": ["book", "band"] };
 
 /**
  * The `path` a /go/* click is recorded under: `/go/connect@book` for a known control's press sent from
@@ -342,7 +355,7 @@ const HOME_PRESSES = { "/go/try": ["box"], "/go/connect": ["book", "band"] };
  */
 export function pressPath(pathname, searchParams, fetchSite) {
   const at = searchParams.get("at");
-  if (fetchSite !== "same-origin" || !HOME_PRESSES[pathname]?.includes(at)) return pathname;
+  if (fetchSite !== "same-origin" || !OWN_PRESSES[pathname]?.includes(at)) return pathname;
   return `${pathname}@${at}`;
 }
 
@@ -377,6 +390,7 @@ export default {
         Response.redirect(
           buildAppRedirect(GO_DESTINATIONS[url.pathname], url.searchParams, {
             forwardTicker: url.pathname === "/go/try",
+            forwardCampaign: url.pathname !== "/go/try" || campaignMayCross(url.searchParams),
           }),
           302,
         ),
@@ -385,7 +399,17 @@ export default {
 
     // Serve the asset first, then record a page view only for real HTML documents. An AE
     // failure (e.g. quota) must never prevent the page from being served.
-    const response = await env.ASSETS.fetch(request);
+    //
+    // The stock pages are changed as they are served (worker/analysis.js). The asset is asked for bare, so no
+    // conditional header can get a 304 and leave the browser showing its own copy with an expired price.
+    const analysis = isAnalysisPath(url.pathname);
+    if (analysis && url.pathname !== url.pathname.toLowerCase()) {
+      return withCsp(Response.redirect(`${url.origin}${url.pathname.toLowerCase()}${url.search}`, 301));
+    }
+    let response = await env.ASSETS.fetch(analysis ? new Request(request.url, { method: request.method }) : request);
+    if (analysis && response.status === 200 && (response.headers.get("content-type") || "").includes("text/html")) {
+      response = await livePage(response, { searchParams: url.searchParams, referer: request.headers.get("referer"), now: new Date() });
+    }
     if (isHtmlPageView(request, response)) {
       const referrer = refererOrigin(request.headers.get("referer"), url.origin);
       try {
