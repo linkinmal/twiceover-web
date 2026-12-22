@@ -260,7 +260,7 @@ describe("scanBookForm", () => {
 
 describe("scanEntryForm", () => {
   const form = (attrs, inner) => `<form ${attrs} id="entry-form">${inner}</form>`;
-  const OK_INNER = '<input name="ticker" type="text" /><button type="submit">Analyze</button>';
+  const OK_INNER = '<input name="ticker" type="text" /><button type="submit" name="at" value="box">Analyze</button>';
 
   it("passes the shipped form shape", () => {
     expect(scanEntryForm(form('action="/go/try" method="get"', OK_INNER))).toEqual([]);
@@ -276,9 +276,19 @@ describe("scanEntryForm", () => {
     expect(failures).toEqual([expect.stringMatching(/method must be exactly "get"/)]);
   });
 
-  it("fails an input renamed or unnamed — only one key may serialize off this form", () => {
-    const renamed = scanEntryForm(form('action="/go/try" method="get"', '<input name="q" /><button type="submit">x</button>'));
-    const unnamed = scanEntryForm(form('action="/go/try" method="get"', '<input /><button type="submit">x</button>'));
+  it.each([
+    ["no name", '<button type="submit">Analyze</button>'],
+    ["another name", '<button type="submit" name="q" value="box">Analyze</button>'],
+    ["another value", '<button type="submit" name="at" value="book">Analyze</button>'],
+  ])("fails a button with %s — the press is named by one fixed pair and nothing else", (_case, button) => {
+    const failures = scanEntryForm(form('action="/go/try" method="get"', `<input name="ticker" />${button}`));
+    expect(failures).toEqual([expect.stringMatching(/must carry exactly name="at" value="box"/)]);
+  });
+
+  it("fails an input renamed or unnamed", () => {
+    const BUTTON = '<button type="submit" name="at" value="box">x</button>';
+    const renamed = scanEntryForm(form('action="/go/try" method="get"', `<input name="q" />${BUTTON}`));
+    const unnamed = scanEntryForm(form('action="/go/try" method="get"', `<input />${BUTTON}`));
     expect(renamed).toEqual([expect.stringMatching(/name must be exactly "ticker"/)]);
     expect(unnamed).toEqual([expect.stringMatching(/must carry name="ticker"/)]);
   });

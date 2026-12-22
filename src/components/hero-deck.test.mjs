@@ -1,5 +1,5 @@
 /**
- * The hero deck's eight cards (stock-analyst-platform#4411; site-prelaunch.md v2.51 §2 "Hero deck").
+ * The hero deck's six cards: one analysis, opened part by part (stock-analyst-platform#4746; #4411 for the drawings).
  *
  * Source-level, like `hero-outlook.test.mjs`. The dot list (`CARDS`) and the `.dcard` children are two
  * hand-kept lists that nothing else ties together; `hero-deck.js` is count-agnostic, so a card added
@@ -14,32 +14,34 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const deck = read("src/components/HeroDeck.astro");
 const unescape = (s) => s.replace(/&amp;/g, "&");
 
-// The slides, in server-rendered order: literal slide divs plus the two components that emit their own.
-const COMPONENT_LABELS = { PortfolioCard: "Your Portfolio", PositionCard: "Your position" };
+// The slides, in server-rendered order.
 function renderedSlides() {
   const body = deck.slice(deck.indexOf("<figure"));
-  const found = [];
-  const re = /<div role="group" aria-roledescription="slide" aria-label="([^"]+)"|<(PortfolioCard|PositionCard) variant="deck"/g;
-  for (let m; (m = re.exec(body)); ) found.push(m[1] ? unescape(m[1]) : COMPONENT_LABELS[m[2]]);
-  return found;
+  return [...body.matchAll(/<div role="group" aria-roledescription="slide" aria-label="([^"]+)"/g)].map((m) => unescape(m[1]));
 }
 const dotNames = () => JSON.parse(deck.match(/const CARDS = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
 
 describe("the dots and the cards are one list", () => {
-  it("has a dot for every card, in the same order, and eight of each", () => {
+  it("has a dot for every card, in the same order, the Macro card third", () => {
     const slides = renderedSlides();
-    expect.soft(slides).toHaveLength(8);
     expect.soft(dotNames()).toEqual(slides);
     expect.soft(slides).toEqual([
-      "Analysis", "Your Portfolio", "Your position", "Technicals & levels",
-      "Options & short interest", "Earnings history", "Insiders", "Macro & regime",
+      "Analysis", "Technicals & levels", "Macro & regime",
+      "Options & short interest", "Earnings history", "Insiders",
     ]);
   });
 
-  it("the component-backed slides still carry the labels this test assumes", () => {
-    for (const [file, label] of [["PortfolioCard", "Your Portfolio"], ["PositionCard", "Your position"]]) {
-      expect.soft(read(`src/components/${file}.astro`)).toContain(`"aria-label": "${label}"`);
-    }
+  it("holds no card of the reader's own positions: they are the block directly below", () => {
+    expect.soft(deck).not.toMatch(/<(PortfolioCard|PositionCard)\b/);
+  });
+
+  it("opens on the Analysis every time and holds it for 12 seconds, the others for 5", () => {
+    const js = read("public/js/hero-deck.js");
+    expect.soft(js).toContain("var front = 0;");
+    expect.soft(js).not.toContain("Math.random");
+    expect.soft(js).toContain("setTimeout(turn, front === 0 ? 12000 : 5000)");
+    expect.soft(js).toContain("setTimeout(turn, 12000)");
+    expect.soft(js).toContain("if (!paused && !hover && !reduce) next();");
   });
 });
 
@@ -47,25 +49,22 @@ describe("no plan or tier word in any card", () => {
   it("each note is `section · <data kind>`, and none names a plan", () => {
     const notes = [...deck.matchAll(/<span class="dcard__note">([^<]*)<\/span>/g)].map((m) => m[1]);
     expect.soft(notes).toEqual([
-      "section · price data", "section · options data", "section · earnings data",
-      "section · insider filings", "section · macro data",
+      "section · price data", "section · macro data", "section · options data",
+      "section · earnings data", "section · insider filings",
     ]);
-    // The deck's own source, and the notes the two components print.
-    const sources = [deck, read("src/components/PortfolioCard.astro"), read("src/components/PositionCard.astro")];
-    // "10b5-1 plan" is the insider-trading term (Insiders card), not a subscription plan.
-    const ownWords = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/10b5-1 plan|sw--plan|underPlan/g, "");
-    for (const src of sources) {
-      expect.soft(ownWords(src)).not.toMatch(/every plan|\bCore\b|\bPremium\b|\bFree\b|\bplan\b(?! \()|\btier\b/i);
-    }
+    // The deck's own source. The plan the read was run on is said once, in the caption under the deck
+    // (READ_CAPTION), never on a card. "10b5-1 plan" is the insider-trading term, not a subscription plan.
+    const ownWords = deck.replace(/\/\*[\s\S]*?\*\//g, "").replace(/10b5-1 plan|sw--plan|underPlan/g, "");
+    expect.soft(ownWords).not.toMatch(/every plan|\bCore\b|\bPremium\b|\bFree\b|\bplan\b(?! \()|\btier\b/i);
   });
 });
 
 // #4415 closed 2026-10-19: the product's Macro board shows the VIX and the S&P 500 (#4432/#4438).
-describe("card 8 draws the Macro board's tiles", () => {
+describe("card 3 draws the Macro board's tiles", () => {
   it("leads with the 10-year Treasury and inflation, each drawn from the read's own rows, with their source lines below", () => {
-    const macro = deck.slice(deck.indexOf('data-key="macro"'));
-    expect.soft(macro).toContain('<MacroTile row="treasury-10y" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />');
-    expect.soft(macro).toContain('<MacroTile row="inflation" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />');
+    const macro = deck.slice(deck.indexOf('data-key="macro"'), deck.indexOf('data-key="cone"'));
+    expect.soft(macro).toContain('<MacroTile row="treasury-10y" width={470} phoneWidth={259} board={READ_MACRO_BOARD} />');
+    expect.soft(macro).toContain('<MacroTile row="inflation" width={470} phoneWidth={259} board={READ_MACRO_BOARD} />');
     // The VIX and the S&P 500 are not licensed for this site's pages (Security, stock-analyst-platform#3046).
     expect.soft(macro).not.toContain('row="vix"');
     expect.soft(macro).not.toContain('row="sp500"');
@@ -97,9 +96,9 @@ describe("every fixture figure the deck reads exists", () => {
 describe("the v2.52 cards (stock-analyst-platform#4410, #4422)", () => {
   const band = read("src/components/OutlookBand.astro");
 
-  it("the deck's Outlook is the deck drawing, and the synthesis Outlook keeps its row", () => {
+  it("the deck's Outlook is the Analysis drawing, and the synthesis Outlook keeps its row", () => {
     expect.soft(deck).toContain("<OutlookBand deck />");
-    expect.soft(band).toContain("outlookDeckSvg()");
+    expect.soft(band).toContain('analysisCardSvg("desk") + analysisCardSvg("phone")');
     expect.soft(band).toContain("proof__hzrow"); // still rendered for the page's other Outlook
     expect.soft(read("src/styles/site.css")).not.toContain(".dcard--outlook .proof__hzrow");
   });

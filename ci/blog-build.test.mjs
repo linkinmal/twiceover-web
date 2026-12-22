@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEGRADED_FAR_LINE, EXMP_OUTLOOK } from "../src/charts/exmp-fixture.mjs";
+import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
 import { TOPIC_LABELS } from "../src/blog/labels.mjs";
 import { PLAYABLES, otherPlayables, playablesNewestFirst } from "../src/blog/playables.mjs";
 import { LOOKS } from "../src/blog/vocabulary.mjs";
@@ -95,8 +96,8 @@ describe("a post page", () => {
       expect.soft(d.querySelector('meta[name="twitter:image"]').content, `${slug} twitter:image`).toBe(card);
       expect.soft(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent).image, `${slug} JSON-LD`).toBe(card);
     }
-    // the index and the other list pages keep the site's rotating card
-    expect.soft(dom(dist, "blog/index.html").querySelector('meta[property="og:image"]').content).toBe("https://twiceover.io/og-card-path.png");
+    // the index and the other list pages keep the site's card
+    expect.soft(dom(dist, "blog/index.html").querySelector('meta[property="og:image"]').content).toBe(`https://twiceover.io/${SHARE_CARD_FILE}`);
   });
   it("carries one BlogPosting block whose dates are the visible dates, as the same New York instants", () => {
     const d = doc();
