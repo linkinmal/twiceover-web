@@ -10,7 +10,7 @@ look: "house"
 hit: "before its own investigation ended"
 image:
   src: "/blog-images/nvidia-huang-back-investigation-open.png"
-  alt: "Projected: $178, $192, $205. Market Data from Tiingo.com"
+  alt: "Our 23 Nov projection: $178, $192, $205. Market Data from Tiingo.com"
   source: "TwiceOver analysis of Nvidia, 23 Nov 2026, 10:56 a.m. New York"
   licence: "Own chart"
 sources: "Nvidia release, 23 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm; Nvidia release, 12 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvidiaannouncesceotransiti.htm; Nvidia Q3 results, 17 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm; Market Data from Tiingo.com | https://www.tiingo.com"
@@ -48,7 +48,7 @@ Kress remains finance chief, and Jones remains chair of the board.
 | Fri 20 | $125.53 | −27.7% |
 | Mon 23, Huang back | $165.05 | −5.0% |
 
-The stock fell 14.0% on Friday 20 November. Monday’s 31.5% gain put back most of the drop. It still left the stock 5% under its close on 11 November, the last one before the resignation was announced.
+By Friday 20 November the stock was 27.7% under its close on 11 November, the last one before the resignation was announced. Monday’s 31.5% gain put back most of that drop. It still left the stock 5% under.
 
 ## 4. The quarterly report had not come by Tuesday
 

@@ -12,7 +12,7 @@ figure:
   note: "4.5 Marvell shares at Monday's close, for each Lumentum share"
 image:
   src: "/blog-images/marvell-lumentum-offer-value.png"
-  alt: "4.5 shares, three closes. Market Data from Tiingo.com"
+  alt: "4.5 Marvell shares at three closes. Market Data from Tiingo.com"
   source: "Lumentum SEC filing, 2 Nov 2026; Tiingo daily closes"
   licence: "Own chart"
 sources: "Lumentum SEC filing | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169d8k.htm; Merger agreement | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169dex21.htm; Joint release | https://www.sec.gov/Archives/edgar/data/1633978/000119312526442758/d163169dex991.htm; Market Data from Tiingo.com | https://www.tiingo.com"

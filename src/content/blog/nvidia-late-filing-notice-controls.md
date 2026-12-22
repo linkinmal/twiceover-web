@@ -10,7 +10,7 @@ look: "paper-marker"
 hit: "should no longer be relied on"
 image:
   src: "/blog-images/nvidia-late-filing-notice-controls.png"
-  alt: "Nvidia on 7 Dec at $130.87. Market Data from Tiingo.com"
+  alt: "Nvidia on 7 Dec: $130.87, under its 200-day. Market Data from Tiingo.com"
   source: "Tiingo daily prices"
   licence: "Own chart"
 sources: "Nvidia late-filing notice, 4 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm; SEC Rule 12b-25 | https://www.law.cornell.edu/cfr/text/17/240.12b-25; Super Micro Nasdaq notice, 2024 | https://www.sec.gov/Archives/edgar/data/1375365/000137536524000033/smci-pressreleasenasdaqdef.htm; Reuters, 4 Dec 2026; Market Data from Tiingo.com | https://www.tiingo.com"
@@ -69,7 +69,7 @@ Nvidia has disclosed no such letter, and none would come before the extension en
 | Fri 4 Dec, the notice after the close | $138.81 | −7.8% |
 | Mon 7 Dec | $130.87 | −5.7% |
 
-Friday’s fall came during the session, before the notice was filed. Reuters tied it to a Semafor report that the 10-Q would likely be late. The day before, Huang had testified to the Senate Banking Committee. Monday’s fall came after traders had read the notice. The stock closed 45.3% below its October high.
+Friday’s fall came during the session, before the notice was filed. Reuters tied it to a Semafor report that the 10-Q would likely be late. The day before, Huang had testified to the Senate Banking Committee. Monday’s fall came after traders had read the notice. The stock closed 45.3% below its highest close, on 6 October.
 
 The picture above is the way TwiceOver’s technicals section draws Nvidia at Monday’s close, the last before this post was written. The stock sits 35% under its 200-day average of $201.48. The 50-day average, $192.83, crossed under the 200-day on 27 November, the pattern chart readers call a death cross. The RSI of 39.39 weighs the last 14 sessions’ gains against their losses on a scale of 0 to 100, and traders read under 30 as oversold. The 52-week range, from intraday lows and highs, runs from $124.50 on 20 November to $243.37.
 
