@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { scanPages, scanBlogScripts, scanEntryForm, scanWorkerSource, scanEntryUtm } from "./check-entry-box.mjs";
+import { scanPages, scanBlogScripts, scanEntryForm, scanBookForm, scanWorkerSource, scanEntryUtm } from "./check-entry-box.mjs";
 
 // The gate's own mutation tests (Security consult 0811: "a gate whose only proof is 'the
 // current build passes' is unfalsifiable by the gate itself"). Every negative case below
@@ -229,6 +229,32 @@ describe("scanPages — inline handlers", () => {
     const declared = { "terms/index.html": { inline: 0, external: 0 } };
     const failures = scanPages(page("terms/index.html", '<button onclick="go()">x</button>'), declared, cleanAssets);
     expect(failures).toEqual([expect.stringMatching(/inline event-handler attribute found/)]);
+  });
+});
+
+// stock-analyst-platform#4707: /book's stock box, from the switch day.
+describe("scanBookForm", () => {
+  const form = ({ open = 'action="/go/try" method="get"', extra = "", button = 'type="submit"' } = {}) =>
+    `<form class="entry-box" id="entry-form" ${open}><label for="entry-ticker">A stock</label><input id="entry-ticker" name="ticker" type="text" /><input type="hidden" name="utm_source" value="site" /><input type="hidden" name="utm_medium" value="book" /><input type="hidden" name="utm_campaign" value="record" />${extra}<button ${button}>Analyze</button></form>`;
+
+  it("passes the box as drawn", () => {
+    expect(scanBookForm(form())).toEqual([]);
+  });
+
+  it.each([
+    ["a post", { open: 'action="/go/try" method="post"' }],
+    ["another address", { open: 'action="https://example.com" method="get"' }],
+    ["a second typed field", { extra: '<input name="email" />' }],
+    ["a fourth hidden field", { extra: '<input type="hidden" name="uid" value="1" />' }],
+    ["a select", { extra: '<select name="x"></select>' }],
+    ["a button that overrides the form", { button: 'type="submit" formaction="https://example.com"' }],
+  ])("fails %s", (_name, over) => {
+    expect(scanBookForm(form(over))).not.toEqual([]);
+  });
+
+  it("fails a page with no box, or two", () => {
+    expect(scanBookForm("<p></p>")).not.toEqual([]);
+    expect(scanBookForm(form() + form())).not.toEqual([]);
   });
 });
 

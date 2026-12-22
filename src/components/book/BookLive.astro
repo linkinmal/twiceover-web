@@ -1,0 +1,327 @@
+---
+// /book from the switch day (stock-analyst-platform#4707, ADR 1195 Amendment 1): an AI's real account beside the
+// S&P 500, then every trade. The approved design is ai-team/design/assets/book-4707-2026-12-22 in
+// stock-analyst-platform; its drawings and derivations are src/book/art.mjs. Static: every figure is from
+// src/data/book.json, and only rows due at the build's New York moment are drawn (src/book/rule.mjs). The one
+// script is the stock box's typeahead, the same as the home page's (ci/check-entry-box.mjs declares it).
+import BookTrade from "./BookTrade.astro";
+import { isDue, sameDayOn } from "../../book/record.mjs";
+import { closedKey, daysBetween, dmd, entryShort, latestDay, md, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
+import { analysisHref } from "../../book/record.mjs";
+import { HEADLINE, SUB, how } from "../../book/words.mjs";
+
+interface Props {
+  book: any;
+  now: { day: string; afterClose: boolean };
+}
+const { book, now } = Astro.props;
+
+// Ledger order, due rows only: the one test of what may be drawn.
+const rows = book.rows.filter((r: any) => isDue(r.date, now, book));
+const held = positions(rows);
+const closeFor = (row: any) => held.closed.find((c) => c.row === row);
+const score = book.score ?? [];
+const words = scoreWords({ opened: book.opened, score });
+const chart = scoreSvg(score);
+const asOf = score.at(-1)?.date;
+
+const latest = latestDay(rows);
+const first = latest.rows.slice(0, 3);
+const rest = latest.rows.slice(3);
+const quiet = !!asOf && rows.length > 0 && asOf > latest.day;
+
+const OPEN_SHOWN = 8;
+const openCut = held.open.length > OPEN_SHOWN + 2 ? OPEN_SHOWN : held.open.length;
+const openGroups = [held.open.slice(0, openCut), held.open.slice(openCut)];
+const closedCut = held.closed.length > 8 ? 6 : held.closed.length;
+const closedGroups = [held.closed.slice(0, closedCut), held.closed.slice(closedCut)];
+const heldFor = (since: string) => {
+  const days = daysBetween(since, asOf ?? since);
+  return days <= 0 ? `opened ${md(since)}` : `held ${days} day${days === 1 ? "" : "s"}`;
+};
+
+const ROOM = "https://whop.com/twiceover";
+const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
+---
+<div class="bk">
+  <section class="bk-hero">
+    <div>
+      <h1>{HEADLINE}</h1>
+      <p class="bk-sub">{SUB}</p>
+      {!words && <p class="bk-stamp">The score appears after the first trading day’s close.</p>}
+    </div>
+    {words && (
+      <div>
+        <div class="bk-score">
+          <p class="bk-stamp">{words.stamp}</p>
+          <div class:list={["bk-board", { "bk-long": Math.max(words.head.length, words.bench.length) > 6 }]}>
+            <div><small>The AI</small><b class={`bk-${tone(words.s.per100)}`}>{words.head}</b></div>
+            <div class="bk-idx"><small>S&P 500</small><b>{words.bench}</b></div>
+          </div>
+          <p class="bk-unit">{words.unit}</p>
+          <p class="bk-tally">{words.tally.map((part) => <span>{part}</span>)}</p>
+          <div class="bk-scorechart" set:html={chart} />
+          <p class="bk-sig"><span>Real money</span><b>twiceover.io/book</b></p>
+        </div>
+        <a class="bk-more" href="#latest">See every trade ↓</a>
+      </div>
+    )}
+  </section>
+
+  <section class="bk-band section-ground section-ground--recessed" id="latest" aria-labelledby="bk-latest">
+    {rows.length === 0 ? (
+      <Fragment>
+        <h2 id="bk-latest">Latest trades</h2>
+        <p class="bk-lead">No trade yet.</p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <h2 id="bk-latest">Latest · {dmd(latest.day)}</h2>
+        {quiet && <p class="bk-lead">No new trade on {dmd(asOf)}.</p>}
+        <div class="bk-trades">{first.map((row: any) => <BookTrade row={row} closed={closeFor(row)} />)}</div>
+        {rest.length > 0 && (
+          <details class="bk-fold">
+            <summary>Show {rest.length} more from {md(latest.day)}</summary>
+            <div class="bk-trades">{rest.map((row: any) => <BookTrade row={row} closed={closeFor(row)} />)}</div>
+          </details>
+        )}
+      </Fragment>
+    )}
+  </section>
+
+  <section class="bk-band section-ground">
+    <div class="bk-split">
+      <div>
+        <h2>Open now</h2>
+        <p class="bk-lead">Opened since {md(book.opened)}. Tap one to see it against the analysis.</p>
+        {held.open.length === 0 && <p class="bk-small">Nothing is open.</p>}
+        {openGroups.map((group, i) => {
+          if (group.length === 0) return null;
+          const list = (
+            <div class="bk-rows">
+              {group.map((p) => (
+                <details class="bk-row">
+                  <summary>
+                    <span class="bk-tk">${p.row.t}</span>
+                    {/* Strikes may break after a slash, so a condor's four fit a 320px screen. */}
+                    <span>{structure(p.row).split("/").map((part, n) => <Fragment>{n > 0 && <Fragment>/<wbr /></Fragment>}{part}</Fragment>)}</span>
+                    <em><b>{entryShort(p.row)}</b>{heldFor(p.since)}</em>
+                  </summary>
+                  <div class="bk-inside">
+                    <BookTrade row={p.row.event === "roll" ? { ...p.row, event: "entry" } : p.row} head={false} />
+                  </div>
+                </details>
+              ))}
+            </div>
+          );
+          return i === 0 ? list : <details class="bk-fold"><summary>Show all {held.open.length} open</summary>{list}</details>;
+        })}
+      </div>
+      <div class="bk-closed">
+        {held.closed.length === 0 ? (
+          <Fragment>
+            <h2>Closed</h2>
+            <p class="bk-lead">Nothing closed yet.</p>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <h2>Closed: winners and losers</h2>
+            <ul class="bk-tiles">
+              {held.closed.map((c) => (
+                <li class:list={{ "bk-out": c.carried }}>
+                  <small>{c.t}</small>
+                  {c.pct != null || c.result != null ? <b class={`bk-${tone(c.result)}`}>{tileFigure(c)}</b> : <b class="bk-none">{tileFigure(c)}</b>}
+                </li>
+              ))}
+            </ul>
+            <p class="bk-key">{closedKey(book.opened, held.closed, words?.s.before ?? 0)}</p>
+            {closedGroups.map((group, i) => {
+              if (group.length === 0) return null;
+              const list = (
+                <div class="bk-rows">
+                  {group.map((c) => (
+                    <details class="bk-row">
+                      <summary>
+                        <span class="bk-tk">${c.t}</span>
+                        <span>{c.rolled ? "Rolled" : "Closed"} {md(c.date)}</span>
+                        <em>{c.pct != null || c.result != null ? <b class={`bk-${tone(c.result)}`}>{tileFigure(c)}</b> : tileFigure(c)}</em>
+                      </summary>
+                      <div class="bk-inside">
+                        <p class="bk-small">{closeWords(c)}{c.result != null ? ` ${signed(c.result)} a unit.` : ""}</p>
+                        {analysisHref(c.t) && <a class="bk-go" href={analysisHref(c.t)}>Analyze ${c.t} →</a>}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              );
+              return i === 0 ? list : <details class="bk-fold"><summary>Show all {held.closed.length} closed</summary>{list}</details>;
+            })}
+          </Fragment>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="bk-band section-ground section-ground--recessed">
+    <h2>How it works</h2>
+    <ol class="bk-steps">
+      {how(sameDayOn(book, now.day)).map(([title, text]) => <li><b>{title}</b><span>{text}</span></li>)}
+    </ol>
+  </section>
+
+  <section class="bk-band bk-ways section-ground">
+    <h2>Run the analysis the AI reads. On your stock.</h2>
+    {/* The home page's box, with the book's own campaign tags as fixed fields (ci/check-entry-box.mjs). */}
+    <form class="entry-box bk-box" id="entry-form" action="/go/try" method="get" novalidate>
+      <label class="visually-hidden" for="entry-ticker">A stock</label>
+      <div class="symbol-combobox entry-box__field-wrap">
+        <input id="entry-ticker" name="ticker" type="text" autocomplete="off" spellcheck="false" placeholder="A stock: NVDA" />
+      </div>
+      <input type="hidden" name="utm_source" value="site" />
+      <input type="hidden" name="utm_medium" value="book" />
+      <input type="hidden" name="utm_campaign" value="record" />
+      <button type="submit" class="entry-box__submit">Analyze</button>
+    </form>
+    <p class="bk-small">No account needed.</p>
+    <div class="bk-rooms">
+      <div class="bk-room">
+        <h3>Free room on Discord</h3>
+        <p>Each day’s trades, after the close.</p>
+        <a href={FREE_ROOM} target="_blank" rel="noopener noreferrer">Join the free room →</a>
+      </div>
+      <div class="bk-room">
+        <h3>Paid room, $39 a month</h3>
+        <p>Each trade while the market is open, with the full reason. On Whop.</p>
+        <a href={ROOM} target="_blank" rel="noopener noreferrer">See the paid room →</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  import { mountEntryBoxTypeahead } from "../../typeahead/ticker-typeahead.js";
+  mountEntryBoxTypeahead();
+</script>
+
+<style is:global>
+  /* Prefixed bk-: these sheets reach the drawings' markup and BookTrade.astro. */
+  .bk { --bk-up: var(--color-signal-positive, #14684B); --bk-down: var(--color-signal-negative, #A33028); --bk-bronze: var(--color-bronze-600, #8A5A12); line-height: 1.45; }
+  .bk h1, .bk h2, .bk h3 { font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); letter-spacing: -0.01em; margin: 0; }
+  .bk p { margin: 0; }
+  .bk h2 { font-size: 23px; line-height: 1.2; }
+  .bk svg { font-family: var(--font-family-sans); }
+  .bk-up { color: var(--bk-up); }
+  .bk-down { color: var(--bk-down); }
+  .bk-flat { color: var(--color-text-primary); }
+
+  .bk-hero { padding-block: 16px 20px; }
+  .bk .bk-hero h1 { font-size: 31px; line-height: 1.12; font-weight: 700; text-wrap: balance; }
+  .bk .bk-sub { color: var(--color-text-secondary); margin-top: 8px; line-height: 1.4; }
+  .bk-score { margin-top: 16px; background: var(--color-bg-raised); border: 2px solid var(--color-text-primary); border-radius: 14px; padding: 12px 14px 10px; }
+  .bk .bk-stamp { font-size: 13px; color: var(--color-text-muted); }
+  .bk-board { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  .bk-board div { display: flex; flex-direction: column; }
+  .bk-board div + div { border-left: 1px solid var(--color-border-strong); padding-left: 14px; }
+  .bk-board small { font-size: 15px; font-weight: 700; }
+  .bk-board b { font: 700 clamp(38px, 12.6vw, 50px)/1.05 var(--font-family-serif); white-space: nowrap; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .bk-board.bk-long b { font-size: clamp(30px, 10.4vw, 44px); }
+  /* Under 360px each size's floor, or the first figure touches the rule between them. */
+  @media (max-width: 359px) {
+    .bk-board b { font-size: 38px; }
+    .bk-board.bk-long b { font-size: 30px; }
+  }
+  .bk-board .bk-idx b, .bk-board .bk-idx small { color: var(--color-text-muted); }
+  .bk .bk-unit { font-size: 14px; color: var(--color-text-secondary); margin-top: 2px; }
+  .bk .bk-tally { display: flex; flex-wrap: wrap; column-gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--color-border-default); font-weight: 700; }
+  .bk-tally span + span::before { content: "· "; color: var(--color-text-muted); }
+  .bk-scorechart { margin-top: 8px; }
+  .bk-scorechart svg { width: 100%; height: auto; display: block; }
+  .bk .bk-sig { display: flex; justify-content: space-between; font-size: 13px; color: var(--color-text-muted); margin-top: 2px; }
+  .bk-sig b { color: var(--color-accent-default); }
+  .bk-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--font-weight-semibold); text-decoration: underline; }
+
+  .bk .bk-band { padding-block: 32px; }
+  .bk .bk-lead { color: var(--color-text-secondary); font-size: 14.5px; margin-top: 4px; }
+  .bk-trades { display: grid; gap: 12px; margin-top: 16px; }
+  .bk-trade { background: var(--color-bg-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; padding: 14px 12px; min-width: 0; }
+  .bk-trade header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .bk-tk { font: 700 19px var(--font-family-mono); }
+  .bk-verb { font-size: 14px; color: var(--color-text-muted); }
+  .bk .bk-structure { font: var(--font-weight-semibold) 16px var(--font-family-serif); margin-top: 2px; }
+  .bk-chart svg { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .bk .bk-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--color-text-secondary); margin-top: 4px; }
+  .bk-legend i { display: inline-block; width: 14px; margin-right: 5px; vertical-align: middle; }
+  .bk-legend .bk-line { border-top: 3px solid var(--bk-bronze); }
+  .bk-legend .bk-zone { height: 10px; background: color-mix(in srgb, var(--bk-bronze) 20%, transparent); }
+  .bk-stats { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+  .bk-stats dt { font-size: 12.5px; color: var(--color-text-muted); }
+  .bk-stats dd { margin: 0; font: var(--font-weight-semibold) 22px/1.2 var(--font-family-serif); white-space: nowrap; }
+  .bk .bk-small { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+  .bk .bk-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
+  .bk-result b { font: var(--font-weight-semibold) 34px/1.1 var(--font-family-serif); font-variant-numeric: tabular-nums; }
+  .bk-go { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--font-weight-semibold); margin-bottom: -10px; text-decoration: underline; }
+
+  .bk details > summary { cursor: pointer; list-style: none; }
+  .bk details > summary::-webkit-details-marker { display: none; }
+  .bk-rows { margin-top: 14px; border-top: 1px solid var(--color-border-strong); }
+  .bk-row { border-bottom: 1px solid var(--color-border-strong); }
+  .bk-row > summary { display: grid; grid-template-columns: 4.6rem 1fr auto 14px; gap: 8px; align-items: center; min-height: 56px; padding: 6px 0; }
+  .bk-row > summary .bk-tk { font-size: 16px; }
+  .bk-row > summary span { font-size: 14px; line-height: 1.3; }
+  .bk-row > summary em { font-style: normal; text-align: right; font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bk-row > summary em b { display: block; font-size: 16px; }
+  .bk-row > summary em b:not([class]) { color: var(--color-text-primary); }
+  .bk-row > summary::after { content: "+"; color: var(--color-text-muted); font-size: 18px; text-align: right; }
+  .bk-row[open] > summary::after { content: "−"; }
+  .bk-inside { padding: 0 0 14px; }
+  .bk-inside .bk-trade { border: 0; background: transparent; padding: 0; }
+  .bk-fold > summary { display: flex; align-items: center; min-height: 48px; color: var(--color-accent-default); font-weight: var(--font-weight-semibold); text-decoration: underline; }
+  .bk-fold[open] > summary { display: none; }
+
+  .bk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .bk-tiles li { background: var(--color-bg-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; text-align: center; padding: 5px 2px 6px; min-width: 0; }
+  .bk-tiles li.bk-out { border-style: dashed; background: transparent; }
+  .bk-tiles small { display: block; font: var(--font-weight-semibold) 11.5px var(--font-family-mono); color: var(--color-text-secondary); }
+  .bk-tiles b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bk-tiles b.bk-none { font-weight: var(--font-weight-regular); font-size: 11px; color: var(--color-text-muted); line-height: 21px; }
+  .bk .bk-key { font-size: 13px; color: var(--color-text-muted); margin-top: 8px; }
+  .bk-closed { margin-top: 32px; min-width: 0; }
+
+  .bk-steps { list-style: none; counter-reset: bk; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+  .bk-steps li { counter-increment: bk; display: grid; align-content: start; grid-template-columns: 28px 1fr; column-gap: 10px; }
+  .bk-steps li::before { content: counter(bk); grid-row: span 2; font: var(--font-weight-semibold) 20px var(--font-family-serif); color: var(--bk-bronze); }
+  .bk-steps b { font-weight: var(--font-weight-semibold); }
+  .bk-steps span { color: var(--color-text-secondary); font-size: 14.5px; }
+
+  .bk .bk-box { flex-direction: row; flex-wrap: nowrap; gap: 8px; margin: 14px 0 0; max-width: 30rem; }
+  .bk .bk-box .entry-box__field-wrap { flex: 1 1 auto; min-width: 0; }
+  .bk .bk-box input[type="text"] { width: 100%; min-height: 52px; }
+  .bk .bk-box .entry-box__submit { width: auto; min-height: 52px; }
+  .bk-rooms { display: grid; gap: 12px; margin-top: 28px; }
+  .bk-room { border-top: 1px solid var(--color-border-strong); padding-top: 12px; }
+  .bk .bk-room h3 { font-size: 17px; }
+  .bk .bk-room p { font-size: 14.5px; color: var(--color-text-secondary); margin-top: 2px; }
+  .bk-room a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--font-weight-semibold); text-decoration: underline; }
+  .bk .bk-ways { margin-block-end: calc(-1 * var(--space-800)); }
+
+  @media (min-width: 640px) {
+    .bk .bk-hero h1 { font-size: 40px; }
+    .bk-board b { font-size: 72px; }
+    .bk-board.bk-long b { font-size: 60px; }
+    .bk-trades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bk-steps { grid-template-columns: repeat(2, 1fr); gap: 20px 32px; }
+    .bk-rooms { grid-template-columns: 1fr 1fr; gap: 24px; }
+    .bk-tiles { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
+  }
+  @media (min-width: 960px) {
+    .bk-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: center; padding-block: 40px; }
+    .bk .bk-hero h1 { font-size: 52px; line-height: 1.08; }
+    .bk .bk-sub { font-size: 20px; margin-top: 16px; }
+    .bk-score { margin: 0; padding: 22px 28px 16px; }
+    .bk-trades { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bk-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 56px; align-items: start; }
+    .bk-steps { grid-template-columns: repeat(3, 1fr); }
+    .bk .bk-band { padding-block: 48px; }
+    .bk-closed { margin-top: 0; }
+  }
+</style>

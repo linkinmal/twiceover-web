@@ -11,6 +11,8 @@ import {
   dueDate,
   entryPriceText,
   exitRuleText,
+  isDue,
+  newYorkMoment,
   parseBook,
   partsText,
   publicRows,
@@ -110,6 +112,102 @@ describe("the copy step from the ledger", () => {
   });
 });
 
+// ADR 1195 Amendment 1: from `sameDayFrom` a row is public on the day of its fill, from 16:00 New York.
+describe("the switch to a same-day record", () => {
+  const FROM = "2026-12-30";
+  const at = (iso) => newYorkMoment(new Date(iso));
+  const fill = (date, t) => ({ ...AAA, date, t, public: undefined });
+  const ledger = (over = {}) => ({ opened: "2026-12-02", sameDayFrom: FROM, rows: [fill("2026-12-18", "AAA"), fill("2026-12-29", "BBB"), fill("2026-12-30", "CCC")], ...over });
+  const point = (date, per100) => ({ date, per100, spx: 2, trades: 6, up: 1, down: 2, open: 3, before: 4 });
+  const SCORE = [point("2026-12-18", -7), point("2026-12-29", -6), point("2026-12-30", -4)];
+  const tickers = (rows) => rows.map((r) => r.t);
+
+  it("leaves the file exactly as it was with no switch, and before the switch day, score and all", () => {
+    // The ledger as it stands the day before: it holds nothing filled later.
+    const eve = ledger({ rows: ledger().rows.filter((r) => r.date <= "2026-12-29") });
+    const { sameDayFrom, ...unset } = eve;
+    const day = at("2026-12-29T22:00:00Z");
+    const plain = bookFile(unset, day);
+    expect(plain.rows).toEqual([]);
+    expect(Object.keys(plain)).toEqual(["opened", "asOf", "waiting", "rows"]);
+    expect(bookFile(unset, day, SCORE)).toEqual(plain);
+    expect(bookFile(eve, day, SCORE)).toEqual(plain);
+  });
+
+  it("on the switch day copies every waiting row at once, and that day's own only from 16:00", () => {
+    const midday = bookFile(ledger(), at("2026-12-30T17:00:00Z"), SCORE);
+    expect(tickers(midday.rows)).toEqual(["AAA", "BBB"]);
+    expect(midday.waiting).toEqual([]); // today's is not "waiting": nothing of it leaves the ledger yet
+    expect(midday.sameDayFrom).toBe(FROM);
+    expect(midday.score.map((p) => p.date)).toEqual(["2026-12-18", "2026-12-29"]);
+    expect(bookFile(ledger(), at("2026-12-30T20:59:00Z")).rows).toHaveLength(2);
+    const closed = bookFile(ledger(), at("2026-12-30T21:00:00Z"), SCORE);
+    expect(tickers(closed.rows)).toEqual(["AAA", "BBB", "CCC"]);
+    expect(closed.score).toHaveLength(3);
+  });
+
+  it("holds the page to the hour too: a rebuild at midday shows nothing filled that day", () => {
+    const file = bookFile(ledger(), at("2026-12-30T21:00:00Z"));
+    expect(tickers(publicRows(file, at("2026-12-30T17:00:00Z")))).toEqual(["BBB", "AAA"]);
+    expect(tickers(publicRows(file, at("2026-12-30T21:00:00Z")))).toEqual(["CCC", "BBB", "AAA"]);
+    expect(waitingTrades(file, at("2026-12-30T17:00:00Z")).count).toBe(0);
+  });
+
+  it("never shows a row before its fill, and reads a half day, a holiday, a weekend and the small hours by the same clock", () => {
+    const sw = { sameDayFrom: "2026-12-23" };
+    expect(isDue("2026-12-31", at("2026-12-30T23:59:00Z"), sw)).toBe(false);
+    expect(isDue("2026-12-24", at("2026-12-24T18:30:00Z"), sw)).toBe(false); // half day, closed at 13:00, still waits
+    expect(isDue("2026-12-24", at("2026-12-24T21:00:00Z"), sw)).toBe(true);
+    expect(isDue("2026-12-31", at("2027-01-01T15:00:00Z"), sw)).toBe(true); // holiday
+    expect(isDue("2027-01-08", at("2027-01-09T05:30:00Z"), sw)).toBe(true); // 00:30 on a Saturday
+    expect(isDue("2027-01-11", at("2027-01-11T06:00:00Z"), sw)).toBe(false); // 01:00, an overnight fill
+    expect(newYorkMoment(new Date("2027-07-01T20:00:00Z")).afterClose).toBe(true); // 16:00 in daylight time
+  });
+
+  it("goes back to ten days without taking down a row already shown", () => {
+    const undone = ledger({ sameDayUntil: "2026-12-30" });
+    const file = bookFile(undone, at("2026-12-30T21:00:00Z"));
+    expect(tickers(file.rows)).toEqual(["AAA", "BBB"]);
+    expect(file.waiting).toEqual(["2026-12-30"]);
+    expect(dueDate("2026-12-30", file)).toBe("2027-01-14");
+  });
+
+  it("refuses a ledger that lost the switch after the record took it, a switch that is not a day, and one dated ahead of the file", () => {
+    const published = bookFile(ledger(), at("2026-12-30T21:00:00Z"));
+    const { sameDayFrom, ...stale } = ledger();
+    expect(() => bookFile(stale, at("2026-12-31T21:00:00Z"), [], published)).toThrow(/a stale ledger would take down rows/);
+    for (const bad of ["30 Dec", "2026-12-3", "", true]) expect(() => bookFile(ledger({ sameDayFrom: bad }), at("2026-12-30T21:00:00Z")), String(bad)).toThrow(/switch does not read/);
+    expect(() => parseBook({ ...published, sameDayFrom: "2027-01-04" })).toThrow(/is after the file was written/);
+  });
+
+  it("refuses a score that lost a published day, and takes one that grew or restated a figure", () => {
+    const published = bookFile(ledger(), at("2026-12-30T21:00:00Z"), SCORE);
+    const next = (score) => bookFile(ledger(), at("2026-12-31T21:00:00Z"), score, published);
+    expect(() => next([])).toThrow(/2026-12-18, 2026-12-29, 2026-12-30 and this one does not/); // no score.json
+    expect(() => next(SCORE.slice(0, 2))).toThrow(/the published score has 2026-12-30 and/); // an older one
+    expect(() => next([SCORE[0], SCORE[2], point("2026-12-31", -3)])).toThrow(/the published score has 2026-12-29 and/); // as long, with a hole
+    expect(next([...SCORE.slice(0, 2), point("2026-12-30", -5), point("2026-12-31", -3)]).score).toHaveLength(4);
+  });
+
+  it("takes the desk's public day for a same-day row, and no third day", () => {
+    const sameDayRow = { ...AAA, date: "2026-12-30", public: "2026-12-30" };
+    expect(() => bookFile(ledger({ rows: [sameDayRow] }), at("2026-12-30T21:00:00Z"))).not.toThrow();
+    expect(() => bookFile(ledger({ rows: [{ ...sameDayRow, public: "2027-01-04" }] }), at("2026-12-30T21:00:00Z"))).toThrow(/the site's calendar says 2027-01-14/);
+  });
+
+  it("holds a score point to two figures and counts of trades, one a day, inside the record", () => {
+    const published = bookFile(ledger(), at("2026-12-30T21:00:00Z"), SCORE);
+    for (const extra of [{ value: 1200 }, { size: 3 }, { mark: 4.2 }]) {
+      expect(() => bookFile(ledger(), at("2026-12-30T21:00:00Z"), [{ ...SCORE[0], ...extra }])).toThrow(/Unrecognized key/);
+    }
+    expect(() => parseBook({ ...published, score: [SCORE[1], SCORE[0]] })).toThrow(/oldest first/);
+    expect(() => parseBook({ ...published, score: [SCORE[0], SCORE[0]] })).toThrow(/one a day/);
+    expect(() => parseBook({ ...published, score: [point("2026-12-31", 1)] })).toThrow(/outside the record/);
+    expect(() => parseBook({ ...published, score: [{ ...SCORE[0], up: 4 }] })).toThrow(/more won, lost and open trades than trades/);
+    expect(() => parseBook({ ...published, score: [{ ...SCORE[0], open: 1.5 }] })).toThrow();
+  });
+});
+
 describe("the data contract", () => {
   it("accepts the ledger's rows as they are", () => {
     expect(() => book([BBB, AAA, CCC, EXIT])).not.toThrow();
@@ -135,11 +233,11 @@ describe("the data contract", () => {
     expect(() => book([{ ...EXIT, entered: "2026-11-30" }])).toThrow(/before the record opened, but not marked carriedIn/);
   });
 
-  it("holds no row in the committed file that is not yet due today, because this repository is public", () => {
+  it("holds no row in the committed file that is not yet due now, because this repository is public", () => {
     const committed = parseBook(JSON.parse(readFileSync(new URL("../data/book.json", import.meta.url), "utf8")));
-    const today = newYorkDay(new Date());
-    const early = committed.rows.filter((r) => dueDate(r.date) > today).map((r) => `${r.t} ${r.date}`);
-    expect(early, "a row in src/data/book.json before its public day is already public in git").toEqual([]);
+    const now = newYorkMoment(new Date());
+    const early = committed.rows.filter((r) => !isDue(r.date, now, committed)).map((r) => `${r.t} ${r.date}`);
+    expect(early, "a row in src/data/book.json before it is public is already public in git").toEqual([]);
   });
 });
 

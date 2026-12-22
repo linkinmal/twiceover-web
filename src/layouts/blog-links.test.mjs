@@ -27,9 +27,11 @@ describe("Blog links", () => {
   });
 
   it("puts footer Blog after the two explainer links and right before Terms, under the label Footer", () => {
-    // blog.md §1 ruling 10b: content links first (the explainers, then Blog), then the policies.
+    // blog.md §1 ruling 10b: content links first (the explainers, then Blog), then the policies. "Our trades"
+    // (/book) joins ahead of them from the book's switch day (stock-analyst-platform#4707).
     const links = hrefs(nav("Footer"));
-    expect(links.slice(0, 4)).toEqual(["/how-our-analysis-works", "/your-portfolio", "/blog", "/terms"]);
+    expect(links.slice(0, 5)).toEqual(["/book", "/how-our-analysis-works", "/your-portfolio", "/blog", "/terms"]);
+    expect(base).toContain('{ourTrades && <a href="/book">Our trades</a>}');
     expect(base).not.toContain("Policies and contact");
   });
 

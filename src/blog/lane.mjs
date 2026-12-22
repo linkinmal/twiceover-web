@@ -12,8 +12,8 @@
  *
  * A second exception (ADR 1090 Amendment 5, stock-analyst-platform#4707): a pull request that touches the book's
  * data file is a BOOK pull request. It passes only if that file is its one file, modified, a plain file under its
- * cap, JSON with exactly the contract's top-level keys, and holding no row that is not yet due on the real New York
- * day. Such a pull request may merge on green checks with no role review. Anything beside the file fails this
+ * cap, JSON with only the contract's top-level keys, and holding no row that is not yet due on the real New York
+ * clock (src/book/rule.mjs). Such a pull request may merge on green checks with no role review. Anything beside the file fails this
  * check, and the change is split: code and schema through the normal lane first, then the data alone.
  *
  * This module only decides. It reads nothing and runs nothing from the pull request: `ci/blog-lane.mjs`
@@ -27,7 +27,8 @@
  */
 import { readStrictFrontMatter } from "./frontmatter-grammar.mjs";
 import { isValidSlug, parsePublishTime } from "./publish.mjs";
-import { addTradingDays, isIsoDay, newYorkDay } from "../book/trading-days.mjs";
+import { isIsoDay } from "../book/trading-days.mjs";
+import { dueDate, isDue, newYorkMoment, switchProblems } from "../book/rule.mjs";
 
 export const POST_DIR = "src/content/blog/";
 /** The one post-image directory. Flat; `schema.mjs` allows `/blog-images/<name>` only. */
@@ -81,10 +82,10 @@ export const REGEN_LIMITS = Object.freeze({ textBytes: 200_000, pngBytes: 1_000_
 /** The book's data file (ADR 1090 Amendment 5): the only path a book pull request may touch. */
 export const BOOK_DATA = "src/data/book.json";
 export const BOOK_LIMITS = Object.freeze({ bytes: 500_000 });
-/** The file's top-level keys, exactly (src/book/record.mjs BookSchema; the build checks every field). */
-export const BOOK_KEYS = Object.freeze(["asOf", "opened", "rows", "waiting"]);
-/** The record's fixed delay, the same constant as src/book/record.mjs DELAY_TRADING_DAYS (pinned by a test). */
-export const BOOK_DELAY = 10;
+/** The file's top-level keys (src/book/record.mjs BookSchema; the build checks every field). */
+export const BOOK_KEYS = Object.freeze(["asOf", "opened", "rows", "sameDayFrom", "sameDayUntil", "score", "waiting"]);
+/** The keys that are there only from the switch day. Every other key is always there. */
+export const BOOK_SWITCH_KEYS = Object.freeze(["sameDayFrom", "sameDayUntil", "score"]);
 
 /** Whether a path is in a lane directory at all (allowed or not). */
 export const inLaneDir = (path) => LANE_PREFIXES.some((p) => path.startsWith(p));
@@ -273,8 +274,8 @@ async function evaluateRegen({ files, tree, readHead }) {
 /**
  * A book pull request (ADR 1090 Amendment 5). Exactly one file, the book's data file, modified in place. The lane
  * cannot run the build's schema (it installs nothing), so it checks what it can from main: the file is a plain blob
- * under its cap, it is JSON with exactly the contract's top-level keys, and no row's fill date is less than ten
- * trading days before the real New York day. The build checks every field.
+ * under its cap, it is JSON with only the contract's top-level keys, and no row is ahead of its public time on the
+ * real New York clock, under the switch the file itself declares. The build checks every field.
  */
 async function evaluateBook({ files, tree, readHead, now }) {
   const names = (f) => [f.filename, f.previous_filename].filter((x) => typeof x === "string");
@@ -309,25 +310,33 @@ export function bookDataProblems(bytes, now) {
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) return [`${show(BOOK_DATA)} is not a JSON object`];
   const keys = Object.keys(data).sort();
-  if (keys.join(",") !== BOOK_KEYS.join(",")) return [`${show(BOOK_DATA)} has the keys ${show(keys.join(","))}; the contract's are ${BOOK_KEYS.join(",")}`];
+  const required = BOOK_KEYS.filter((k) => !BOOK_SWITCH_KEYS.includes(k));
+  if (keys.some((k) => !BOOK_KEYS.includes(k)) || required.some((k) => !keys.includes(k))) {
+    return [`${show(BOOK_DATA)} has the keys ${show(keys.join(","))}; the contract's are ${required.join(",")}, and from the switch day ${BOOK_SWITCH_KEYS.join(",")}`];
+  }
   if (!Array.isArray(data.rows) || !Array.isArray(data.waiting)) return [`${show(BOOK_DATA)}: rows and waiting must be lists`];
-  const today = newYorkDay(now);
+  const at = newYorkMoment(now);
+  const today = at.day;
   const problems = [];
   if (!isIsoDay(data.asOf) || data.asOf > today) problems.push(`${show(BOOK_DATA)}: asOf ${show(data.asOf)} is not a day on or before today (${today})`);
+  const bad = switchProblems(data);
+  if (bad.length) return [...problems, ...bad.map((b) => `${show(BOOK_DATA)}: ${show(b)}`)];
+  // The switch is written from its own day: one dated ahead would be a promise, not a rule in force.
+  if (data.sameDayFrom != null && data.sameDayFrom > today) problems.push(`${show(BOOK_DATA)}: sameDayFrom ${show(data.sameDayFrom)} is after today (${today})`);
   for (const [i, row] of data.rows.entries()) {
     const date = row && typeof row === "object" ? row.date : undefined;
     if (!isIsoDay(date)) {
       problems.push(`${show(BOOK_DATA)}: rows[${i}] has no readable fill date`);
       continue;
     }
-    let due;
     try {
-      due = addTradingDays(date, BOOK_DELAY);
+      if (!isDue(date, at, data)) {
+        const due = dueDate(date, data);
+        problems.push(`${show(BOOK_DATA)}: rows[${i}] filled ${date} is public only from ${due}${due === date ? ", 16:00 New York" : ""}; today is ${today}`);
+      }
     } catch (e) {
       problems.push(`${show(BOOK_DATA)}: rows[${i}] ${show(e.message)}`);
-      continue;
     }
-    if (due > today) problems.push(`${show(BOOK_DATA)}: rows[${i}] filled ${date} is public only from ${due}; today is ${today}`);
   }
   return problems;
 }
