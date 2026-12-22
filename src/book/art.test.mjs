@@ -80,7 +80,7 @@ describe("a trade's words", () => {
 
   it("says the key under the tiles with the score's count, and only where a tile is dashed", () => {
     const carried = positions([{ date: "2027-01-04", t: "OLD", event: "exit", carriedIn: true }]).closed;
-    expect(closedKey("2026-12-02", carried, 15)).toBe("% is of the money at risk; $ is one unit. Dashed: 15 trades opened before Dec 2, when the score starts.");
+    expect(closedKey("2026-12-02", carried, 7)).toBe("% is of the money at risk; $ is one unit. Dashed: 7 trades opened before Dec 2, when the score starts.");
     expect(closedKey("2026-12-02", carried, 1)).toContain("Dashed: 1 trade opened before Dec 2");
     expect(closedKey("2026-12-02", carried, 0)).toContain("Dashed: trades opened before Dec 2");
     expect(closedKey("2026-12-02", positions([close("AAA")]).closed, 6)).toBe("% is of the money at risk; $ is one unit.");

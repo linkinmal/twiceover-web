@@ -119,7 +119,7 @@ describe("the switch to a same-day record", () => {
   const fill = (date, t) => ({ ...AAA, date, t, public: undefined });
   const ledger = (over = {}) => ({ opened: "2026-12-02", sameDayFrom: FROM, rows: [fill("2026-12-18", "AAA"), fill("2026-12-29", "BBB"), fill("2026-12-30", "CCC")], ...over });
   const point = (date, per100) => ({ date, per100, spx: 2, trades: 6, up: 1, down: 2, open: 3, before: 4 });
-  const SCORE = [point("2026-12-18", -5), point("2026-12-29", -4), point("2026-12-30", -3)];
+  const SCORE = [point("2026-12-18", -7), point("2026-12-29", -6), point("2026-12-30", -4)];
   const tickers = (rows) => rows.map((r) => r.t);
 
   it("leaves the file exactly as it was with no switch, and before the switch day, score and all", () => {
