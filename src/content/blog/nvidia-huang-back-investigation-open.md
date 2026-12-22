@@ -2,6 +2,7 @@
 title: "Nvidia took Jensen Huang back before its own investigation ended"
 description: "Nvidia’s board reinstated Jensen Huang on 22 November, 11 days after he resigned. Its release says the board’s investigation, opened after reports that a foreign intelligence effort had targeted him, will still run to its end."
 publishAt: "2026-11-24T09:00:00-05:00"
+updatedAt: "2026-12-22T10:45:00-05:00"
 topic: "reading-the-document"
 lens: "actuality"
 build: "picture-led"
@@ -9,10 +10,10 @@ look: "house"
 hit: "before its own investigation ended"
 image:
   src: "/blog-images/nvidia-huang-back-investigation-open.png"
-  alt: "TwiceOver’s analysis of Nvidia on 23 Nov at $167.76: $178, $192 and $205 projected"
+  alt: "Projected: $178, $192, $205. Market Data from Tiingo.com"
   source: "TwiceOver analysis of Nvidia, 23 Nov 2026, 10:56 a.m. New York"
   licence: "Own chart"
-sources: "Nvidia release, 23 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm; Nvidia release, 12 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvidiaannouncesceotransiti.htm; Nvidia Q3 results, 17 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm; Interactive Brokers daily prices"
+sources: "Nvidia release, 23 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm; Nvidia release, 12 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvidiaannouncesceotransiti.htm; Nvidia Q3 results, 17 Nov 2026 | https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "NVDA"
 terms: "nvidia ceo, ceo resignation, ceo return, 10-q, 8-k, 200-day moving average, 50-day moving average, colette kress, harvey jones"
 ---
@@ -47,7 +48,7 @@ Kress remains finance chief, and Jones remains chair of the board.
 | Fri 20 | $125.53 | −27.7% |
 | Mon 23, Huang back | $165.05 | −5.0% |
 
-Friday was the worst day in the run, a 14.0% fall. Monday’s 31.5% gain put back most of the drop. It still left the stock 5% under its close on 11 November, the last one before the resignation was announced.
+The stock fell 14.0% on Friday 20 November. Monday’s 31.5% gain put back most of the drop. It still left the stock 5% under its close on 11 November, the last one before the resignation was announced.
 
 ## 4. The quarterly report had not come by Tuesday
 
