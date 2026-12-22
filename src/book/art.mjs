@@ -86,7 +86,7 @@ export function stats(r) {
   const m = math(r);
   return [[firstFigure(r), usd(r.unit)], ...(m ? [["Max gain", usd(m.maxGain)], ["Max loss", usd(m.maxLoss)]] : [])];
 }
-/** "$4.95 debit", "$4.30 credit", "$36.90 a share". */
+/** "$4.45 debit", "$3.35 credit", "$41.25 a share". */
 export const entryShort = (r) => `${usd(r.unit)} ${r.kind === "shares" ? "a share" : rowIsDebit(r) ? "debit" : "credit"}`;
 
 export function priceWords(r) {
