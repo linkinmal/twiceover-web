@@ -1,0 +1,201 @@
+/**
+ * One anonymous analysis, read through a real browser: a fresh profile opens the app's own `?ticker=` door, and
+ * two things are kept, the admission response body and the text the page printed. No header, no cookie and no
+ * profile survives the run (Security P-2). Everything read is data: nothing on the page or in the response is
+ * ever run or followed (P-5).
+ *
+ * Chrome is driven over its DevTools protocol with Node's own WebSocket, so the site gains no dependency.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const ADMISSION_PATH = "/api/public/admission";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function until(what, fn, { timeoutMs, everyMs = 250 }) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(everyMs);
+  }
+}
+
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    let id = 0;
+    const pending = new Map();
+    const listeners = [];
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.id !== undefined) {
+        const p = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) p?.reject(new Error(`${p.method}: ${msg.error.message}`));
+        else p?.resolve(msg.result);
+      } else for (const fn of listeners) fn(msg.method, msg.params);
+    });
+    ws.addEventListener("error", () => reject(new Error(`could not reach the browser at ${url}`)));
+    ws.addEventListener("open", () =>
+      resolve({
+        send: (method, params = {}) =>
+          new Promise((res, rej) => {
+            pending.set(++id, { resolve: res, reject: rej, method });
+            ws.send(JSON.stringify({ id, method, params }));
+          }),
+        on: (fn) => listeners.push(fn),
+        close: () => ws.close(),
+      }),
+    );
+  });
+}
+
+/** Read what a reader sees. Runs in the page; returns plain strings. */
+const READ_PAGE = `(() => {
+  const sections = {};
+  for (const el of document.querySelectorAll('[data-engagement-section]')) {
+    const k = el.getAttribute('data-engagement-section');
+    sections[k] = ((sections[k] ?? '') + '\\n' + el.innerText).trim();
+  }
+  return { page: (document.querySelector('main') ?? document.body).innerText, sections };
+})()`;
+
+const READY = `(() => {
+  const box = document.querySelector('[data-engagement-section="outlook"]');
+  return Boolean(box) && !box.hasAttribute('aria-busy') && box.querySelectorAll('[data-hz-card]').length > 0;
+})()`;
+
+/** Open one horizon's "Why?" panel, read the pane that is on, close it. */
+const openCard = (horizon) => `(async () => {
+  const card = document.querySelector('[data-hz-card="${horizon}"]');
+  if (!card) return null;
+  const out = { card: card.innerText, dialog: null };
+  const button = card.querySelector('button.horizon-projection__open--why');
+  if (!button) return out;
+  button.click();
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    const pane = document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__pane--on');
+    const head = document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__head');
+    if (pane && head) {
+      out.dialog = {
+        head: head.innerText,
+        thesis: pane.querySelector('.horizon-why-dialog__thesis')?.innerText ?? null,
+        note: pane.querySelector('.horizon-why-dialog__note')?.innerText ?? null,
+      };
+      break;
+    }
+  }
+  document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__close')?.click();
+  await new Promise((r) => setTimeout(r, 200));
+  return out;
+})()`;
+
+/**
+ * `chromeArgs` and `stub` are the rehearsal's. `chromeArgs` holds the browser to a local server. `stub` answers
+ * every `/api/` request inside the browser, so against the real app nothing reaches its server.
+ *
+ * @param {{ appOrigin: string, ticker: string, chromePath?: string, headed?: boolean, timeoutMs?: number, chromeArgs?: string[], stub?: (method: string, pathname: string) => { status: number, type: string, body: string } }} o
+ * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object }>}
+ */
+export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
+  if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
+  const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
+  const chrome = spawn(
+    chromePath,
+    [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(headed ? [] : ["--headless=new"]), ...chromeArgs, "about:blank"],
+    { stdio: "ignore" },
+  );
+  let cdp;
+  try {
+    const portFile = join(profile, "DevToolsActivePort");
+    const port = await until("the browser to start", () => existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0], { timeoutMs: 20_000 });
+    const target = await until("a tab", async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"), { timeoutMs: 10_000 });
+    cdp = await connect(target.webSocketDebuggerUrl);
+
+    let admissions = 0;
+    let requestId = null;
+    let status = null;
+    let finished = false;
+    let failed = null;
+    let reached = 0;
+    cdp.on((method, p) => {
+      // At most one analysis per run, whatever the page does: every later admission request is refused here.
+      if (method === "Fetch.requestPaused" && stub) {
+        const a = stub(p.request.method, new URL(p.request.url).pathname);
+        const responseHeaders = [{ name: "content-type", value: a.type }, { name: "x-rehearsal", value: "1" }];
+        cdp.send("Fetch.fulfillRequest", { requestId: p.requestId, responseCode: a.status, responseHeaders, body: Buffer.from(a.body).toString("base64") }).catch(() => {});
+        return;
+      }
+      if (method === "Fetch.requestPaused") {
+        const isPost = p.request.method === "POST";
+        if (isPost) admissions++;
+        const answer = isPost && admissions > 1 ? cdp.send("Fetch.failRequest", { requestId: p.requestId, errorReason: "BlockedByClient" }) : cdp.send("Fetch.continueRequest", { requestId: p.requestId });
+        answer.catch(() => {});
+        return;
+      }
+      if (method === "Network.requestWillBeSent" && p.request.method === "POST" && new URL(p.request.url).pathname === ADMISSION_PATH) requestId ??= p.requestId;
+      // An `/api/` answer without the mark came from a server: the stub did not hold.
+      if (stub && method === "Network.responseReceived" && new URL(p.response.url).pathname.startsWith("/api/") && !Object.keys(p.response.headers).some((h) => h.toLowerCase() === "x-rehearsal")) reached++;
+      if (p.requestId !== requestId || requestId === null) return;
+      if (method === "Network.responseReceived") status = p.response.status;
+      if (method === "Network.loadingFinished") finished = true;
+      if (method === "Network.loadingFailed") failed = p.errorText;
+    });
+    await cdp.send("Network.enable", { maxResourceBufferSize: 20_000_000, maxTotalBufferSize: 40_000_000 });
+    // A service worker would fetch outside the tab, past the one-analysis guard below.
+    await cdp.send("Network.setBypassServiceWorker", { bypass: true });
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: stub ? "*/api/*" : `*${ADMISSION_PATH}` }] });
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    // Tall and still: every section is laid out and nothing is mid-animation when its text is read.
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 8000, deviceScaleFactor: 1, mobile: false });
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+
+    const url = new URL("/", appOrigin);
+    url.searchParams.set("ticker", ticker);
+    url.searchParams.set("utm_source", "qa");
+    await cdp.send("Page.navigate", { url: url.href });
+
+    const evaluate = async (expression) => {
+      const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
+      return r.result.value;
+    };
+
+    await until("the analysis request", () => requestId, { timeoutMs: 60_000 });
+    await until("the analysis to finish", () => finished || failed, { timeoutMs });
+    if (failed) throw new Error(`the analysis request failed: ${failed}`);
+    const got = await cdp.send("Network.getResponseBody", { requestId });
+    const body = got.base64Encoded ? Buffer.from(got.body, "base64").toString("utf8") : got.body;
+    if (status !== 200) throw new Error(`the analysis request answered ${status}: ${body.slice(0, 200)}`);
+
+    // The response is kept even if the page never settles: it is what was paid for.
+    let page = "";
+    let sections = {};
+    const horizons = {};
+    let pageError = null;
+    try {
+      await until("the page to finish drawing", () => evaluate(READY), { timeoutMs: 30_000 });
+      await sleep(1500);
+      ({ page, sections } = await evaluate(READ_PAGE));
+      for (const h of ["near", "mid", "far"]) horizons[h] = await evaluate(openCard(h));
+    } catch (e) {
+      pageError = e.message;
+      ({ page, sections } = await evaluate(READ_PAGE).catch(() => ({ page: "", sections: {} })));
+    }
+    if (reached) throw new Error(`${reached} request(s) reached the app's server in a run that must reach none`);
+    return { url: url.href, body, page, sections, horizons, pageError };
+  } finally {
+    cdp?.close();
+    chrome.kill("SIGKILL");
+    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}

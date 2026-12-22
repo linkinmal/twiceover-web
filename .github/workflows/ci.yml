@@ -39,6 +39,9 @@ jobs:
     # builds on the real clock; this expression is the control. scripts/deploy.sh also refuses BLOG_NOW, as a backstop.
     env:
       BLOG_NOW: ${{ github.event_name == 'pull_request' && '2100-01-01T00:00:00Z' || '' }}
+      # Likewise the stock pages (stock-analyst-platform#4594): built on a pull request so every gate reads them before
+      # ANALYSIS_LIVE releases them. A push builds what is released. deploy.sh refuses the variable.
+      ANALYSIS_PREVIEW: ${{ github.event_name == 'pull_request' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -53,6 +53,8 @@ import {
   postStrings,
   scanPage,
 } from "./content-rules.mjs";
+import { analysisFailures, clearedByPage } from "./analysis-rules.mjs";
+import { ANALYSIS_LIVE, DEFAULT_DATA_DIR, OFF } from "../src/analysis/config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // `--dist <dir> --content <dir>` check another build and its posts (the fixture build, ci/blog-build.test.mjs).
@@ -63,6 +65,7 @@ const arg = (name) => {
 };
 const dist = arg("--dist") ? resolve(arg("--dist")) : join(root, "dist");
 const blogContent = arg("--content") ? resolve(arg("--content")) : join(root, "src/content/blog");
+const records = arg("--records") ? resolve(arg("--records")) : join(root, DEFAULT_DATA_DIR);
 
 const EXPECTED_PAGES = [
   "index.html",
@@ -132,7 +135,11 @@ const listStrings = built.filter((b) => pageKind(b.rel, postSlugs) === "post").f
 // heading (ADR 1090 Amendment 3). The built post's h1 is the post file's title as rendered.
 const postTitles = built.filter((b) => pageKind(b.rel, postSlugs) === "post").map((b) => postHeading(b.html)).filter(Boolean);
 
-for (const page of built) failures.push(...scanPage({ ...page, disclaimer, postSlugs, listStrings, postTitles }));
+// A stock page quotes an analysis word for word, so a captured sentence that trips the word scan for an ordinary
+// reason ("sell-off") is cleared as that exact sentence, listed in the page's committed record.
+const cleared = clearedByPage(records);
+for (const page of built) failures.push(...scanPage({ ...page, disclaimer, postSlugs, listStrings, postTitles, cleared: cleared[page.rel] }));
+failures.push(...analysisFailures(built, { live: ANALYSIS_LIVE, off: OFF, event: process.env.GITHUB_EVENT_NAME }));
 
 // Control: with posts to show, the built home page carries at least one marked title. If it carries none, the strip
 // is gone or its marker was renamed, and the exemption above would be passing on a page it never looked at.

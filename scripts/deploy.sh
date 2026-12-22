@@ -25,6 +25,17 @@ if [ -n "${BLOG_CONTENT_DIR:-}" ]; then
   exit 1
 fi
 
+# The stock pages' two build switches (stock-analyst-platform#4594). ANALYSIS_PREVIEW builds pages that are not
+# released, so pull requests can check them; ANALYSIS_DATA_DIR builds them from made-up records. Neither ships.
+if [ -n "${ANALYSIS_PREVIEW:-}" ]; then
+  echo "ANALYSIS_PREVIEW is set (${ANALYSIS_PREVIEW}); a deploy publishes only what ANALYSIS_LIVE releases. Refusing." >&2
+  exit 1
+fi
+if [ -n "${ANALYSIS_DATA_DIR:-}" ]; then
+  echo "ANALYSIS_DATA_DIR is set (${ANALYSIS_DATA_DIR}); a deploy must publish the records in src/data/analysis. Refusing." >&2
+  exit 1
+fi
+
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
   echo "CLOUDFLARE_API_TOKEN is not set; the deploy step's environment supplies it. Refusing." >&2
   exit 1

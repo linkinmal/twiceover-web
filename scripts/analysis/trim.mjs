@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * The newest raw capture of a stock to its published record. Free: it reads two files and writes one.
+ *
+ *   node scripts/analysis/trim.mjs --ticker JPM [--captures <dir>] [--capture <one capture's folder>] [--out <dir>]
+ *
+ * It prints what it left out and why it refused what it refused. The refused text itself goes to refused.txt
+ * beside the raw capture, outside git, for a person to read: captured text is never put in front of an agent
+ * that runs this (Security P-5). Read both before committing the record.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { DEFAULT_DATA_DIR, OFF, PROJECTION_ON } from "../../src/analysis/config.mjs";
+import { STOCKS, stockFor } from "../../src/analysis/stocks.mjs";
+import { trim } from "../../src/analysis/trim.mjs";
+import { DEFAULT_CAPTURES } from "./capture.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const sha256 = (s) => `sha256:${createHash("sha256").update(s).digest("hex")}`;
+
+export function newestCapture(captures, ticker) {
+  const dir = join(captures, ticker);
+  const found = existsSync(dir) ? readdirSync(dir).filter((n) => existsSync(join(dir, n, "screen.json"))).sort() : [];
+  if (!found.length) throw new Error(`no capture of ${ticker} under ${captures}`);
+  return join(dir, found.at(-1));
+}
+
+export function trimCapture({ from, stock, projectionOn = PROJECTION_ON }) {
+  const body = readFileSync(join(from, "admission.ndjson"), "utf8");
+  const screenText = readFileSync(join(from, "screen.json"), "utf8");
+  return trim({ body, screen: JSON.parse(screenText), stock, projectionOn, hashes: { admission: sha256(body), screen: sha256(screenText) } });
+}
+
+export function main(argv, { log = console.log, stocks = STOCKS } = {}) {
+  const { values: a } = parseArgs({
+    args: argv,
+    options: { ticker: { type: "string" }, captures: { type: "string", default: DEFAULT_CAPTURES }, capture: { type: "string" }, out: { type: "string", default: join(root, DEFAULT_DATA_DIR) } },
+  });
+  const stock = stockFor(a.ticker, stocks);
+  if (!stock) throw new Error(`--ticker must name a stock in src/analysis/stocks.mjs`);
+  if (OFF.includes(stock.ticker)) throw new Error(`${stock.ticker} is switched off (src/analysis/config.mjs)`);
+  const from = a.capture ? resolve(a.capture) : newestCapture(resolve(a.captures), stock.ticker);
+  const { record, refused, warnings } = trimCapture({ from, stock });
+  const out = resolve(a.out);
+  mkdirSync(out, { recursive: true });
+  const file = join(out, `${stock.ticker}.json`);
+  writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
+  log(`Wrote ${file}`);
+  log(`As of ${record.asOfDisplay}. Projections: ${record.projection ? record.projection.horizons.map((h) => `${h.horizon} ${h.price} until ${h.expiresAt}`).join("; ") || "none" : "switched off"}`);
+  log(`Left out: ${record.leftOut.join(", ") || "nothing"}`);
+  const refusedFile = join(from, "refused.txt");
+  rmSync(refusedFile, { force: true });
+  if (refused.length) {
+    writeFileSync(refusedFile, refused.map((r) => `${r.section}: ${r.why}\n    ${r.text}\n`).join("\n"));
+    for (const r of refused) log(`Refused, ${r.section}: ${r.why}`);
+    log(`The refused text is in ${refusedFile}`);
+  }
+  for (const w of warnings) log(`WARNING: ${w}`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    main(process.argv.slice(2));
+  } catch (e) {
+    console.error(`Trim: ${e.message}`);
+    process.exit(1);
+  }
+}

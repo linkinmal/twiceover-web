@@ -1,0 +1,567 @@
+{
+  "v": 1,
+  "ticker": "EXMP",
+  "company": "Example Machinery Corp.",
+  "asOf": "2027-01-04T19:12:00.000Z",
+  "asOfDisplay": "4 Jan 2027, 14:12 ET",
+  "capturedAt": "2027-01-04T19:13:00.000Z",
+  "manifestRef": "exmp-manifest-0001",
+  "raw": {
+    "admission": "sha256:fixture",
+    "screen": "sha256:fixture"
+  },
+  "price": {
+    "value": "$48.20",
+    "change": "+1.2%",
+    "time": "Jan 4, 14:12 ET"
+  },
+  "report": {
+    "date": "2027-02-18",
+    "timing": "after the close",
+    "source": "https://www.sec.gov/Archives/edgar/data/1/exmp-next.htm"
+  },
+  "reportNoticeFrom": "2027-02-18T05:00:00.000Z",
+  "technicals": {
+    "rsi": "47",
+    "ma50": "46.10",
+    "ma200": "41.75",
+    "range52w": {
+      "low": "31.20",
+      "high": "55.40"
+    }
+  },
+  "chart": [
+    [
+      "2026-09-01",
+      40.2
+    ],
+    [
+      "2026-09-02",
+      40.52
+    ],
+    [
+      "2026-09-03",
+      40.84
+    ],
+    [
+      "2026-09-04",
+      41.14
+    ],
+    [
+      "2026-09-07",
+      41.43
+    ],
+    [
+      "2026-09-08",
+      41.69
+    ],
+    [
+      "2026-09-09",
+      41.92
+    ],
+    [
+      "2026-09-10",
+      42.12
+    ],
+    [
+      "2026-09-11",
+      42.28
+    ],
+    [
+      "2026-09-14",
+      42.41
+    ],
+    [
+      "2026-09-15",
+      42.49
+    ],
+    [
+      "2026-09-16",
+      42.54
+    ],
+    [
+      "2026-09-17",
+      42.55
+    ],
+    [
+      "2026-09-18",
+      42.53
+    ],
+    [
+      "2026-09-21",
+      42.47
+    ],
+    [
+      "2026-09-22",
+      42.39
+    ],
+    [
+      "2026-09-23",
+      42.28
+    ],
+    [
+      "2026-09-24",
+      42.15
+    ],
+    [
+      "2026-09-25",
+      42.02
+    ],
+    [
+      "2026-09-28",
+      41.87
+    ],
+    [
+      "2026-09-29",
+      41.73
+    ],
+    [
+      "2026-09-30",
+      41.6
+    ],
+    [
+      "2026-10-01",
+      41.48
+    ],
+    [
+      "2026-10-02",
+      41.37
+    ],
+    [
+      "2026-10-05",
+      41.3
+    ],
+    [
+      "2026-10-06",
+      41.25
+    ],
+    [
+      "2026-10-07",
+      41.24
+    ],
+    [
+      "2026-10-08",
+      41.26
+    ],
+    [
+      "2026-10-09",
+      41.32
+    ],
+    [
+      "2026-10-12",
+      41.42
+    ],
+    [
+      "2026-10-13",
+      41.55
+    ],
+    [
+      "2026-10-14",
+      41.73
+    ],
+    [
+      "2026-10-15",
+      41.94
+    ],
+    [
+      "2026-10-16",
+      42.18
+    ],
+    [
+      "2026-10-19",
+      42.45
+    ],
+    [
+      "2026-10-20",
+      42.74
+    ],
+    [
+      "2026-10-21",
+      43.04
+    ],
+    [
+      "2026-10-22",
+      43.36
+    ],
+    [
+      "2026-10-23",
+      43.69
+    ],
+    [
+      "2026-10-26",
+      44.01
+    ],
+    [
+      "2026-10-27",
+      44.32
+    ],
+    [
+      "2026-10-28",
+      44.62
+    ],
+    [
+      "2026-10-29",
+      44.9
+    ],
+    [
+      "2026-10-30",
+      45.15
+    ],
+    [
+      "2026-11-02",
+      45.37
+    ],
+    [
+      "2026-11-03",
+      45.56
+    ],
+    [
+      "2026-11-04",
+      45.71
+    ],
+    [
+      "2026-11-05",
+      45.82
+    ],
+    [
+      "2026-11-06",
+      45.9
+    ],
+    [
+      "2026-11-09",
+      45.94
+    ],
+    [
+      "2026-11-10",
+      45.94
+    ],
+    [
+      "2026-11-11",
+      45.9
+    ],
+    [
+      "2026-11-12",
+      45.84
+    ],
+    [
+      "2026-11-13",
+      45.74
+    ],
+    [
+      "2026-11-16",
+      45.63
+    ],
+    [
+      "2026-11-17",
+      45.5
+    ],
+    [
+      "2026-11-18",
+      45.36
+    ],
+    [
+      "2026-11-19",
+      45.22
+    ],
+    [
+      "2026-11-20",
+      45.08
+    ],
+    [
+      "2026-11-23",
+      44.95
+    ],
+    [
+      "2026-11-24",
+      44.83
+    ],
+    [
+      "2026-11-25",
+      44.74
+    ],
+    [
+      "2026-11-26",
+      44.67
+    ],
+    [
+      "2026-11-27",
+      44.63
+    ],
+    [
+      "2026-11-30",
+      44.63
+    ],
+    [
+      "2026-12-01",
+      44.66
+    ],
+    [
+      "2026-12-02",
+      44.73
+    ],
+    [
+      "2026-12-03",
+      44.84
+    ],
+    [
+      "2026-12-04",
+      44.99
+    ],
+    [
+      "2026-12-07",
+      45.18
+    ],
+    [
+      "2026-12-08",
+      45.4
+    ],
+    [
+      "2026-12-09",
+      45.65
+    ],
+    [
+      "2026-12-10",
+      45.92
+    ],
+    [
+      "2026-12-11",
+      46.22
+    ],
+    [
+      "2026-12-14",
+      46.53
+    ],
+    [
+      "2026-12-15",
+      46.85
+    ],
+    [
+      "2026-12-16",
+      47.17
+    ],
+    [
+      "2026-12-17",
+      47.49
+    ],
+    [
+      "2026-12-18",
+      47.8
+    ],
+    [
+      "2026-12-21",
+      48.09
+    ],
+    [
+      "2026-12-22",
+      48.36
+    ],
+    [
+      "2026-12-23",
+      48.61
+    ],
+    [
+      "2026-12-24",
+      48.82
+    ],
+    [
+      "2026-12-25",
+      49
+    ],
+    [
+      "2026-12-28",
+      49.14
+    ],
+    [
+      "2026-12-29",
+      49.24
+    ],
+    [
+      "2026-12-30",
+      49.3
+    ],
+    [
+      "2026-12-31",
+      49.33
+    ],
+    [
+      "2027-01-01",
+      49.32
+    ],
+    [
+      "2027-01-04",
+      49.27
+    ]
+  ],
+  "moves": {
+    "from": "2022-01-03",
+    "to": "2027-01-04",
+    "sinceListing": false,
+    "rows": [
+      {
+        "sessions": 10,
+        "endedHigher": "54%",
+        "median": "+0.6%",
+        "low": "−3.1%",
+        "high": "+4.2%"
+      },
+      {
+        "sessions": 63,
+        "endedHigher": "58%",
+        "median": "+3.9%",
+        "low": "−7.4%",
+        "high": "+13.5%"
+      },
+      {
+        "sessions": 126,
+        "endedHigher": "63%",
+        "median": "+8.8%",
+        "low": "−9.2%",
+        "high": "+24.1%"
+      }
+    ]
+  },
+  "fundamentals": {
+    "marketCap": "$5.8B",
+    "peRatio": "19.20",
+    "eps": "2.51",
+    "fiscalYear": 2025
+  },
+  "peers": {
+    "sector": "Special Industry Machinery",
+    "subjectReturn3m": "+12.4%",
+    "rows": [
+      {
+        "ticker": "PEERA",
+        "marketCap": "$8.1B",
+        "peRatio": "21.40",
+        "return3m": "+6.2%"
+      },
+      {
+        "ticker": "PEERB",
+        "marketCap": "$3.4B",
+        "peRatio": "17.85",
+        "return3m": "−2.8%"
+      },
+      {
+        "ticker": "PEERC",
+        "marketCap": "$12.6B",
+        "peRatio": "25.10",
+        "return3m": "+9.0%"
+      }
+    ],
+    "returnMedian": {
+      "median": "+6.2%",
+      "n": 3
+    },
+    "peRatioMedian": {
+      "median": "21.40",
+      "n": 3
+    }
+  },
+  "sensitivity": {
+    "sessions": 252,
+    "from": "2026-01-05",
+    "to": "2027-01-04",
+    "rows": [
+      {
+        "symbol": "XLI",
+        "against": "Sector ETF",
+        "beta": "1.14",
+        "correlation": "0.62"
+      },
+      {
+        "symbol": "SPY",
+        "against": "S&P 500",
+        "beta": "1.31",
+        "correlation": "0.55"
+      }
+    ]
+  },
+  "sectorRegime": [
+    {
+      "text": "Orders for factory equipment were little changed, and suppliers described longer approval times.",
+      "source": "U.S. Securities and Exchange Commission (EDGAR)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/exmp-10q.htm",
+      "date": "2026-11-05"
+    }
+  ],
+  "macro": [
+    {
+      "text": "The Federal Reserve held its policy rate steady and said incoming data would guide the next step.",
+      "scenarios": [
+        "If inflation keeps cooling, borrowing costs can ease through the year.",
+        "If it stalls, rates stay higher for longer."
+      ],
+      "source": "Federal Reserve",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261216a.htm",
+      "date": "2026-12-16"
+    },
+    {
+      "text": "Consumer prices rose more slowly than a year earlier, led by shelter.",
+      "source": "Bureau of Labor Statistics",
+      "url": "https://www.bls.gov/news.release/cpi.nr0.htm",
+      "date": "2026-12-10"
+    }
+  ],
+  "filings": {
+    "rows": [
+      {
+        "date": "2026-12-11",
+        "headline": "Unregistered sales of equity securities (8-K Item 3.02)",
+        "url": "https://www.sec.gov/Archives/edgar/data/1/000000000126000002/exmp-8k.htm"
+      }
+    ]
+  },
+  "leftOut": [
+    "disclaimer",
+    "macro",
+    "macro-calendar",
+    "omitted-layers"
+  ],
+  "cleared": [],
+  "projection": {
+    "horizons": [
+      {
+        "horizon": "near",
+        "label": "NEAR · 2 WEEKS",
+        "price": "$50.00",
+        "date": "2027-01-19",
+        "thesis": "The price holds above the 50-day average of 46.10 and the three-month return of 12.4% leads the peer median.",
+        "condition": "A close under 46.10, the 50-day average, would undo it.",
+        "expiresAt": "2027-01-18T19:12:00.000Z"
+      },
+      {
+        "horizon": "mid",
+        "label": "MID · 3 MONTHS",
+        "price": "$53.00",
+        "date": "2027-04-06",
+        "thesis": "A P/E of 19.20 sits under the peer median of 21.40 while earnings stay steady.",
+        "condition": "Two quarters of falling orders would undo it.",
+        "expiresAt": "2027-01-18T19:12:00.000Z"
+      },
+      {
+        "horizon": "far",
+        "label": "FAR · 6 MONTHS",
+        "price": "$45.00",
+        "date": "2027-07-07",
+        "thesis": "The sector's order data is flat, and a beta of 1.31 cuts both ways over six months.",
+        "condition": "A close under the 200-day average of 41.75 would undo it.",
+        "expiresAt": "2027-01-18T19:12:00.000Z"
+      }
+    ]
+  },
+  "credits": [
+    {
+      "text": "Market Data from Tiingo.com",
+      "href": "https://www.tiingo.com"
+    },
+    {
+      "text": "SEC EDGAR",
+      "href": "https://www.sec.gov/edgar"
+    },
+    {
+      "text": "TwiceOver AI synthesis",
+      "href": null
+    }
+  ]
+}
