@@ -7,7 +7,7 @@
  *    same Analysis card drawing its first screen shows. One per example, named by the read's day.
  *  - The /app card (`APP_CARD`, stock-analyst-platform#4598), whose phone is drawn by `phoneSvg`.
  *
- * **A new example gets a new file; no file is overwritten or deleted.** Every consumer caches on the URL
+ * **A new example gets a new site card file; no site card is overwritten or deleted.** Every consumer caches on the URL
  * (Meta: *"Use a new URL for the new image or the image won't be updated"*), so links already shared keep
  * the picture they were shared with. That includes the three cards this set replaced
  * (`og-card-path.png`, `-levels.png`, `-spread.png`) and `og-image.png`, which nothing draws any more.
