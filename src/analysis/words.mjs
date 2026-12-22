@@ -101,6 +101,23 @@ export const peersNote = (r) =>
   `Sector: ${r.peers.sector}. Medians over ${r.peers.returnMedian?.n ?? r.peers.rows.length} peers (P/E over ${r.peers.peRatioMedian?.n ?? 0}). P/E is trailing, from each company’s latest annual filing, so fiscal years vary.`;
 export const PEER_MEDIAN = "Peer median";
 
+// ── After its earnings reports (report-moves.mjs in the design folder). No average, no verdict, no price. ──
+export const REPORTS = {
+  heading: "After its earnings reports",
+  what: "From the closing price before each report to the next closing price.",
+  notShown: "move not shown",
+  notIn: "move not in yet",
+  /** A company name that ends in a period ("Netflix, Inc.") closes the sentence itself. */
+  none: (company) => `No earnings reports on record for ${company.replace(/\.$/, "")}.`,
+  noMoves: (company) => `We can’t show how the price moved after ${company}’s reports.`,
+  onRecord: (n) => `${n} ${n === 1 ? "report" : "reports"} on record.`,
+  missing: (n) => (n === 1 ? "One report is missing from this list." : `${n} reports are missing from this list.`),
+  /** Past the report cut, while that report is not a row. An unannounced date is never printed. */
+  afterCut: (r) => (r.report ? `The ${dayShort(r.report.date)} report is not in this list.` : "A newer report may not be in this list."),
+  source: "Report dates from company filings · ",
+};
+export const signedPct = (move) => (move > 0 ? `+${move.toFixed(1)}%` : move < 0 ? `−${Math.abs(move).toFixed(1)}%` : "0.0%");
+
 export const MOVES_HEADING = "How this stock has moved";
 export const movesNote = (r, projectionOn) =>
   `Every 2-week, 3-month and 6-month stretch from ${monthYear(r.moves.from)} to ${monthYear(r.moves.to)}${r.moves.sinceListing ? ", its whole listed history" : ""}. The dotted line is no change.${projectionOn ? " This is the past, not our projection." : ""}`;
@@ -174,7 +191,7 @@ export const ALL = "All stock analyses";
 
 // ── Search and sharing. No projected price, ever. ───────────────────────────
 export const title = (r) => `${r.company} (${r.ticker}) stock analysis | TwiceOver`;
-export function description(r) {
+export function description(r, moves = null) {
   const parts = [
     r.technicals && "the price against its 50-day and 200-day averages",
     r.technicals?.range52w && "its 52-week range",
@@ -184,7 +201,8 @@ export function description(r) {
     r.filings && "SEC filings",
   ].filter(Boolean);
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  return `${r.company} (${r.ticker}) as of ${dayLong(etDay(r.asOf))}: ${list}.`;
+  const also = moves?.rows.some((x) => x.move !== null) ? " Also how the price moved after recent earnings reports." : "";
+  return `${r.company} (${r.ticker}) as of ${dayLong(etDay(r.asOf))}: ${list}.${also}`;
 }
 export const shareAlt = (r) => `${r.company} (${r.ticker}), analysis as of ${dayLong(etDay(r.asOf))}: its daily closes with the 50-day and 200-day averages.`;
 /** The page's address as drawn in the card and the share image. The site serves these lowercase. */

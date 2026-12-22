@@ -6,6 +6,7 @@ import IndexPage from "../../components/analysis/IndexPage.astro";
 import StockPage from "../../components/analysis/StockPage.astro";
 import * as W from "../../analysis/words.mjs";
 import { loadRecords } from "../../analysis/records.mjs";
+import { reportMovesFor } from "../../analysis/report-moves.mjs";
 import { INDEX_SHARE_IMAGE, shareImagePath } from "../../analysis/share.mjs";
 
 export function getStaticPaths() {
@@ -13,15 +14,15 @@ export function getStaticPaths() {
   if (!records.length) return [];
   return [
     { params: { path: undefined }, props: { records } },
-    ...records.map((record) => ({ params: { path: record.ticker.toLowerCase() }, props: { record } })),
+    ...records.map((record) => ({ params: { path: record.ticker.toLowerCase() }, props: { record, moves: reportMovesFor(record.ticker) } })),
   ];
 }
 
-const { record, records } = Astro.props;
+const { record, records, moves } = Astro.props;
 ---
 {record ? (
-  <Base title={W.title(record)} description={W.description(record)} image={shareImagePath(record.ticker)} robots="noarchive">
-    <StockPage record={record} />
+  <Base title={W.title(record)} description={W.description(record, moves)} image={shareImagePath(record.ticker)} robots="noarchive">
+    <StockPage record={record} moves={moves} />
   </Base>
 ) : (
   <Base title={W.INDEX.title} description={W.INDEX.description} image={INDEX_SHARE_IMAGE} robots="noarchive">

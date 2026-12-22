@@ -9,6 +9,12 @@
 export const ANALYSIS_LIVE = Object.freeze([]);
 
 /**
+ * The report moves block (PM, 22 December): the tickers whose page shows it, switched on one at a time once QA has
+ * read the page with the block. A preview shows it for every stock in src/data/report-moves/reports.json.
+ */
+export const REPORT_MOVES_LIVE = Object.freeze([]);
+
+/**
  * "Our projection". On (stock-analyst-platform#4594). Off: the evidence-only form, which drops the section from
  * every page at build whatever the records hold, and makes the next trim leave the projections out of them.
  */

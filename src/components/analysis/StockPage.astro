@@ -12,12 +12,15 @@ import * as W from "../../analysis/words.mjs";
 import { addDays, etMidnight } from "../../analysis/time.mjs";
 import Run from "./Run.astro";
 import Narrative from "./Narrative.astro";
+import ReportMoves from "./ReportMoves.astro";
 import "./analysis.css";
 
 interface Props {
   record: any;
+  /** The report moves block, or null for none (report-moves.mjs). */
+  moves: { rows: any[]; missing: number } | null;
 }
-const { record: r } = Astro.props;
+const { record: r, moves } = Astro.props;
 
 const cut = r.reportNoticeFrom;
 const t = r.technicals;
@@ -84,6 +87,7 @@ const KEYS = ["near", "mid", "far"] as const;
 
   <div class="cols">
     <div>
+      {moves && <ReportMoves record={r} data={moves} />}
       {p && (
         <section class="sec">
           <h2>{W.PEERS_HEADING}</h2>
