@@ -9,12 +9,12 @@ look: "exhibit"
 hit: "no warning"
 image:
   src: "/blog-images/santa-claus-rally.png"
-  alt: "After 22 failed Santa rallies, US stocks rose over the rest of the year 18 times"
+  alt: "After 22 failed Santa rallies, four years fell. 2008 was by far the worst"
   source: "Kenneth R. French Data Library"
   licence: "Own chart"
-sources: "Stock Trader’s Almanac, 5 Jan 2026 | https://stocktradersalmanac.com/Alert/20260105.aspx; Jeffrey Hirsch, Dec 2026 | https://www.tumblr.com/jeffhirsch/836016900480892928/real-santa-claus-rally-what-it-could-tell-us; Kenneth R. French Data Library | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html; NYSE holidays and hours | https://www.nyse.com/trade/hours-calendars; Interactive Brokers daily prices"
+sources: "Stock Trader’s Almanac, 5 Jan 2026 | https://stocktradersalmanac.com/Alert/20260105.aspx; Jeffrey Hirsch, Dec 2026 | https://www.tumblr.com/jeffhirsch/836016900480892928/real-santa-claus-rally-what-it-could-tell-us; Kenneth R. French Data Library | https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html; NYSE holidays and hours | https://www.nyse.com/trade/hours-calendars"
 stocks: ""
-terms: "santa rally, santa rally dates, year-end rally, christmas rally, seasonality, stock market rhyme, yale hirsch, base rate, spy"
+terms: "santa rally, santa rally dates, year-end rally, christmas rally, seasonality, stock market rhyme, yale hirsch, base rate, s&p 500 seasonality"
 ---
 
 Wall Street has a rhyme about the Santa Claus rally: “If Santa Claus should fail to call, bears may come to Broad and Wall.” Bears are falling markets, and Broad and Wall is the corner where the New York Stock Exchange stands. Over the last 100 years, US stocks fell during Santa’s seven days 22 times. They rose over the rest of the year after 18 of those.
@@ -36,16 +36,16 @@ The table splits the 99 finished years by what the window did. The rest of the y
 | Years | 22 | 77 |
 | Rest of the year rose | 18 (82%) | 54 (70%) |
 | Average rest of the year | +13.1% | +11.1% |
-| Traded lower at some point | 21 (95%) | 65 (84%) |
+| Closed lower at some point | 21 (95%) | 65 (84%) |
 | Fell 10% or more at some point | 9 (41%) | 31 (40%) |
 
 Years that began with a failed rally rose a little more often. A gap that big, in one direction or the other, turns up by luck about two times in five, so it is no good omen.
 
-Two finished years sit on the line. The windows that ended in 1937 and 1946 gained 0.02% or less, and stocks fell over the rest of both years. Count them as failures and the score becomes 18 of 24, or 75%, against 72% after a good rally. The answer is the same.
+Two finished years sit on the line. The windows that ended in 1937 and 1946 gained 0.02% or less, and stocks fell over the rest of both years. Count them as failures and the score becomes 18 of 24, or 75%, against 72% after a good rally. The averages become +10.3% and +11.9%, still close.
 
-The last two rows test a softer version of the rhyme. Hirsch’s son Jeffrey runs the Almanac’s blog today. He says a failed rally tends to come before a bear market or a year when stocks can be bought cheaper later on. Cheaper prices did come later in 21 of the 22 failed years. They came in 86 of all 99 years, so the failed rally adds little. Falls of 10% or more came equally often after both.
+The last two rows test a softer version of the rhyme. Hirsch’s son Jeffrey edits the Almanac today. He says a failed rally tends to come before a bear market or a year when stocks can be bought cheaper later on. Cheaper prices did come later in 21 of the 22 failed years. They came in 86 of all 99 years, so the failed rally adds little. Falls of 10% or more came equally often after both.
 
-The Almanac’s own count is less generous. It follows the S&P 500, the index of about 500 large US companies, since 1950. It counts 17 failed rallies before January 2026, 12 of them followed by an up year. The average gain was “a tepid 6.7%”. The alert gives no matching figure for the good rallies.
+The Almanac’s own count is less generous. It follows the S&P 500, the index of about 500 large US companies, since 1950. It counts 17 failed rallies before January 2026, and 12 of those years ended up. The average gain was “a tepid 6.7%”. That is the whole calendar year, without dividends. On the measure in the table above, failed rallies since 1950 were followed by an average of +13.0%, and good ones by +12.4%.
 
 ## 3. Most of the worst years came after a good rally
 
@@ -70,15 +70,15 @@ The Almanac names 2000 and 2008 as the rhyme’s two big cases. Stocks fell 7% o
 
 ## 4. Three misses in a row
 
-On the S&P 500, Santa has now missed three times running. SPY, the fund that follows the index, shows the run. These are its price moves, without dividends.
+On the S&P 500, Santa has now missed three times running, in January 2024, 2025 and 2026. This is how the 100-year count has those three, with dividends included.
 
-| Window ended | SPY over the window | SPY over the rest of the year |
+| Window ended | The window | Rest of the year |
 |---|---|---|
-| January 2024 | −0.8% | +25.0% |
-| January 2025 | −0.5% | +15.2% |
-| January 2026 | −0.03% | +6.4% to 21 December |
+| January 2024 | −1.2% | +27.0% |
+| January 2025 | −0.3% | +17.1% |
+| January 2026 | +0.01% | +9.5% to 30 October |
 
-The 100-year count has the first two among its 22. It has January 2026 as a gain of 0.01%, because it adds dividends and smaller companies. The S&P 500 itself fell 0.11%.
+The first two are among the 22. January 2026 is not, because this count adds dividends and smaller companies. The S&P 500 itself fell 0.11%.
 
 ## 5. The rally itself still shows up, at less than half the size
 
