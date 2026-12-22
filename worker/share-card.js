@@ -38,19 +38,21 @@ export function cardWords(symbol) {
 }
 
 /**
- * The page a preview robot reads. `ticker` is the link's, already held to the ticker pattern, so no other text of
- * the request reaches the page. A symbol is listed when its picture is there.
+ * The page a preview robot reads. `ticker` and `tags` are the link's, already held to their patterns (index.js), so
+ * no other text of the request reaches the page. A symbol is listed when its picture is there. `og:url` keeps the
+ * tags: a service that sends a card's click there still sends one that counts as shared.
  */
-export async function previewPage(ticker, env) {
+export async function previewPage(ticker, tags, env) {
   const listed = ticker && (await env.ASSETS.fetch(new Request(SITE + cardPath(ticker), { method: "HEAD" }))).ok;
   const symbol = listed ? ticker : null;
   const { title, description, alt } = cardWords(symbol);
-  const tags = [
+  const query = [...(ticker ? [["ticker", ticker]] : []), ...tags].map(([key, value]) => `${key}=${value}`).join("&amp;");
+  const properties = [
     ["og:title", title],
     ["og:description", description],
     ["og:type", "website"],
     ["og:site_name", "TwiceOver"],
-    ["og:url", `${SITE}/go/try${ticker ? `?ticker=${ticker}` : ""}`],
+    ["og:url", `${SITE}/go/try${query ? `?${query}` : ""}`],
     ["og:image", SITE + cardPath(symbol)],
     ["og:image:width", "1200"],
     ["og:image:height", "630"],
@@ -62,7 +64,7 @@ export async function previewPage(ticker, env) {
     "<head>",
     '<meta charset="utf-8">',
     `<title>${title}</title>`,
-    ...tags.map(([name, value]) => `<meta property="${name}" content="${value}">`),
+    ...properties.map(([name, value]) => `<meta property="${name}" content="${value}">`),
     '<meta name="twitter:card" content="summary_large_image">',
     "</head>",
     `<body><p>${description}</p></body>`,

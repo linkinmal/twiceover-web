@@ -57,21 +57,31 @@ describe("a preview robot on /go/try", () => {
     expect(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
   });
 
-  it("carries the Designer's words, the symbol's picture and an address with no campaign", async () => {
+  it("carries the Designer's words, the symbol's picture and the link's own address", async () => {
     const { html } = await ask("/go/try?ticker=nvda&utm_source=share&utm_campaign=NVDA&x=%22%3E", ROBOTS[0]);
     expect(Object.fromEntries(["og:title", "og:description", "og:type", "og:site_name", "og:url", "og:image", "og:image:width", "og:image:height", "og:image:alt", "twitter:card"].map((n) => [n, meta(html, n)]))).toEqual({
       "og:title": "$NVDA: our projected prices",
       "og:description": "Our analysis of NVDA: projected prices with their dates, and what would prove each one wrong. No account needed.",
       "og:type": "website",
       "og:site_name": "TwiceOver",
-      "og:url": "https://twiceover.io/go/try?ticker=NVDA",
+      "og:url": "https://twiceover.io/go/try?ticker=NVDA&amp;utm_source=share&amp;utm_campaign=NVDA",
       "og:image": "https://twiceover.io/share-card/1/NVDA.png",
       "og:image:width": "1200",
       "og:image:height": "630",
       "og:image:alt": "TwiceOver. $NVDA, our projected prices at 2 weeks, 3 months and 6 months.",
       "twitter:card": "summary_large_image",
     });
-    expect(html).not.toMatch(/utm_|x=/);
+    expect(html).not.toMatch(/x=|%22/);
+  });
+
+  it.each([
+    ["the app's copied link", "utm_source=share&utm_medium=app&utm_campaign=NVDA", "&amp;utm_source=share&amp;utm_medium=app&amp;utm_campaign=NVDA"],
+    ["markup, a line break and a long run", `utm_source=%22%3E%3Cscript%3E&utm_medium=a%0D%0Ab&utm_campaign=${"a".repeat(65)}`, ""],
+    ["an empty tag, a space, a tag we do not know", "utm_source=&utm_medium=a+b&utm_term=x&at=box", ""],
+  ])("keeps on og:url only the tags fit to print: %s", async (_name, query, kept) => {
+    const { html } = await ask(`/go/try?ticker=NVDA&${query}`, ROBOTS[0]);
+    expect(meta(html, "og:url")).toBe(`https://twiceover.io/go/try?ticker=NVDA${kept}`);
+    expect(html).not.toContain("<script");
   });
 
   it.each([

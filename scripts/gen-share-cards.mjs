@@ -57,9 +57,17 @@ export function cardSvg(symbol, c) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${c.field}"/>${mark}${text("TwiceOver", 626, 86, 36, c.paper, "Source Serif 4")}${body}${horizons}</svg>`;
 }
 
+/** The card's fonts, or no card: without them resvg draws every card with no words and says nothing. */
+export function fontFiles(folder = join(root, "scripts/og-fonts")) {
+  return FACES.map((face) => {
+    const file = join(folder, face);
+    if (!existsSync(file)) throw new Error(`a share card font is not there: ${file}`);
+    return file;
+  });
+}
+
 export function cardPng(symbol, colours) {
-  const fontFiles = FACES.map((f) => join(root, "scripts/og-fonts", f));
-  return new Resvg(cardSvg(symbol, colours), { font: { loadSystemFonts: false, fontFiles, defaultFontFamily: "Source Sans 3" } }).render().asPng();
+  return new Resvg(cardSvg(symbol, colours), { font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: "Source Sans 3" } }).render().asPng();
 }
 
 /**

@@ -13,7 +13,9 @@
  *         ("sell-off"). Reviewed in the pull request that adds them.
  *
  * A record does not build without both dates and their sources. After a company reports, move `next` on to
- * its following report and set `last`.
+ * its following report and set `last`. Moving `last` needs that report's row in
+ * src/data/report-moves/reports.json in the same pull request (`pending: true` until its next close is final;
+ * report-moves.mjs says the rest), or the tests stop it.
  *
  * Dates read at their sources on 22 December 2026.
  */

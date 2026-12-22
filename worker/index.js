@@ -172,6 +172,14 @@ export function readUtm(searchParams) {
   return utm;
 }
 
+/** A tag a preview's page may repeat: a short run of letters, digits, "-" and "_", as every tag we write is. */
+const SHARE_TAG = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The link's UTM tags that are fit to print, as [key, value] pairs. Any other key or value is left off. */
+export function readShareTags(searchParams) {
+  return UTM_KEYS.map((key) => [key, searchParams.get(key)]).filter(([, value]) => value !== null && SHARE_TAG.test(value));
+}
+
 /**
  * Origin only of the referring site (e.g. "https://google.com"), never the full URL or
  * query string. "" when absent, malformed, or same-origin (an internal nav is not a
@@ -383,7 +391,7 @@ export default {
     // A robot drawing the card of a shared link asks here (stock-analyst-platform#4594). It gets the card's page
     // instead of the app, and writes no row: its fetch is not a visit.
     if (url.pathname === "/go/try" && isPreviewRobot(request)) {
-      return withCsp(await previewPage(readTicker(url.searchParams), env));
+      return withCsp(await previewPage(readTicker(url.searchParams), readShareTags(url.searchParams), env));
     }
 
     // MQ2 — a /go/* CTA click. Log, then 302 to the app forwarding only the named,

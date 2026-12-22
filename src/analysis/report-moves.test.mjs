@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { reportList, reportMovesFor, stockMoves } from "./report-moves.mjs";
+import { refuseSurplus, reportList, reportMovesFor, stockMoves } from "./report-moves.mjs";
 import { STOCKS } from "./stocks.mjs";
 
 const url = (n) => `https://www.sec.gov/Archives/edgar/data/1/exmp-${n}.htm`;
@@ -91,18 +91,34 @@ describe("the switch", () => {
   });
 });
 
-// The committed list, against the stock list: every page's stock has its reports, up to its last one, each
-// linked on sec.gov. The moves themselves are checked when a page is built with them.
-describe("the committed reports", () => {
-  const reports = JSON.parse(readFileSync(new URL("../data/report-moves/reports.json", import.meta.url), "utf8"));
+describe("a line of the answer no report asks for", () => {
+  it.each([
+    ["a stock the list does not hold", moved("2026-10-20", 1, "amc", "OTHER")],
+    ["a report the list no longer holds", moved("2025-10-21", 1)],
+    ["a second line for one report", moved("2026-10-20", 9.4)],
+  ])("stops the build: %s", (_name, extra) => {
+    expect(() => refuseSurplus({ EXMP: ENTRY }, answerFor([...ANSWER.rows, extra]))).toThrow(`no report asks for: ${extra.t} ${extra.date}`);
+  });
+});
 
-  it("lists four reports for each stock, the newest being its last report", () => {
+// The committed list and answer, against the stock list, with the switch off or on: every page's stock would
+// draw, and the answer holds nothing more.
+describe("the committed reports and moves", () => {
+  const committed = (name) => JSON.parse(readFileSync(new URL(`../data/report-moves/${name}`, import.meta.url), "utf8"));
+  const reports = committed("reports.json");
+  const answer = committed("answer.json");
+
+  it("draw every stock's four reports, up to its last one", () => {
     expect(Object.keys(reports).sort()).toEqual(STOCKS.map((s) => s.ticker).sort());
     for (const s of STOCKS) {
-      const { reports: rows } = reports[s.ticker];
-      expect.soft(rows, s.ticker).toHaveLength(4);
-      expect.soft(rows[0].date, s.ticker).toBe(s.last.date);
+      const entry = reports[s.ticker];
+      expect.soft(entry.reports.length + (entry.missing ?? 0), s.ticker).toBe(4);
+      expect.soft(() => stockMoves(s.ticker, entry, answer, s), s.ticker).not.toThrow();
     }
+  });
+
+  it("hold no move that no report asks for", () => {
+    expect(() => refuseSurplus(reports, answer)).not.toThrow();
   });
 
   it("is a request the route takes: at most 40 reports, 8 a ticker, 20 days apart", () => {
