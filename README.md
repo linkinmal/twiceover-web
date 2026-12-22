@@ -56,6 +56,9 @@ the new PNG and `scripts/og-cards/analysis.svg`:
 npm run gen:og-cards
 ```
 
+Some tests still state figures of the current example, so `npm test` names them after a refresh. Update
+them in the same pull request.
+
 ## The share card
 
 The image a shared link renders (X, Slack, iMessage, the preview in an AI answer) is the home page's
