@@ -10,8 +10,9 @@ const SITE = "https://twiceover.io";
  *  keeps a picture by its address. */
 export const cardPath = (symbol) => `/share-card/1/${symbol ?? "no-symbol"}.png`;
 
-/** The robots that draw a link's card: the group of their own in public/robots.txt. */
-export const PREVIEW_ROBOTS = /Twitterbot|Discordbot|Slackbot-LinkExpanding|LinkedInBot|facebookexternalhit|TelegramBot/i;
+/** The robots that draw a link's card: the group of their own in public/robots.txt. "WhatsApp/" counts only at the
+ *  start, where WhatsApp's and Signal's link previews write it: a reader's in-app browser names itself further on. */
+export const PREVIEW_ROBOTS = /Twitterbot|Discordbot|Slackbot-LinkExpanding|LinkedInBot|facebookexternalhit|TelegramBot|redditbot|^WhatsApp\//i;
 
 /** The one reading of the browser's name in this Worker, and ci/check-worker-source.mjs holds it to this statement:
  *  tested against the list above and gone, never bound, stored or passed on. */

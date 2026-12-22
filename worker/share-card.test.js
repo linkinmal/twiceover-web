@@ -26,6 +26,11 @@ const ROBOTS = [
   "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)",
   "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
   "TelegramBot (like TwitterBot)",
+  "Mozilla/5.0 (compatible; redditbot/1.0; +http://www.reddit.com/feedback)",
+  "WhatsApp/2.22.20.72 A",
+  "WhatsApp/2.22.19.78 I",
+  // Signal's apps, on Android, iOS and desktop.
+  "WhatsApp/2",
   // Messages on an iPhone, as third parties report it.
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
 ];
@@ -36,6 +41,8 @@ const PEOPLE = [
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/500.0]",
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 LinkedInApp",
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone",
+  // An in-app browser that names WhatsApp after the browser's own string is a reader, not a preview.
+  "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.20.89",
   "",
 ];
 
@@ -83,7 +90,7 @@ describe("a preview robot on /go/try", () => {
   it("names the robots that robots.txt lets read the site, and no other", () => {
     const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
     const group = robots.slice(0, robots.indexOf("User-agent: *")).match(/^User-agent: .+$/gm).map((l) => l.slice("User-agent: ".length));
-    expect(PREVIEW_ROBOTS.source.split("|")).toEqual(group);
+    expect(PREVIEW_ROBOTS.source.split("|").map((name) => name.replace(/^\^|\\\/$/g, ""))).toEqual(group);
   });
 });
 
