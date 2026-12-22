@@ -2,7 +2,7 @@
 // Designer drew them and Growth approved (stock-analyst-platform ai-team/design/assets/book-4707-2026-12-22).
 export const HEADLINE = "TwiceOver’s AI trades a real options portfolio. Every trade is public.";
 export const SUB = "It reads TwiceOver’s analysis of a stock and picks the trade. We put real money on it. Losses included.";
-export const TITLE = "TwiceOver’s AI trades a real options portfolio. Every trade is public. | TwiceOver";
+export const TITLE = HEADLINE;
 export const DESCRIPTION = "It reads TwiceOver’s analysis of a stock and picks the trade. We put real money on it. Every trade, losses included, with the score beside the S&P 500.";
 export const QUESTION = "Can an AI beat the S&P 500 with options?";
 /** Under the score: what it counts. */

@@ -6,7 +6,7 @@
 // script is the stock box's typeahead, the same as the home page's (ci/check-entry-box.mjs declares it).
 import BookTrade from "./BookTrade.astro";
 import { isDue, sameDayOn } from "../../book/record.mjs";
-import { closedKey, daysBetween, dmd, entryShort, latestDay, md, outsideScore, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
+import { closedKey, daysBetween, dmd, entryShort, latestDay, md, outsideScore, per, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
 import { analysisHref } from "../../book/record.mjs";
 import { HEADLINE, SCORED, SUB, how } from "../../book/words.mjs";
 
@@ -135,7 +135,7 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
                 </li>
               ))}
             </ul>
-            <p class="bk-key">{closedKey(book.opened, held.closed, words?.s.before ?? 0, asOf)}</p>
+            <p class="bk-key">{closedKey(book.opened, held.closed)}</p>
             {closedGroups.map((group, i) => {
               if (group.length === 0) return null;
               const list = (
@@ -148,7 +148,7 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
                         <em>{c.pct != null || c.result != null ? <b class={`bk-${tone(c.result)}`}>{tileFigure(c)}</b> : tileFigure(c)}</em>
                       </summary>
                       <div class="bk-inside">
-                        <p class="bk-small">{closeWords(c)}{c.result != null ? ` ${signed(c.result)} a unit.` : ""}</p>
+                        <p class="bk-small">{closeWords(c)}{c.result != null ? ` ${signed(c.result)} ${per(c)}.` : ""}</p>
                         {analysisHref(c.t) && <a class="bk-go" href={analysisHref(c.t)}>Analyze ${c.t} →</a>}
                       </div>
                     </details>

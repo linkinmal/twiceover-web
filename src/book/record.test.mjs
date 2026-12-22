@@ -210,6 +210,20 @@ describe("the switch to a same-day record", () => {
       }
     });
 
+    it("refuses to drop or push back a return to ten days while it holds a row, which would release it", () => {
+      // Back to ten days from the 31st: that day's fill is held.
+      const back = ledger({ sameDayUntil: "2026-12-31", rows: [fill("2026-12-18", "AAA"), fill("2026-12-31", "DDD")] });
+      const published = bookFile(back, at("2026-12-31T21:00:00Z"), [], first(FROM, "2026-12-30T21:00:00Z"));
+      expect(tickers(published.rows)).toEqual(["AAA"]);
+      const { sameDayUntil: _, ...dropped } = back;
+      for (const moved of [dropped, { ...back, sameDayUntil: "2027-01-04" }]) {
+        expect(() => bookFile(moved, at("2027-01-04T21:00:00Z"), [], published)).toThrow(/went back to ten days on 2026-12-31 .* would release .* Put "sameDayUntil": "2026-12-31" back\./);
+      }
+      expect(tickers(bookFile(back, at("2027-01-04T21:00:00Z"), [], published).rows)).toEqual(["AAA"]);
+      // Once nothing is held, same-day may come back.
+      expect(bookFile(dropped, at("2027-02-01T21:00:00Z"), [], published).rows).toHaveLength(2);
+    });
+
     it("publishes once the message has been followed, where the desk had already marked a row for the old date", () => {
       // A run missed on the switch day: the desk marked that day's fill public that day, and the date is now past.
       const marked = [{ ...fill("2026-12-30", "CCC"), public: "2026-12-30" }];
@@ -358,6 +372,11 @@ describe("every row the desk can write", () => {
 
   it("never says who placed a row", () => {
     for (const [name, r] of Object.entries(SHAPES)) expect(entryPriceText(r), name).not.toMatch(/by hand|placed/i);
+  });
+
+  it("copies each row without the mark of who placed it, which the page does not read", () => {
+    const { byHand: _, ...bare } = SHAPES.sharesByHand;
+    expect(bookFile({ opened: "2026-12-02", rows: [SHAPES.sharesByHand] }, "2027-01-11").rows).toEqual([bare]);
   });
 
   it("says an add as added, with no risk figures of its own", () => {

@@ -49,20 +49,19 @@ const isShares = (c) => c.row.kind === "shares";
 /** A close the score does not count, and so drawn dashed: opened before the record, or shares. */
 export const outsideScore = (c) => c.carried || isShares(c);
 
-/**
- * The line under the closed tiles. `before` is the score's count of trades opened before the record, and `asOf` the
- * day of that count. How many of them lost is counted from the closes up to that day, and said only when those
- * closes are as many as `before`, so a count is never given of other trades than the ones just named.
- */
-export function closedKey(opened, closed, before, asOf) {
+/** What a close's dollars are of. */
+export const per = (c) => (isShares(c) ? "a share" : "a unit");
+
+/** The line under the closed tiles. It describes the tiles, so it counts the dashed ones themselves. */
+export function closedKey(opened, closed) {
   const units = "% is of the money at risk; $ is one unit.";
   const shares = closed.some(isShares);
-  if (!closed.some((c) => c.carried && !isShares(c))) return shares ? `${units} Dashed: shares, which are listed and not scored.` : units;
-  const which = before > 0 ? `${plural(before, "trade")}` : "trades";
-  const older = closed.filter((c) => c.carried && !isShares(c) && c.date <= asOf);
+  const older = closed.filter((c) => c.carried && !isShares(c));
+  if (!older.length) return shares ? `${units} Dashed: shares, which are listed and not scored.` : units;
   const lost = older.filter((c) => c.result < 0).length;
-  const count = before > 0 && older.length === before ? `; ${lost || "none"} of them lost` : "";
-  return `${units} Dashed: ${which} opened before ${md(opened)}, when the score starts${count}.${shares ? " Dashed too: shares, which are not scored." : ""}`;
+  const unknown = older.filter((c) => c.result == null).length;
+  const said = [(lost || !unknown) && `${lost || "none"} of them lost`, unknown && `${unknown} ${unknown === 1 ? "has" : "have"} no recorded result`].filter(Boolean).join(", ");
+  return `${units} Dashed: ${plural(older.length, "trade")} opened before ${md(opened)}, when the score starts; ${said}.${shares ? " Dashed too: shares, which are not scored." : ""}`;
 }
 
 // ── A row's words ────────────────────────────────────────────────────────────

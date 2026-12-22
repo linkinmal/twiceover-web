@@ -159,9 +159,10 @@ function refuseSwitchDay({ sameDayFrom: from, rows }, today, shown) {
 }
 
 /**
- * The data file Growth's ledger produces at New York moment `at`: every due row, copied whole, and the fill date
- * of every row still waiting out its ten days. This is the copy step. It uses the same calendar and the same rule
- * as the page, so a row that is not due never reaches the file, and so never reaches this public repository.
+ * The data file Growth's ledger produces at New York moment `at`: every due row, copied whole but for who placed
+ * it, and the fill date of every row still waiting out its ten days. This is the copy step. It uses the same
+ * calendar and the same rule as the page, so a row that is not due never reaches the file, and so never reaches
+ * this public repository.
  *
  * From the switch day the file also carries the switch and the score. A row filled today is then left out
  * altogether until 16:00: it is not "waiting". Before that day the file is what it always was.
@@ -183,8 +184,13 @@ export function bookFile(ledger, at, score = [], published) {
     throw new Error("the published record is switched to same-day and this ledger is not: a stale ledger would take down rows already shown");
   }
   refuseSwitchDay(ledger, now.day, published?.sameDayFrom);
+  // A record gone back to ten days holds rows. Dropping or moving `sameDayUntil` must not publish them at once.
+  if (published?.sameDayUntil != null && ledger.rows.some((r) => isDue(r.date, now, ledger) && !isDue(r.date, now, published))) {
+    const said = ledger.sameDayUntil == null ? "has no sameDayUntil" : `says sameDayUntil ${ledger.sameDayUntil}`;
+    throw new Error(`the published record went back to ten days on ${published.sameDayUntil} and ledger.json ${said}: this would release trades still waiting out their ten days, which cannot be undone. Nothing was written. Put "sameDayUntil": "${published.sameDayUntil}" back.`);
+  }
   const switched = ledger.sameDayFrom != null && now.day >= ledger.sameDayFrom;
-  const rows = ledger.rows.filter((r) => isDue(r.date, now, ledger));
+  const rows = ledger.rows.filter((r) => isDue(r.date, now, ledger)).map(({ byHand: _, ...row }) => row);
   const waiting = ledger.rows.filter((r) => isTrade(r) && !isDue(r.date, now, ledger) && !(switched && isSameDayFill(r.date, ledger))).map((r) => r.date);
   const file = { opened: ledger.opened, asOf: now.day, waiting, rows };
   if (switched) {
