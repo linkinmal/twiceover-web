@@ -15,7 +15,7 @@ export const EXPLAINER_ENTRIES = {
   },
   "fundamentals": {
     shows: "Market cap, P/E and earnings per share. Earnings come from the company's SEC filings and carry their fiscal year.",
-    feeds: "Everything it shows, plus how revenue, margins, earnings per share, net cash or debt and share count are trending. Our analysis also sees where P/E sits against the stock's own past range.",
+    feeds: "Everything it shows, plus how revenue, margins and earnings per share are trending. Our analysis also sees where P/E sits against the stock's own past range.",
   },
   "earnings": {
     shows: "The next report's date and time, marked confirmed or projected, with the consensus estimates for earnings per share and revenue. The last report against its estimates, labelled GAAP or adjusted. The move options price in for the next report, and the next ex-dividend date and amount.",
