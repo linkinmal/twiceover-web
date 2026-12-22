@@ -185,8 +185,11 @@ export function scoreSvg(series, { w = 343, h = 176, fs = 12, stroke = 2.5, righ
   }
   const few = series.length <= 6;
   const worst = series.reduce((a, p) => (p.per100 < a.per100 ? p : a), series[0]), best = series.reduce((a, p) => (p.per100 > a.per100 ? p : a), series[0]);
-  const labelled = few ? series.slice(0, -1) : [...new Set([worst, best])].filter((p) => p !== last);
-  const ticks = few ? series : [series[0], series[Math.floor(series.length / 2)], last];
+  // Keep from the newest back, dropping any that would print over the one kept after it.
+  const apart = (list, min) => [...list].reverse().reduce((kept, p) => (!kept.length || x(kept[0].date) - x(p.date) >= min ? [p, ...kept] : kept), []);
+  const marks = few ? series : series.filter((p) => p === worst || p === best || p === last);
+  const labelled = apart(marks, fs * 3.8).filter((p) => p !== last);
+  const ticks = apart(few ? series : [series[0], series[Math.floor(series.length / 2)], last], fs * 3.8);
   const lx = w - right + fs * 0.7;
   const said = series.map((p) => `${md(p.date)}: the AI ${moved(p.per100)}, S&P 500 ${moved(p.spx)}`).join(". ");
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(`The AI account per $100 risked against the S&P 500, same money and days. ${said}.`)}">
@@ -204,7 +207,8 @@ ${ticks.map((p, i) => `<text x="${x(p.date)}" y="${h - fs * 0.4}" font-size="${f
 
 // ── The trade laid over the analysis it started from ─────────────────────────
 export function tradeSvg(r, { w = 319, h = 168, fs = 11.5, k = 1 } = {}) {
-  if (r.event === "adjust" || r.byHand || !r.near || !r.mid || !r.far || !r.kind) return "";
+  // An add's price is not the position's, so a breakeven drawn from it would be wrong.
+  if (r.event === "adjust" || r.event === "add" || r.byHand || !r.near || !r.mid || !r.far || !r.kind) return "";
   const m = math(r);
   const horizons = [r.near, r.mid, r.far];
   const levels = [];

@@ -103,7 +103,8 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
                 <details class="bk-row">
                   <summary>
                     <span class="bk-tk">${p.row.t}</span>
-                    <span>{structure(p.row)}</span>
+                    {/* Strikes may break after a slash, so a condor's four fit a 320px screen. */}
+                    <span>{structure(p.row).split("/").map((part, n) => <Fragment>{n > 0 && <Fragment>/<wbr /></Fragment>}{part}</Fragment>)}</span>
                     <em><b>{entryShort(p.row)}</b>{heldFor(p.since)}</em>
                   </summary>
                   <div class="bk-inside">
@@ -219,11 +220,16 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
   .bk-score { margin-top: 16px; background: var(--color-bg-raised); border: 2px solid var(--color-text-primary); border-radius: 14px; padding: 12px 14px 10px; }
   .bk .bk-stamp { font-size: 13px; color: var(--color-text-muted); }
   .bk-board { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
-  .bk-board div { display: flex; flex-direction: column; min-width: 0; }
+  .bk-board div { display: flex; flex-direction: column; }
   .bk-board div + div { border-left: 1px solid var(--color-border-strong); padding-left: 14px; }
   .bk-board small { font-size: 15px; font-weight: 700; }
   .bk-board b { font: 700 clamp(38px, 12.6vw, 50px)/1.05 var(--font-family-serif); white-space: nowrap; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .bk-board.bk-long b { font-size: clamp(30px, 10.4vw, 44px); }
+  /* Under 360px each size's floor, or the first figure touches the rule between them. */
+  @media (max-width: 359px) {
+    .bk-board b { font-size: 38px; }
+    .bk-board.bk-long b { font-size: 30px; }
+  }
   .bk-board .bk-idx b, .bk-board .bk-idx small { color: var(--color-text-muted); }
   .bk .bk-unit { font-size: 14px; color: var(--color-text-secondary); margin-top: 2px; }
   .bk .bk-tally { display: flex; flex-wrap: wrap; column-gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--color-border-default); font-weight: 700; }

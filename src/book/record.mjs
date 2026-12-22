@@ -154,7 +154,8 @@ export const BookSchema = z
  * @param {{opened: string, rows: object[], sameDayFrom?: string, sameDayUntil?: string}} ledger
  * @param {string | {day: string, afterClose: boolean}} at  a bare day is read as before that day's close
  * @param {object[]} [score]  the points of the ledger's score.json, oldest first
- * @param {object} [published]  the data file as it stands, to refuse a ledger that has lost the switch
+ * @param {object} [published]  the data file as it stands, to refuse a ledger that has lost the switch or a score
+ *   that has lost a published day
  */
 export function bookFile(ledger, at, score = [], published) {
   const now = moment(at);
@@ -173,6 +174,10 @@ export function bookFile(ledger, at, score = [], published) {
     // Copied whole, as rows are: a key the contract does not name stops the file.
     const points = score.filter((p) => p.date < now.day || (p.date === now.day && now.afterClose));
     if (points.length) file.score = points;
+  }
+  const lost = (published?.score ?? []).map((p) => p.date).filter((d) => !file.score?.some((p) => p.date === d));
+  if (lost.length) {
+    throw new Error(`the published score has ${lost.join(", ")} and this one does not: a missing or stale score.json would take down days already shown`);
   }
   parseBook(file);
   return file;

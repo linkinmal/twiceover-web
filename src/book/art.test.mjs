@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
 import { BANNED } from "../../ci/content-rules.mjs";
+import { addTradingDays } from "./trading-days.mjs";
 import { COLORS, closeWords, closedKey, entryShort, latestDay, math, positions, priceWords, scoreSvg, scoreWords, shareSvg, stats, structure, tileFigure, tradeSvg } from "./art.mjs";
 
 // Invented rows and figures. This repository is public and a row is public only once it is due, so no ticker or
@@ -95,6 +98,23 @@ describe("a trade's words", () => {
   });
 });
 
+/** Every label of a drawing as the box its ink takes, measured in the site's own typeface. */
+const inkWidth = new Map();
+function labels(svg) {
+  const font = { fontFiles: ["400", "600"].map((w) => fileURLToPath(new URL(`../../scripts/og-fonts/source-sans-3-${w}.ttf`, import.meta.url))), loadSystemFonts: false, defaultFontFamily: "Source Sans 3" };
+  return [...svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)].map(([, attrs, text]) => {
+    const at = (name) => attrs.match(new RegExp(`(?:^| )${name}="([^"]*)"`))?.[1];
+    const x = +at("x"), y = +at("y"), size = +at("font-size"), weight = at("font-weight") ? 600 : 400;
+    const key = `${weight} ${text}`;
+    if (!inkWidth.has(key)) {
+      const one = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="200"><text x="0" y="100" font-family="Source Sans 3" font-size="100" font-weight="${weight}">${text}</text></svg>`;
+      inkWidth.set(key, new Resvg(one, { font }).getBBox().width / 100);
+    }
+    const width = inkWidth.get(key) * size, left = at("text-anchor") === "middle" ? x - width / 2 : x;
+    return { text, left, right: left + width, top: y - size * 0.7, bottom: y + size * 0.1 };
+  });
+}
+
 describe("the drawings", () => {
   const all = () => [scoreSvg(series), tradeSvg(entry("AAA", { exit: { op: "<", level: 52 } })), shareSvg({ opened: "2026-12-02", score: series })].join(" ");
 
@@ -104,6 +124,33 @@ describe("the drawings", () => {
     expect(tradeSvg(entry("AAA", { near: undefined }))).toBe("");
     expect(scoreSvg([])).toBe("");
     expect(shareSvg({ opened: "2026-12-02", score: [] })).toBe("");
+  });
+
+  it("draws no chart for an add, whose price alone is not the position's breakeven", () => {
+    expect(tradeSvg(entry("AAA", { event: "add" }))).toBe("");
+  });
+
+  it("prints no date or figure over another, from 3 points to 42", () => {
+    // The record's own days: three weekly points, then one a trading day, with none missed or one missed.
+    const days = (n, missed) => {
+      const d = ["2026-12-04", "2026-12-11", "2026-12-18"];
+      for (let i = 0; d.length < n; i++) d.push(addTradingDays(d.at(-1), i === missed ? 2 : 1));
+      return d;
+    };
+    const shapes = [(i) => [-14 + (i % 7) * 4, 3 - (i % 4)], (i) => [i * 0.8 - 6, i * 0.5], (i) => [-i * 0.7, 2 - i * 0.1], () => [0, 0]];
+    const found = [];
+    for (let n = 3; n <= 42; n++) {
+      for (const missed of [-1, 0, 1, 2, 3, 4]) {
+        shapes.forEach((shape, s) => {
+          const drawn = labels(scoreSvg(days(n, missed).map((date, i) => ({ date, per100: shape(i)[0], spx: shape(i)[1] }))));
+          expect(drawn.length).toBeGreaterThanOrEqual(7); // $0, two names, two figures, the first and last day
+          drawn.forEach((a, i) => drawn.slice(i + 1).forEach((b) => {
+            if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) found.push(`${n} points, missed ${missed}, shape ${s}: ${a.text} over ${b.text}`);
+          }));
+        });
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it("carries the score's figures and day onto the share image", () => {

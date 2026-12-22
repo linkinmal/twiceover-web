@@ -180,6 +180,15 @@ describe("the switch to a same-day record", () => {
     expect(() => parseBook({ ...published, sameDayFrom: "2027-01-04" })).toThrow(/is after the file was written/);
   });
 
+  it("refuses a score that lost a published day, and takes one that grew or restated a figure", () => {
+    const published = bookFile(ledger(), at("2026-12-30T21:00:00Z"), SCORE);
+    const next = (score) => bookFile(ledger(), at("2026-12-31T21:00:00Z"), score, published);
+    expect(() => next([])).toThrow(/2026-12-18, 2026-12-29, 2026-12-30 and this one does not/); // no score.json
+    expect(() => next(SCORE.slice(0, 2))).toThrow(/the published score has 2026-12-30 and/); // an older one
+    expect(() => next([SCORE[0], SCORE[2], point("2026-12-31", -3)])).toThrow(/the published score has 2026-12-29 and/); // as long, with a hole
+    expect(next([...SCORE.slice(0, 2), point("2026-12-30", -5), point("2026-12-31", -3)]).score).toHaveLength(4);
+  });
+
   it("takes the desk's public day for a same-day row, and no third day", () => {
     const sameDayRow = { ...AAA, date: "2026-12-30", public: "2026-12-30" };
     expect(() => bookFile(ledger({ rows: [sameDayRow] }), at("2026-12-30T21:00:00Z"))).not.toThrow();
