@@ -70,6 +70,11 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
 }
 
+// The one statement that may read the browser's name (stock-analyst-platform#4594): it answers yes or no to "is this
+// a link-preview robot" and keeps nothing. Allowed once; any other mention of the header fails the denylist.
+const PREVIEW_ROBOT_READ = 'return PREVIEW_ROBOTS.test(request.headers.get("user-agent") ?? "");';
+let previewReads = 0;
+
 const failures = [];
 let files;
 try {
@@ -83,7 +88,8 @@ if (files.length === 0) failures.push("[structure] no Worker source found under 
 for (const file of files) {
   const rel = relative(root, file);
   const code = stripComments(readFileSync(file, "utf8"));
-  const lower = code.toLowerCase();
+  previewReads += code.split(PREVIEW_ROBOT_READ).length - 1;
+  const lower = code.replace(PREVIEW_ROBOT_READ, " ").toLowerCase();
 
   // (1) Denylist.
   for (const token of DENY) {
@@ -137,6 +143,8 @@ for (const file of files) {
     }
   }
 }
+
+if (previewReads > 1) failures.push("[denylist] the preview robot's read of the browser's name appears more than once.");
 
 if (failures.length) {
   console.error("✗ Worker source gate FAILED (ADR 0136 / consult 0163):\n");
