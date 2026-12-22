@@ -41,7 +41,7 @@ const SOC2_LINK = '<a href="https://snaptrade.com/security" target="_blank" rel=
 describe("no unsupported assurance about SnapTrade or the connection (#4696)", () => {
   it("says SOC 2 only inside a link to SnapTrade's statement, and never certified, audited or bank-grade", () => {
     const sources = [index, ...components];
-    expect.soft(index).toContain(`Connections run through SnapTrade (${SOC2_LINK}) and are authorized by your broker.`);
+    expect.soft(index).toContain(`Connections are read-only and run through SnapTrade (${SOC2_LINK}) and are authorized by your broker.`);
     for (const src of sources) expect.soft(src.replaceAll(SOC2_LINK, "")).not.toMatch(/SOC(?:\s|&nbsp;|-)?2/i);
     expect.soft(pageText).not.toMatch(/bank-grade/i);
     expect.soft(pageText).not.toMatch(/SnapTrade[^.]{0,80}(certified|audited)|(certified|audited)[^.]{0,80}SnapTrade/i);
@@ -49,14 +49,14 @@ describe("no unsupported assurance about SnapTrade or the connection (#4696)", (
 });
 
 const PINNED = [
+    // The first two blocks are stock-analyst-platform#4746's: build reference
+    // ai-team/design/assets/home-4746-2026-12-22/, Growth's words and answers on that issue.
     ["hero", [
-      "A second look at your own book.",
-      "The rules you set, checked on every position they fit in your brokerage account.",
-      "Connect your broker →",
-      "Or analyze any US-listed stock, down to a projected price for each horizon. No account needed.",
+      "A price and a date for where we think a stock goes next.",
+      "One analysis weighs the chart, fundamentals, sector and macro. Open any part to see why.",
       "Analyze",
+      "No account needed.",
       "{READ_CAPTION}",
-      "Illustrative example with made-up positions.",
     ]],
     ["band", [
       "Inside an analysis",
@@ -66,15 +66,17 @@ const PINNED = [
       "Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price for about two weeks, three months and six months out, each with the thesis behind it.",
       "{READ_CAPTION}",
     ]],
-    ["portfolio", [
-      "Your book, with your own rules checked on the positions they fit.",
-      "Connect your broker and Your Portfolio lists everything you hold. Positions that have hit one of your rules come first: a profit target, a max loss or an expiry line you set. Open a position to see its breakevens and where each rule stands on current prices. For an options structure, scenarios show it at other prices. Paths show what you could do next, from making no change to rolling, each with its math.",
+    // The reader's own positions and the broker connection, one block (ADR 1200).
+    ["portfolio and connection", [
+      "Your positions.",
+      "What hit your rules comes first.",
+      "Set a profit target, a max loss or an expiry line, and each is checked on the positions it fits.",
+      "Connect your broker →",
+      "Interactive Brokers, Schwab, Fidelity, Robinhood, E*Trade, tastytrade, Webull, Vanguard and more. One brokerage, free on every plan.",
+      "Connections are read-only and run through SnapTrade ( SOC 2 Type II ) and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.",
+      "Open a position for its breakevens and the math of what you could do next.",
+      "How Your Portfolio works →",
       "Illustrative example with made-up positions.",
-    ]],
-    ["broker connection", [
-      "Connect with the broker login you already have.",
-      "Interactive Brokers, Schwab, Fidelity, Robinhood, E*Trade, tastytrade, Webull, Vanguard and more are supported.",
-      "Connections run through SnapTrade ( SOC 2 Type II ) and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.",
     ]],
     ["facts strip", [
       "4",
@@ -93,7 +95,7 @@ const PINNED = [
     ]],
     ["closing band", [
       "See it on your own book.",
-      "Connect your broker to see your own positions, or analyze any US-listed stock.",
+      "Connect your broker to see your own positions, or analyze a stock.",
       "Your Portfolio comes with every plan.",
       "Core and Premium give the analysis more to weigh. Core adds the news, market voices, earnings and the options market. Premium adds the largest options trades, earnings history and insider activity.",
     ]],
@@ -148,20 +150,54 @@ describe("the homepage states the signed-off copy", () => {
       "What TwiceOver is",
       "Built the honest way",
       "what would break the call",
+      // ADR 1200: the book-first headline leaves the home page.
+      "A second look at your own book.",
+      // #4746: an option leg's price is the broker's own, from the last sync, so no rule is said to be
+      // checked on current, live or real-time prices.
+      "current prices",
+      "live prices",
+      "real-time",
     ]) {
       expect.soft(pageText, gone).not.toContain(gone);
     }
   });
 });
 
-describe("the homepage's section order (consult 0987 §1, kept by the founder)", () => {
-  it("runs hero → band → synthesis → Portfolio → broker → facts → pricing → mobile → trust → FAQ → close", () => {
+// #4746: every plan connects one brokerage, and an option leg's price is the broker's own from the last
+// sync. So no page claims all of a reader's holdings, or live prices on them.
+describe("what no page says about a reader's positions (#4746)", () => {
+  const sources = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) return sources(path);
+      return /\.(astro|md|mdx|mjs)$/.test(e.name) && !e.name.includes(".test.") ? [path] : [];
+    });
+
+  it("claims neither everything the reader holds nor live prices on it", () => {
+    for (const path of sources(join(here, ".."))) {
+      const src = read(path);
+      expect.soft(src, path).not.toMatch(/everything you hold|all your accounts|all your positions/i);
+      expect.soft(src, path).not.toMatch(/(on|against) current prices|live market quotes/i);
+    }
+  });
+});
+
+describe("the homepage's one action per control (#4746)", () => {
+  it("has one Analyze and two Connects, each naming itself for the site's counts, and only one Connect before the sections", () => {
+    expect.soft([...index.matchAll(/href="(\/go\/[^"]*)"/g)].map((m) => m[1])).toEqual(["/go/connect?at=book", "/go/connect?at=band"]);
+    expect.soft(index.match(/<button type="submit" name="at" value="box"/g)).toHaveLength(1);
+    const hero = index.slice(index.indexOf('class="hero"'), index.indexOf('class="pv '));
+    expect.soft(hero, "the box's button is the hero's one filled control").not.toContain("btn-filled");
+  });
+});
+
+describe("the homepage's section order (ADR 1200)", () => {
+  it("runs hero → the reader's positions → band → synthesis → facts → pricing → mobile → trust → FAQ → close", () => {
     const markers = [
       'class="hero"',
+      'class="pv ',
       "<AnalysisBand",
       'class="synth ',
-      'class="pv ',
-      'class="connect"',
       'class="depth-strip"',
       'class="pricing-strip ',
       "<MobileShowcase",

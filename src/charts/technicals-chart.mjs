@@ -114,11 +114,11 @@ function thin(ticks, max) {
  *   two-states rule: the caller renders the chart or renders nothing. There is no dashed state, no
  *   skeleton, no "unavailable" line.
  */
-export function priceLineChartModel({ series, technicals, compact }) {
+export function priceLineChartModel({ series, technicals, compact, height: tall }) {
   if (series.length < MIN_POINTS) return null;
 
   const width = compact ? 300 : 620;
-  const height = compact ? 116 : 150;
+  const height = tall ?? (compact ? 116 : 150);
   const padLeft = 4;
   // Room for the right-edge level labels — they sit outside the plot, never over the line.
   const padRight = compact ? 62 : 78;

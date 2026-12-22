@@ -1,6 +1,6 @@
 /**
  * Base.astro's two blog-driven meta changes (ADR 1088 Decision 4): `og:locale` en_US on every page, and
- * an optional per-page share image that defaults to the rotating site card. Read from the source, as
+ * an optional per-page share image that defaults to the site card. Read from the source, as
  * `scripts/gen-og-cards.test.mjs` does for the card pointer.
  */
 import { readFileSync } from "node:fs";

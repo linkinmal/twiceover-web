@@ -1,0 +1,41 @@
+name: example-date
+
+# Goes red when the home page's example is about to show a date that has passed, or already does
+# (stock-analyst-platform#4746, ci/check-example-date.mjs).
+#
+# Its own workflow, so it holds nothing back: ci.yml's jobs do not need it, and it is not a required check.
+# A blog post's pull request never runs it (the paths below), so one that waits for every check to pass is
+# not stopped by it. It holds no secret and installs nothing.
+#
+# - schedule: daily, and red from three days before the date. This is the warning, in time to act on it.
+# - push to main and a manual run: red once the date has passed.
+# - a pull request that edits the home page or the example: red once the date has passed, so a new home
+#   page is not merged over one.
+on:
+  schedule:
+    - cron: "37 11 * * *"
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - src/pages/index.astro
+      - src/data/home-read.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  example-date:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ci/check-example-date.mjs --due-days "$DUE_DAYS"
+        env:
+          DUE_DAYS: ${{ github.event_name == 'schedule' && '3' || '0' }}

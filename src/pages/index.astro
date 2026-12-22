@@ -1,17 +1,18 @@
 ---
-// Home — homepage v3.4 (stock-analyst-platform#3829; ADR 0991 signed the build reference
-// ai-team/design/assets/homepage-3818-v3-2026-09-23.html; section order and copy tables are
-// consult 0987's, with the PM's #3935 accuracy corrections folded into the artifact). Every string
-// on this page is the artifact's, pinned by homepage-copy.test.mjs and faq-structure.test.mjs, except the
-// phone section and the hero's app link: app-launch-surfaces.md's, held in app-launch.mjs and pinned in
-// app-launch.test.mjs (stock-analyst-platform#4598).
+// Home — the first two blocks are stock-analyst-platform#4746's (ADR 1200; build reference
+// ai-team/design/assets/home-4746-2026-12-22/). Below them, homepage v3.4 (#3829; ADR 0991's artifact
+// ai-team/design/assets/homepage-3818-v3-2026-09-23.html; consult 0987's copy tables, with the PM's #3935
+// accuracy corrections). Every string on this page is pinned by homepage-copy.test.mjs and
+// faq-structure.test.mjs, except the phone section and the hero's app link: app-launch-surfaces.md's, held
+// in app-launch.mjs and pinned in app-launch.test.mjs (stock-analyst-platform#4598).
 //
-// Sections, in consult 0987 §1's order (kept by the founder): hero with its product deck → the
-// analysis band → how the sections become the Outlook → Your Portfolio → broker connection →
-// facts strip → pricing strip → mobile → trust plate → From the blog → FAQ → what it is not → closing band.
+// Sections: hero (the analysis, with its deck) → your own positions and the broker connection → the
+// analysis band → how the sections become the Outlook → facts strip → pricing strip → mobile → trust
+// plate → From the blog → FAQ → closing band.
 //
-// The "Connect read-only →" CTA and header sign-in slot are same-origin /go/* redirects (#1754,
-// site-app-seam.md §3/§4); see Base.astro for the header slot.
+// Both Connect links, the entry box and the header sign-in slot go through same-origin /go/* redirects
+// (#1754, site-app-seam.md §3/§4); see Base.astro for the header slot. The `at` each home-page control
+// sends names it in the site's counts (worker/index.js, HOME_PRESSES).
 import Base from "../layouts/Base.astro";
 import { ORGANIZATION } from "../blog/org.mjs";
 import { APP_COPY, APP_PAGE_PATH, APP_STORES, storesFor } from "../app-launch.mjs";
@@ -61,16 +62,12 @@ const blogStrip = (await getPublished()).slice(0, 3);
 >
   <script type="application/ld+json" set:html={JSON.stringify(organizationJsonLd)} />
   <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
-  {/* Hero — the connect CTA is the FILLED button now (v3.4), with the ticker box as the second
-      door beneath it. The deck on the right is the product itself, card by card. */}
+  {/* Hero — the analysis: what it gives, and the box that starts one, the only filled button here.
+      The deck beside it is one analysis, opened part by part. */}
   <section class="hero">
     <div class="hero__copy">
-      <h1 class="type-display">A second look at your own book.</h1>
-      <p class="sub">The rules you set, checked on every position they fit in your brokerage account.</p>
-      <a class="btn-filled hero__cta" href="/go/connect">Connect your broker →</a>
-      {/* Under 640px only, where the header's Mobile app item hides: a text link, not a second button (app-launch-surfaces.md §4). */}
-      <a class="hero__app-link" href={APP_PAGE_PATH}>{APP_COPY.heroLink}</a>
-      <p class="demo-turn">Or analyze any US-listed stock, down to a projected price for each horizon. No account needed.</p>
+      <h1 class="type-display">A price and a date for where we think a stock goes next.</h1>
+      <p class="sub">One analysis weighs the chart, fundamentals, sector and macro. Open any part to see why.</p>
       {/* The live ticker handoff (#2520, ADR 0383 Amendment 1, consult 0739) — replaces the
           v2.6 fixture-only demo. A plain HTML GET submit: the browser serializes `ticker` and
           navigates same-origin to /go/try, whose Worker bounds the value to /^[A-Z]{1,6}$/ and
@@ -107,18 +104,45 @@ const blogStrip = (await getPublished()).slice(0, 3);
         <div class="symbol-combobox entry-box__field-wrap">
           <input id="entry-ticker" name="ticker" type="text" autocomplete="off" spellcheck="false" placeholder="A stock — NVDA" />
         </div>
-        <button type="submit" class="entry-box__submit">Analyze</button>
+        <button type="submit" name="at" value="box" class="entry-box__submit">Analyze</button>
       </form>
+      <p class="hero__terms">No account needed.</p>
     </div>
     <HeroDeck />
+    {/* Under 640px only, where the header's Mobile app item hides. Last in the block, so the first screen has one action. */}
+    <a class="hero__app-link" href={APP_PAGE_PATH}>{APP_COPY.heroLink}</a>
+  </section>
+
+  {/* Your own positions, directly under the analysis (ADR 1200). The picture first, then the ask. The
+      broker section folded in here: its names, its SnapTrade line and its credentials line live once. */}
+  <section class="pv section-ground section-ground--recessed" aria-labelledby="pv-h">
+    <div class="container">
+      <h2 id="pv-h" class="pv__head"><span>Your positions.</span> <span>What hit your rules comes first.</span></h2>
+      <div class="pv__grid">
+        <div class="pv__list">
+          <p class="pv__p">Set a profit target, a max loss or an expiry line, and each is checked on the positions it fits.</p>
+          <PortfolioCard />
+        </div>
+        <div class="pv__ask">
+          <a class="btn-filled" href="/go/connect?at=book">Connect your broker →</a>
+          <p class="pv__brokers">Interactive Brokers, Schwab, Fidelity, Robinhood, E*Trade, tastytrade, Webull, Vanguard and more. One brokerage, free on every plan.</p>
+          <p class="pv__fine type-caption">Connections are read-only and run through SnapTrade (<a href="https://snaptrade.com/security" target="_blank" rel="noopener noreferrer">SOC 2 Type II</a>) and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.</p>
+        </div>
+        <div class="pv__open">
+          <p class="pv__p">Open a position for its breakevens and the math of what you could do next.</p>
+          <PositionCard />
+        </div>
+      </div>
+      <p class="pv__foot"><a class="synth__link" href="/your-portfolio">How Your Portfolio works →</a><span class="proof__caption type-caption">Illustrative example with made-up positions.</span></p>
+    </div>
   </section>
 
   {/* Analysis band — the thirteen sections, from the site's one section list. */}
   <AnalysisBand />
 
   {/* How the sections become the Outlook (consult 0987 §1). The chips are the band's sections
-      less the Outlook itself, read from the same list; the Outlook below them is the SAME band as
-      the hero deck's first card, not a second drawing of it. */}
+      less the Outlook itself, read from the same list; the Outlook below them is the same band
+      component and figures as the hero deck's first card, with the wider drawing and its row. */}
   <section class="synth section-ground" aria-labelledby="synth-h">
     <div class="container synth__inner">
       <div class="synth__copy">
@@ -134,30 +158,6 @@ const blogStrip = (await getPublished()).slice(0, 3);
         <div class="synth__outlook"><OutlookBand /></div>
         <p class="proof__caption type-caption">{READ_CAPTION}</p>
       </div>
-    </div>
-  </section>
-
-  {/* Your Portfolio (consult 0987 §1) — the list and one opened position, from the same book as
-      the hero deck and the phone. */}
-  <section class="pv section-ground section-ground--lifted" aria-labelledby="pv-h">
-    <div class="container">
-      <h2 id="pv-h" class="type-heading-1 section-heading">Your book, with your own rules checked on the positions they fit.</h2>
-      <p class="pv__p">Connect your broker and Your Portfolio lists everything you hold. Positions that have hit one of your rules come first: a profit target, a max loss or an expiry line you set. Open a position to see its breakevens and where each rule stands on current prices. For an options structure, scenarios show it at other prices. Paths show what you could do next, from making no change to rolling, each with its math.</p>
-      <p class="synth__more"><a class="synth__link" href="/your-portfolio">How Your Portfolio works →</a></p>
-      <div class="pv__grid">
-        <PortfolioCard variant="section" />
-        <PositionCard variant="section" />
-      </div>
-      <p class="proof__caption type-caption">Illustrative example with made-up positions.</p>
-    </div>
-  </section>
-
-  {/* Broker connection (#2208; v3.4 copy, consult 0987). */}
-  <section class="connect" aria-labelledby="connect-heading">
-    <div class="container">
-      <h2 id="connect-heading" class="connect__head">Connect with the broker login you already have.</h2>
-      <p class="connect__body">Interactive Brokers, Schwab, Fidelity, Robinhood, E*Trade, tastytrade, Webull, Vanguard and more are supported.</p>
-      <p class="connect__disclosure type-caption">Connections run through SnapTrade (<a href="https://snaptrade.com/security" target="_blank" rel="noopener noreferrer">SOC 2 Type II</a>) and are authorized by your broker. You sign in through SnapTrade or your broker, and TwiceOver never sees your credentials.</p>
     </div>
   </section>
 
@@ -264,7 +264,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
       <h3 class="type-caption faq__group-label">Before you sign up</h3>
       <details open>
         <summary class="type-heading-2">What is TwiceOver, exactly?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
-        <p>TwiceOver has two parts. Your Portfolio shows the positions you hold with their math, and checks your own rules on current prices on the positions they fit. Our analysis takes any US-listed stock through up to thirteen sections, from the options market and the news to what traders on X are saying and the macro backdrop, and projects a price for three horizons.</p>
+        <p>TwiceOver has two parts. Your Portfolio shows the positions you hold with their math, and checks your own rules on the positions they fit. Our analysis takes any US-listed stock through up to thirteen sections, from the options market and the news to what traders on X are saying and the macro backdrop, and projects a price for three horizons.</p>
       </details>
       <details>
         <summary class="type-heading-2">How are the projected prices different from a price target?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
@@ -291,7 +291,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
         <p>No. A free account can connect one brokerage, with no card and no trial. A card is only needed to start a Core or Premium trial.</p>      </details>
       <details>
         <summary class="type-heading-2">What does a connected free account actually see?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
-        <p>Your Portfolio in full, the same as on every plan. Each option structure shows its net debit or credit, breakevens, max profit and max loss, and lists its paths with their math. A stock position shows its shares, average cost and market value. Your own rules are checked on current prices on the positions they fit. Free also includes 10 analyses a month.</p>
+        <p>Your Portfolio in full, the same as on every plan. Each option structure shows its net debit or credit, breakevens, max profit and max loss, and lists its paths with their math. A stock position shows its shares, average cost and market value. Your own rules are checked on the positions they fit. Free also includes 10 analyses a month.</p>
       </details>
       <details>
         <summary class="type-heading-2">Do I need to create an account to use it?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
@@ -321,17 +321,17 @@ const blogStrip = (await getPublished()).slice(0, 3);
     </div>
   </section>
 
-  {/* Closing band — primary shares the hero CTA's route and copy (site-app-seam.md §3). The trial
+  {/* Closing band — primary shares block 2's route and copy (site-app-seam.md §3). The trial
       disclosure lines left this band for /pricing, where the trial is started (consult 0987 §2):
       nothing on this page starts a trial. No third disclaimer line: the footer's single-source
       disclaimer covers the page once, and ci/check-content.mjs enforces that one. */}
   <section class="closing-band">
     <div class="container closing-band__inner">
       <p class="type-heading-1 closing-band__heading">See it on your own book.</p>
-      <p class="closing-band__sub">Connect your broker to see your own positions, or analyze any US-listed stock.</p>
+      <p class="closing-band__sub">Connect your broker to see your own positions, or analyze a stock.</p>
       <p class="closing-band__body type-body">Your Portfolio comes with every plan.</p>
       <p class="closing-band__body type-body">Core and Premium give the analysis more to weigh. Core adds the news, market voices, earnings and the options market. Premium adds the largest options trades, earnings history and insider activity.</p>      <div class="closing-band__actions">
-        <a class="btn-filled" href="/go/connect">Connect your broker →</a>
+        <a class="btn-filled" href="/go/connect?at=band">Connect your broker →</a>
         <a class="btn-quiet" href="/pricing">Pricing</a>
       </div>
     </div>
@@ -352,9 +352,10 @@ const blogStrip = (await getPublished()).slice(0, 3);
     on 2026-08-30 — the same hazard applies to any tag name written in a comment on this page. */}
 <script>
   import { mountEntryBoxTypeahead } from "../typeahead/ticker-typeahead.js";
-  import { mountEntryUtm } from "../entry-utm.js";
+  import { mountEntryUtm, tagConnectLinks } from "../entry-utm.js";
   mountEntryBoxTypeahead();
-  // The campaign tags the visitor arrived with ride the same GET to /go/try (#4715). Bounded in
-  // src/entry-utm.js; nothing is stored or shown.
+  // The campaign tags the visitor arrived with ride the same GET to /go/try (#4715) and the two
+  // Connect links (#4746). Bounded in src/entry-utm.js; nothing is stored or shown.
   mountEntryUtm(document.getElementById("entry-form"));
+  tagConnectLinks(document);
 </script>

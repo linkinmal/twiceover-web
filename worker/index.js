@@ -12,6 +12,7 @@
 //
 // Emitted fields are EXACTLY six, exhaustively (ADR 0136 / consult 0163):
 //   path, referrer (origin only), utm_source, utm_medium, utm_campaign, country.
+// On a press of a home-page control `path` also names the control (see pressPath).
 // No IP, cookie, user-agent, or hash/identifier of any kind is read, retained, or
 // written anywhere. ci/check-worker-source.mjs asserts this at the source level
 // (denylist + writeDataPoint allowlist + console.* coverage) in the verify job every deploy needs.
@@ -326,6 +327,26 @@ export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false 
 }
 
 /**
+ * The home page's own controls, by route (stock-analyst-platform#4746): the `at` values each one may
+ * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
+ * carry `?at=book` and `?at=band`. `at` changes the metric's `path` and nothing else: buildAppRedirect
+ * copies named keys only, so it never reaches the app.
+ */
+const HOME_PRESSES = { "/go/try": ["box"], "/go/connect": ["book", "band"] };
+
+/**
+ * The `path` a /go/* click is recorded under: `/go/connect@book` for a known control's press sent from
+ * our own page, the route alone for anything else. `Sec-Fetch-Site` is the browser's own word for where
+ * the request started, so a copied, shared or crawled link is not counted as a press. It is compared,
+ * never recorded. A browser that does not send it is counted under the route alone.
+ */
+export function pressPath(pathname, searchParams, fetchSite) {
+  const at = searchParams.get("at");
+  if (fetchSite !== "same-origin" || !HOME_PRESSES[pathname]?.includes(at)) return pathname;
+  return `${pathname}@${at}`;
+}
+
+/**
  * The single write path into SITE_METRICS. The destructured parameter names AND the blobs
  * array below are the exhaustive six-field contract the deploy gate enforces; changing
  * either without updating the gate fails the deploy.
@@ -346,8 +367,9 @@ export default {
     // bounded keys `buildAppRedirect` enumerates — never the incoming query wholesale.
     if (GO_PATHS.has(url.pathname)) {
       const referrer = refererOrigin(request.headers.get("referer"), url.origin);
+      const path = pressPath(url.pathname, url.searchParams, request.headers.get("sec-fetch-site"));
       try {
-        writeSiteMetric(env, { path: url.pathname, referrer, ...readUtm(url.searchParams), country });
+        writeSiteMetric(env, { path, referrer, ...readUtm(url.searchParams), country });
       } catch {
         // A metrics write must never break the redirect.
       }

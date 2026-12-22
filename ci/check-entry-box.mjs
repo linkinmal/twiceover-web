@@ -14,7 +14,8 @@
  *
  * What consult 0739 pins structurally — cheap to check, and the point is to convert
  * "please remember" into "the build fails otherwise":
- *   (a) name="ticker" exactly — nothing else may be serialized off this form
+ *   (a) name="ticker" on the one input, and name="at" value="box" on the one button, which names the press in
+ *       the site's counts (#4746) and is never forwarded — nothing else may be serialized off this form
  *   (b) method="get" exactly — never "post", which carries a body off-URL
  *   (c) action="/go/try" exactly — never external, never another on-origin route
  *   (e) the campaign tags the home page carries onto that GET (#4715): the form's own HTML stays one input;
@@ -457,6 +458,11 @@ export function scanEntryForm(html) {
     }
     if (/\bdisabled\b/i.test(btn)) {
       failures.push(`[a11y] entry-box submit must not be disabled: ${btn}`);
+    }
+    if (btn.match(/\sname="([^"]*)"/i)?.[1] !== "at" || btn.match(/\svalue="([^"]*)"/i)?.[1] !== "box") {
+      failures.push(
+        `[security] the entry-box button must carry exactly name="at" value="box" — the one key beside the ticker this form may serialize, a fixed word that names the press (#4746): ${btn}`,
+      );
     }
   }
 
