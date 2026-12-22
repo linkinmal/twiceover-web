@@ -308,3 +308,65 @@ describe("every row the desk can write", () => {
     for (const text of texts) for (const re of BANNED) expect(text.toLowerCase().match(re), text).toBeNull();
   });
 });
+
+// An iron condor, in the shape the desk writes it (book-desk.mjs, stock-analyst-platform#4707): four strikes, no lo
+// or hi, one expiry, and `unit` the net credit for one condor, with no `paid`. Invented figures, like every row here.
+const CONDOR = { date: "2026-12-17", t: "EEE", event: "entry", kind: "iron condor", strikes: [210, 215, 230, 235], exp: "2027-03-19", unit: 2.37, target: 1.66, exit: { op: ">", level: 228.4 }, analysis: "2026-12-17", near: ["2027-01-04", 222], mid: ["2027-03-22", 219], far: ["2027-06-22", 224], public: "2027-01-04" };
+const CONDOR_EXIT = { date: "2027-01-08", t: "EEE", event: "exit", kind: "iron condor", strikes: [210, 215, 230, 235], exp: "2027-03-19", out: 1.66, in: 2.37, entered: "2026-12-17", result: 0.71, pctOfRisk: 27, reason: "target", received: false };
+// One wing closed: the desk writes the adjustment with no structure.
+const CONDOR_ADJUST = { date: "2027-01-06", t: "EEE", event: "adjust", kind: null, unit: 1.9, paid: false, in: 2.37, entered: "2026-12-17" };
+
+describe("an iron condor", () => {
+  it("parses as the desk writes it: entry, adjustment with no structure, exit, and a roll into one", () => {
+    expect(() => book([CONDOR, CONDOR_ADJUST, CONDOR_EXIT])).not.toThrow();
+    expect(() => book([{ ...CONDOR, event: "roll", out: 3, in: 2.5, entered: "2026-12-02", result: -0.5 }])).not.toThrow();
+    expect(() => book([{ ...CONDOR, strikes: [210, 220, 220, 230] }])).not.toThrow(); // short strikes may meet
+    expect(bookFile({ opened: "2026-12-02", rows: [CONDOR] }, "2027-01-04").rows).toEqual([CONDOR]);
+  });
+
+  it("refuses strikes out of order, the wrong count, strikes on any other row, lo and hi on a condor, and a condor with no strikes", () => {
+    for (const strikes of [[215, 210, 230, 235], [210, 215, 235, 230], [210, 231, 230, 235], [210, 210, 230, 235]]) {
+      expect(() => book([{ ...CONDOR, strikes }]), String(strikes)).toThrow(/long put < short put <= short call < long call/);
+    }
+    for (const strikes of [[210, 215, 230], [210, 215, 230, 235, 240], [0, 215, 230, 235]]) expect(() => book([{ ...CONDOR, strikes }]), String(strikes)).toThrow();
+    expect(() => book([{ ...AAA, strikes: [55, 60, 70, 75] }])).toThrow(/strikes belong only to an iron condor/);
+    expect(() => book([{ ...CONDOR_ADJUST, strikes: [210, 215, 230, 235] }])).toThrow(/strikes belong only to an iron condor/);
+    expect(() => book([{ ...CONDOR, lo: 215, hi: 230 }])).toThrow(/strikes, not lo and hi/);
+    const { strikes, ...bare } = CONDOR;
+    for (const event of ["entry", "exit"]) expect(() => book([{ ...(event === "exit" ? CONDOR_EXIT : bare), strikes: undefined, event }]), event).toThrow(/strikes are required on an iron condor/);
+    expect(() => book([{ ...bare, event: "roll", out: 3 }])).toThrow(/strikes are required on an iron condor roll/);
+  });
+
+  it("prices one unit as the desk does: the credit is the max gain, the wider wing less the credit the max loss, two breakevens", () => {
+    expect(spreadMath(CONDOR)).toEqual({ maxGain: 2.37, maxLoss: 2.63, breakevens: [212.63, 232.37] });
+    // Unequal wings: the wider one sets the loss.
+    expect(spreadMath({ ...CONDOR, strikes: [40, 45, 60, 70], unit: 3 })).toEqual({ maxGain: 3, maxLoss: 7, breakevens: [42, 63] });
+    expect(spreadMath({ ...CONDOR, strikes: [40, 50, 60, 65], unit: 3 })).toEqual({ maxGain: 3, maxLoss: 7, breakevens: [47, 63] });
+    expect(() => spreadMath({ ...CONDOR, unit: 5 })).toThrow(/does not fit an iron condor whose wider wing is 5/);
+    expect(() => spreadMath({ ...CONDOR, unit: 0 })).toThrow(/does not fit/);
+    expect(spreadMath(CONDOR_ADJUST)).toBeNull();
+    expect(spreadMath({ ...CONDOR, event: "add" })).toBeNull();
+  });
+
+  it("is a credit, said as received, with its structure and both breakevens", () => {
+    expect(structureText(CONDOR)).toBe("Mar 2027 210/215/230/235 iron condor");
+    expect(structureText({ ...CONDOR, strikes: [42.5, 45, 60, 62.5] })).toBe("Mar 2027 42.5/45/60/62.5 iron condor");
+    expect(structureText(CONDOR_ADJUST)).toBe("");
+    expect(entryPriceText(CONDOR)).toBe("Received $2.37 a unit.");
+    expect(riskText(CONDOR)).toBe("Max gain $2.37, max loss $2.63, breakevens $212.63 and $232.37 at expiry.");
+    expect(exitRuleText(CONDOR)).toBe("The book's exit: a close above $228.40.");
+    expect(rollOpenText({ ...CONDOR, event: "roll" })).toBe("Opened this iron condor.");
+    expect(entryPriceText({ ...CONDOR, event: "add" })).toBe("Added more of this iron condor at $2.37 a unit. A later result does not use this price.");
+  });
+
+  it("tells a wing closed as the position's credit now against before, and the close against the credit received", () => {
+    expect(entryPriceText(CONDOR_ADJUST)).toBe("Part of the position was changed. It now stands for a credit of $1.90 a unit; before, $2.37.");
+    expect(riskText(CONDOR_ADJUST)).toBe("");
+    expect(partsText(closeParts(CONDOR_EXIT))).toBe("Closed for $1.66, against $2.37 received on 17 Dec 2026. +$0.71 a unit, 27% of the money at risk. The order set at entry filled.");
+  });
+
+  it("uses no word the site's content gate bans", () => {
+    const texts = [structureText(CONDOR), entryPriceText(CONDOR), riskText(CONDOR), rollOpenText(CONDOR), partsText(closeParts(CONDOR_EXIT)), entryPriceText(CONDOR_ADJUST)];
+    for (const text of texts) for (const re of BANNED) expect(text.toLowerCase().match(re), text).toBeNull();
+  });
+});

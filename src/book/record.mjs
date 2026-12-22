@@ -24,7 +24,8 @@ const price = z.number().finite().positive();
 const point = z.tuple([day, price]);
 // A share class comes with a space or a dot ("XYZ B"). It is shown, with no analysis link.
 const ticker = z.string().regex(/^[A-Z]{1,6}([ .][A-Z])?$/);
-const KINDS = ["bull call", "bear put", "bull put", "bear call", "shares"];
+const KINDS = ["bull call", "bear put", "bull put", "bear call", "iron condor", "shares"];
+const CONDOR = "iron condor";
 
 export const RowSchema = z
   .object({
@@ -34,6 +35,8 @@ export const RowSchema = z
     kind: z.enum(KINDS).nullable().optional(),
     lo: price.optional(),
     hi: price.optional(),
+    // An iron condor's four strikes, ascending: long put, short put, short call, long call. It has no lo or hi.
+    strikes: z.array(price).length(4).optional(),
     exp: day.optional(),
     unit: z.number().finite().nonnegative().optional(),
     target: price.optional(),
@@ -80,6 +83,14 @@ export const RowSchema = z
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: entered ${r.entered}, before the record opened, but not marked carriedIn` });
     }
     if (r.lo != null && r.hi != null && !(r.lo < r.hi)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: lo must be under hi` });
+    const issue = (message) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: ${message}` });
+    if (r.strikes != null && r.kind !== CONDOR) issue("strikes belong only to an iron condor");
+    if (r.kind === CONDOR) {
+      if (r.lo != null || r.hi != null) issue("an iron condor has strikes, not lo and hi");
+      if (r.strikes == null && ["entry", "roll", "exit"].includes(r.event)) issue(`strikes are required on an iron condor ${r.event}`);
+      const [lp, sp, sc, lc] = r.strikes ?? [];
+      if (r.strikes != null && !(lp < sp && sp <= sc && sc < lc)) issue("an iron condor's strikes run long put < short put <= short call < long call");
+    }
     const due = addTradingDays(r.date, DELAY_TRADING_DAYS);
     if (r.public != null && r.public !== due) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: the file says public on ${r.public}, the site's calendar says ${due}` });
@@ -191,7 +202,7 @@ export function usd(n) {
 /** "+$1.50" or "−$1.50" (a true minus sign). */
 export const signedUsd = (n) => (n < 0 ? "−" : "+") + usd(Math.abs(n));
 
-/** A debit structure is paid for; a credit one is received. */
+/** A debit structure is paid for; a credit one is received. An iron condor is always a credit. */
 export const isDebit = (kind) => kind === "bull call" || kind === "bear put" || kind === "shares";
 
 /**
@@ -200,12 +211,16 @@ export const isDebit = (kind) => kind === "bull call" || kind === "bear put" || 
  */
 export const rowIsDebit = (row) => (row.kind && row.kind !== "shares" ? isDebit(row.kind) : row.paid !== false);
 
-/** "Sep 2027 60/70 call spread", "Shares". */
+/** What the page calls the position's structure in a sentence: "spread" or "iron condor". */
+const structureNoun = (row) => (row.kind === CONDOR ? "iron condor" : "spread");
+
+/** "Sep 2027 60/70 call spread", "Mar 2027 40/45/60/65 iron condor", "Shares". */
 export function structureText(row) {
   if (row.kind === "shares") return "Shares";
+  const month = row.exp ? `${MONTHS[Number(row.exp.slice(5, 7)) - 1]} ${row.exp.slice(0, 4)} ` : "";
+  if (row.kind === CONDOR) return row.strikes ? `${month}${row.strikes.join("/")} iron condor` : "";
   if (!row.kind || row.lo == null || row.hi == null) return "";
   const side = row.kind.endsWith("call") ? "call" : "put";
-  const month = row.exp ? `${MONTHS[Number(row.exp.slice(5, 7)) - 1]} ${row.exp.slice(0, 4)} ` : "";
   return `${month}${row.lo}/${row.hi} ${side} spread`;
 }
 
@@ -224,7 +239,7 @@ const beforeRecord = (what) => `${what} was opened before the record opened on $
 export function entryPriceText(row) {
   const outside = row.carriedIn && (row.event === "add" || row.event === "adjust") ? ` ${beforeRecord("The position")}` : "";
   if (row.event === "adjust") {
-    const what = row.kind === "shares" ? "The position was changed. The shares now stand" : `Part of the position was changed. ${row.kind ? "The book now holds this spread" : "It now stands"}`;
+    const what = row.kind === "shares" ? "The position was changed. The shares now stand" : `Part of the position was changed. ${row.kind ? `The book now holds this ${structureNoun(row)}` : "It now stands"}`;
     const cost = rowIsDebit(row) ? `at a cost of ${usd(row.unit)}` : `for a credit of ${usd(row.unit)}`;
     return `${what} ${cost} ${row.kind === "shares" ? "a share" : "a unit"}; before, ${usd(row.in)}.${outside}`;
   }
@@ -234,7 +249,7 @@ export function entryPriceText(row) {
   if (row.event === "add") {
     // The desk measures a later close against the entry, so every add says its own price is left out.
     const later = `${row.byHand || !row.kind ? none : ""} A later result does not use this price.${outside}`;
-    const what = !row.kind ? "Added" : row.kind !== "shares" ? "Added more of this spread" : rowIsDebit(row) ? "Added more shares" : "Sold more shares short";
+    const what = !row.kind ? "Added" : row.kind !== "shares" ? `Added more of this ${structureNoun(row)}` : rowIsDebit(row) ? "Added more shares" : "Sold more shares short";
     return `${what} at ${usd(row.unit)} ${per}.${later}`;
   }
   const paid = rowIsDebit(row);
@@ -245,12 +260,24 @@ export function entryPriceText(row) {
 const r2 = (n) => Math.round(n * 100) / 100;
 
 /**
- * A vertical spread's figures at expiry, for one unit (per share of the spread). Debit: the most it can lose is
- * the price paid. Credit: the most it can gain is the credit. Null for shares, a trade by hand, or a row with no
- * strikes. Throws when the price does not fit the spread's width, which a real fill cannot do.
+ * A spread's figures at expiry, for one unit (per share of the spread), as the desk computes them (book-desk.mjs
+ * `spreadMath`). A vertical: debit, the most it can lose is the price paid; credit, the most it can gain is the
+ * credit; one breakeven. An iron condor, always a credit: the most it can gain is the credit, the most it can lose
+ * is the wider wing less the credit, and it has two breakevens, `breakevens`, low then high. Null for shares, a
+ * trade by hand, or a row with no strikes. Throws when the price does not fit the spread's width (for a condor, its
+ * wider wing), which a real fill cannot do.
  */
 export function spreadMath(row) {
-  if (row.event === "add" || row.event === "adjust" || row.byHand || !row.kind || row.kind === "shares" || row.lo == null || row.hi == null) return null;
+  if (row.event === "add" || row.event === "adjust" || row.byHand || !row.kind || row.kind === "shares") return null;
+  if (row.kind === CONDOR) {
+    if (row.strikes == null) return null;
+    const [lp, sp, sc, lc] = row.strikes;
+    const width = Math.max(sp - lp, lc - sc);
+    const u = row.unit;
+    if (!(u > 0 && u < width)) throw new Error(`${row.t} ${row.date}: a credit of ${u} does not fit an iron condor whose wider wing is ${width}`);
+    return { maxGain: r2(u), maxLoss: r2(width - u), breakevens: [r2(sp - u), r2(sc + u)] };
+  }
+  if (row.lo == null || row.hi == null) return null;
   const width = row.hi - row.lo;
   const u = row.unit;
   if (!(u > 0 && u < width)) throw new Error(`${row.t} ${row.date}: a unit price of ${u} does not fit a ${width}-wide spread`);
@@ -259,10 +286,15 @@ export function spreadMath(row) {
   return { maxGain: r2(debit ? width - u : u), maxLoss: r2(debit ? u : width - u), breakeven: r2(breakeven) };
 }
 
-/** "Max gain $5.50, max loss $4.50, breakeven $64.50 at expiry." or "" when there is no spread. */
+/**
+ * "Max gain $5.50, max loss $4.50, breakeven $64.50 at expiry.", for a condor "…, breakevens $42.90 and $62.10 at
+ * expiry.", or "" when there is no spread.
+ */
 export function riskText(row) {
   const m = spreadMath(row);
-  return m ? `Max gain ${usd(m.maxGain)}, max loss ${usd(m.maxLoss)}, breakeven ${usd(m.breakeven)} at expiry.` : "";
+  if (!m) return "";
+  const be = m.breakevens ? `breakevens ${usd(m.breakevens[0])} and ${usd(m.breakevens[1])}` : `breakeven ${usd(m.breakeven)}`;
+  return `Max gain ${usd(m.maxGain)}, max loss ${usd(m.maxLoss)}, ${be} at expiry.`;
 }
 
 /** "The book's exit: a close under $52.50." */
@@ -270,7 +302,7 @@ export const exitRuleText = (row) => `The book's exit: a close ${row.exit.op ===
 
 /** What a roll opened, said before its price. */
 // For a short, the price sentence that follows already says "Sold short".
-export const rollOpenText = (row) => (!row.kind || (row.kind === "shares" && row.paid === false) ? "Opened a new position." : row.kind === "shares" ? "Bought shares." : "Opened this spread.");
+export const rollOpenText = (row) => (!row.kind || (row.kind === "shares" && row.paid === false) ? "Opened a new position." : row.kind === "shares" ? "Bought shares." : `Opened this ${structureNoun(row)}.`);
 
 /**
  * The result of a closing order, for one unit, in three parts so the page can set the signed figure apart:
