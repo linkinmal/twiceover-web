@@ -163,6 +163,7 @@ describe("after its earnings reports", () => {
     expect([...block(html).querySelectorAll(".rrow a")].map((a) => a.getAttribute("href"))).toEqual(["q3", "q2", "q1", "q4"].map((q) => `https://www.sec.gov/Archives/edgar/data/1/exmp-${q}.htm`));
     expect(lines(html)[0]).toBe(what);
     expect(block(html).querySelector(".note").textContent).toBe("Report dates from company filings · Market Data from Tiingo.com");
+    expect(block(html).querySelector(".note a").getAttribute("href")).toBe("https://www.tiingo.com");
     expect(block(html).textContent).not.toMatch(/average|typical|expected|beat|miss|\$\d/i);
   });
 
@@ -192,6 +193,7 @@ describe("after its earnings reports", () => {
       PEND: { reports: [row("2027-01-03", "after the close", { pending: true }), ...FOUR.slice(0, 3)], moves: [undefined, 1, 2, 3] },
       HELD: { reports: [row("2027-02-18"), ...FOUR.slice(0, 3)], moves: [1, 2, 3, 4] },
       NODATE: { reports: FOUR, moves: [1, 2, 3, 4], report: null },
+      SMALL: { reports: FOUR, moves: [-28.6, 0.1, -0.3, 0] },
     };
     const page = {};
     beforeAll(() => {
@@ -217,8 +219,16 @@ describe("after its earnings reports", () => {
       expect.soft(block(page.FEWER).querySelectorAll(".rrow")[1].querySelector("rect")).toBeNull();
     });
 
+    it("a very small move keeps a 3 px bar on its own side of zero", () => {
+      const bars = [...block(page.SMALL).querySelectorAll(".rrow svg")].map((svg) => {
+        const stub = svg.querySelector('rect[width="3"]');
+        return stub ? `${stub.getAttribute("fill")} ${stub.getAttribute("transform") ?? "right"}` : null;
+      });
+      expect(bars).toEqual(["#a33028 translate(-3 0)", "#14684b right", "#a33028 translate(-3 0)", null]);
+    });
+
     it.each([
-      ["NONE", "No earnings reports on record for Example Machinery Corp."],
+      ["NONE","No earnings reports on record for Example Machinery Corp."],
       ["NOMOVE", "We can’t show how the price moved after Example Machinery Corp.’s reports."],
     ])("%s is one line: no list, no credit, and the description is silent", (ticker, line) => {
       expect.soft(lines(page[ticker])).toEqual([line]);

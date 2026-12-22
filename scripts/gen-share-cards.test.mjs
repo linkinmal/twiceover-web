@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { describe, expect, it } from "vitest";
 import { TICKER_PATTERN } from "../worker/index.js";
 import { cardPath } from "../worker/share-card.js";
-import { LANE_LIMITS, cardColours, cardPng, cardSvg, listedSymbols, symbolSize } from "./gen-share-cards.mjs";
+import { LANE_LIMITS, cardColours, cardPng, cardSvg, fontFiles, listedSymbols, symbolSize } from "./gen-share-cards.mjs";
 
 const colours = cardColours();
 
@@ -20,6 +20,11 @@ describe("the share card", () => {
       const png = cardPng(symbol, colours);
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
     }
+  });
+
+  it("is not drawn when a font is not there, where it would have no words", () => {
+    expect(() => fontFiles(join(tmpdir(), "no-fonts-here"))).toThrow(/a share card font is not there/);
+    expect(fontFiles()).toHaveLength(3);
   });
 
   it("keeps the longest symbol inside the middle 630 pixels, which is all a square crop keeps", () => {

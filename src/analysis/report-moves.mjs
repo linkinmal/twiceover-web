@@ -9,8 +9,10 @@
  *   answer.json   what the price route answered (stock-analyst-platform tools/market-data, past-moves), pasted
  *                 as it came: percentages only.
  *
- * After a company reports: add its row, take the oldest off, run `node scripts/analysis/report-list.mjs`, hand
- * the list to the route and paste the answer over answer.json.
+ * After a company reports, in the pull request that moves `last` in stocks.mjs: add its row as `pending`, take
+ * the oldest off, and take that one's line out of answer.json (a line no report asks for stops the build). Once
+ * the next close is final, drop `pending`, run `node scripts/analysis/report-list.mjs`, hand the list to the
+ * route and paste the answer over answer.json.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -68,6 +70,16 @@ export function stockMoves(ticker, entry, answer, stock) {
   return { rows, missing };
 }
 
+/**
+ * Every line of the answer is one a report asks for, once each: the answer is committed to a public repository,
+ * and holds what the pages show and no more.
+ */
+export function refuseSurplus(reports, answer) {
+  const wanted = new Set(reportList(reports).map((r) => `${r.t} ${r.date} ${r.when}`));
+  const left = answer.rows.find((a) => !wanted.delete(`${a.t} ${a.date} ${a.when}`));
+  if (left) refuse(`answer.json has a line no report asks for: ${left.t} ${left.date} ${left.when}`);
+}
+
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 /**
@@ -78,10 +90,13 @@ export function reportMovesFor(ticker, { env = process.env, live = REPORT_MOVES_
   const released = live.includes(ticker);
   if (off.includes(ticker) || (!released && !isPreview(env))) return null;
   const [listFile, answerFile] = ["reports.json", "answer.json"].map((name) => join(movesDir(env), name));
-  const entry = existsSync(listFile) && existsSync(answerFile) ? readJson(listFile)[ticker] : undefined;
-  if (!entry) {
+  const reports = existsSync(listFile) && existsSync(answerFile) ? readJson(listFile) : {};
+  if (!reports[ticker]) {
     if (released) refuse(`${ticker} is in REPORT_MOVES_LIVE, and reports.json does not list it or answer.json is not there`);
     return null;
   }
-  return stockMoves(ticker, entry, readJson(answerFile), stocks && stockFor(ticker, stocks));
+  const answer = readJson(answerFile);
+  const moves = stockMoves(ticker, reports[ticker], answer, stocks && stockFor(ticker, stocks));
+  refuseSurplus(reports, answer);
+  return moves;
 }

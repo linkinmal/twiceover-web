@@ -83,8 +83,11 @@ export function movesBar(row, { min, max }) {
 /** The move after one report: zero in the middle, and the longest move shown fills one side. */
 export function reportBar(move, max) {
   const w = max ? Math.max((Math.abs(move) / max) * 50, 0.8) : 0;
-  const rect = move ? `<rect x="${f(move > 0 ? 50 : 50 - w)}%" y="5" width="${f(w)}%" height="12" rx="2" fill="${move > 0 ? C.up : C.down}"/>` : "";
-  return `<svg width="100%" height="22" aria-hidden="true">${rect}<line x1="50%" x2="50%" y1="0" y2="22" stroke="${C.muted}"/></svg>`;
+  const fill = move > 0 ? C.up : C.down;
+  const rect = move ? `<rect x="${f(move > 0 ? 50 : 50 - w)}%" y="5" width="${f(w)}%" height="12" rx="2" fill="${fill}"/>` : "";
+  // A move far smaller than the longest one would hide under the zero line: 3 px on its own side always show.
+  const stub = move ? `<rect x="50%" y="5" width="3" height="12" fill="${fill}"${move < 0 ? ' transform="translate(-3 0)"' : ""}/>` : "";
+  return `<svg width="100%" height="22" aria-hidden="true">${stub}${rect}<line x1="50%" x2="50%" y1="0" y2="22" stroke="${C.muted}"/></svg>`;
 }
 
 /** One projected price against the price the analysis saw, on a scale all three rows share. */
