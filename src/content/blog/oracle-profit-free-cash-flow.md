@@ -15,7 +15,7 @@ image:
   alt: "Oracle’s free cash flow, negative six quarters running: −$24.4 billion in the latest"
   source: "Oracle results release, 14 Dec 2026"
   licence: "Own chart"
-sources: "Oracle results, 14 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm; Oracle annual report 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm; Interactive Brokers daily prices"
+sources: "Oracle results, 14 Dec 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm; Oracle annual report 2026 | https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/orcl-20260531.htm; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "ORCL"
 terms: "fcf, negative free cash flow, capex, capital expenditures, depreciation, net income, share dilution, oracle earnings, datacenter spending"
 ---
