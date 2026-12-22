@@ -4,7 +4,7 @@
  * would. The build writes to a temp folder, never to dist/.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
@@ -148,6 +148,100 @@ describe("a company that lost money", () => {
     expect.soft(page).toContain("−$4.38");
     expect.soft(page).not.toContain("$-");
   }, 150000);
+});
+
+describe("after its earnings reports", () => {
+  const block = (page) => new JSDOM(page).window.document.querySelector(".stock-page .rep");
+  const lines = (page) => [...block(page).querySelectorAll("p")].map((p) => p.textContent);
+  const rows = (page) => [...block(page).querySelectorAll(".rrow")].map((li) => li.textContent.replace(/\s+/g, " ").trim());
+  const what = "From the closing price before each report to the next closing price.";
+
+  it("leads the evidence, with each row's date, timing and move", () => {
+    const doc = new JSDOM(html).window.document;
+    expect(doc.querySelector(".cols > div > section").className).toBe("sec rep");
+    expect(rows(html)).toEqual(["12 Nov 2026after the close +6.8%", "13 Aug 2026before the open −4.1%", "14 May 2026 move not shown", "19 Feb 2026after the close move not shown"]);
+    expect([...block(html).querySelectorAll(".rrow a")].map((a) => a.getAttribute("href"))).toEqual(["q3", "q2", "q1", "q4"].map((q) => `https://www.sec.gov/Archives/edgar/data/1/exmp-${q}.htm`));
+    expect(lines(html)[0]).toBe(what);
+    expect(block(html).querySelector(".note").textContent).toBe("Report dates from company filings · Market Data from Tiingo.com");
+    expect(block(html).textContent).not.toMatch(/average|typical|expected|beat|miss|\$\d/i);
+  });
+
+  it("says in the search description that the page shows it, and puts no figure of it in the head", () => {
+    const head = html.slice(0, html.indexOf("</head>"));
+    expect.soft(head).toContain("Also how the price moved after recent earnings reports.");
+    expect.soft(head).not.toMatch(/6\.8|4\.1%/);
+  });
+
+  it("says the coming report is not in the list, from the report cut and not before", () => {
+    const line = "The 18 Feb report is not in this list.";
+    expect.soft(applyClock(html, new Date(Date.parse(RECORD.reportNoticeFrom) - 60_000))).not.toContain(line);
+    const after = applyClock(html, new Date(RECORD.reportNoticeFrom));
+    expect.soft(after).toContain(line);
+    expect.soft(rows(after)).toHaveLength(4);
+  });
+
+  // One record a state, in one build.
+  describe("in its other states", () => {
+    const row = (date, timing = "after the close", more = {}) => ({ date, timing, url: "https://www.sec.gov/x.htm", ...more });
+    const FOUR = [row("2026-11-12"), row("2026-08-13"), row("2026-05-14"), row("2026-02-19")];
+    const STATES = {
+      FEWER: { reports: FOUR.slice(0, 2), moves: [9.4, 0] },
+      NONE: { reports: [], moves: [] },
+      NOMOVE: { reports: FOUR.map((r) => ({ ...r, noClose: true })), moves: [] },
+      MISSNG: { reports: FOUR.slice(0, 3), missing: 1, moves: [1, 2, 3] },
+      PEND: { reports: [row("2027-01-03", "after the close", { pending: true }), ...FOUR.slice(0, 3)], moves: [undefined, 1, 2, 3] },
+      HELD: { reports: [row("2027-02-18"), ...FOUR.slice(0, 3)], moves: [1, 2, 3, 4] },
+      NODATE: { reports: FOUR, moves: [1, 2, 3, 4], report: null },
+    };
+    const page = {};
+    beforeAll(() => {
+      const dir = mkdtempSync(join(tmpdir(), "analysis-moves-"));
+      outs.push(dir);
+      mkdirSync(join(dir, "records"));
+      mkdirSync(join(dir, "report-moves"));
+      const answers = [];
+      for (const [ticker, s] of Object.entries(STATES)) {
+        const record = { ...structuredClone(RECORD), ticker, ...("report" in s ? { report: s.report } : {}) };
+        writeFileSync(join(dir, "records", `${ticker}.json`), JSON.stringify(record));
+        s.moves.forEach((pct, i) => pct !== undefined && answers.push({ t: ticker, date: s.reports[i].date, when: "amc", pct }));
+      }
+      writeFileSync(join(dir, "report-moves/reports.json"), JSON.stringify(STATES));
+      writeFileSync(join(dir, "report-moves/answer.json"), JSON.stringify({ ok: true, kind: "past-moves", source: "Tiingo", rows: answers, rehearsal: false }));
+      const out = build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: join(dir, "records") });
+      for (const ticker of Object.keys(STATES)) page[ticker] = read(out, `analysis/${ticker.toLowerCase()}/index.html`);
+    }, 150000);
+
+    it("fewer than four says how many, and a move of nothing has no sign and no bar", () => {
+      expect.soft(lines(page.FEWER)).toContain("2 reports on record.");
+      expect.soft(rows(page.FEWER)[1]).toContain("0.0%");
+      expect.soft(block(page.FEWER).querySelectorAll(".rrow")[1].querySelector("rect")).toBeNull();
+    });
+
+    it.each([
+      ["NONE", "No earnings reports on record for Example Machinery Corp."],
+      ["NOMOVE", "We can’t show how the price moved after Example Machinery Corp.’s reports."],
+    ])("%s is one line: no list, no credit, and the description is silent", (ticker, line) => {
+      expect.soft(lines(page[ticker])).toEqual([line]);
+      expect.soft(block(page[ticker]).querySelector("ul, a")).toBeNull();
+      expect.soft(page[ticker]).not.toContain("after recent earnings reports");
+    });
+
+    it("a report whose day is unknown is said to be missing", () => {
+      expect(lines(page.MISSNG)).toContain("One report is missing from this list.");
+    });
+
+    it("a report just out has its row, its move not in yet", () => {
+      expect(rows(page.PEND)[0]).toBe("3 Jan 2027after the close move not in yet");
+    });
+
+    it("does not call a report absent once its row is in", () => {
+      expect(applyClock(page.HELD, new Date(RECORD.reportNoticeFrom))).not.toContain("is not in this list");
+    });
+
+    it("never prints a date the company has not announced", () => {
+      expect(applyClock(page.NODATE, new Date(RECORD.reportNoticeFrom))).toContain("A newer report may not be in this list.");
+    });
+  });
 });
 
 // The 320-wide price line is for phones: from 640 px the wide one shows (the Designer's gate).

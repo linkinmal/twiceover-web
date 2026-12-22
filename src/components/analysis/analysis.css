@@ -42,6 +42,19 @@
 .stock-page .summary li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 7px; height: 2px; background: var(--accent-surface-border); }
 
 .stock-page .peers { margin-top: 12px; font-variant-numeric: tabular-nums; }
+/* After its earnings reports: a date that opens the filing, a bar from zero, the move. */
+.stock-page .rep .what { font-size: 15px; line-height: 1.4; color: var(--color-text-secondary); margin-top: 2px; }
+.stock-page .rep ul { margin-top: 10px; border-top: 1px solid var(--color-border-default); font-variant-numeric: tabular-nums; }
+.stock-page .rrow { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 4.4rem; column-gap: 10px; align-items: center; min-height: 52px; border-bottom: 1px solid var(--color-border-default); }
+.stock-page .rrow a { display: flex; flex-direction: column; justify-content: center; min-height: 52px; line-height: 1.3; }
+.stock-page .rrow a span { font-size: 14.5px; font-weight: 600; color: var(--text-link); text-decoration: underline; }
+.stock-page .rrow a small { font-size: 12.5px; color: var(--color-text-muted); }
+.stock-page .rrow b { text-align: right; font-size: 17px; }
+.stock-page .rrow b.up { color: #14684b; }
+.stock-page .rrow b.down { color: #a33028; }
+.stock-page .rrow .no { grid-column: 2 / 4; text-align: right; font-size: 14px; color: var(--color-text-muted); }
+.stock-page .rep .count { font-size: 14px; color: var(--color-text-secondary); margin-top: 8px; }
+.stock-page .rep .note a { color: var(--color-text-muted); text-decoration: underline; white-space: nowrap; }
 .stock-page .prow { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) 3.6rem 3.6rem; column-gap: 8px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--color-border-default); }
 .stock-page .prow span:nth-child(3), .stock-page .prow span:nth-child(4) { text-align: right; font-size: 15px; }
 .stock-page .prow b { font: 600 14px var(--font-family-mono); }

@@ -1,0 +1,27 @@
+{
+  "EXMP": {
+    "reports": [
+      {
+        "date": "2026-11-12",
+        "timing": "after the close",
+        "url": "https://www.sec.gov/Archives/edgar/data/1/exmp-q3.htm"
+      },
+      {
+        "date": "2026-08-13",
+        "timing": "before the open",
+        "url": "https://www.sec.gov/Archives/edgar/data/1/exmp-q2.htm"
+      },
+      {
+        "date": "2026-05-14",
+        "timing": null,
+        "url": "https://www.sec.gov/Archives/edgar/data/1/exmp-q1.htm"
+      },
+      {
+        "date": "2026-02-19",
+        "timing": "after the close",
+        "url": "https://www.sec.gov/Archives/edgar/data/1/exmp-q4.htm",
+        "noClose": true
+      }
+    ]
+  }
+}

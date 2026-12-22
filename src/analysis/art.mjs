@@ -4,7 +4,7 @@
 import * as W from "./words.mjs";
 
 export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const C = { ink: "#211D17", sec: "#4C463D", muted: "#6B6358", strong: "#CFC7B6", line: "#E2DCCF", accent: "#23436F", bronze: "#8A5A12", raised: "#FFFFFF" };
+const C = { ink: "#211D17", sec: "#4C463D", muted: "#6B6358", strong: "#CFC7B6", line: "#E2DCCF", accent: "#23436F", bronze: "#8A5A12", raised: "#FFFFFF", up: "#14684b", down: "#a33028" };
 const f = (n) => Math.round(n * 10) / 10;
 const days = (a, b) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000);
 
@@ -78,6 +78,13 @@ export function movesBar(row, { min, max }) {
   const pos = (v) => f(((v - min) / (max - min)) * 100);
   const lo = pos(W.num(row.low)), hi = pos(W.num(row.high)), md = pos(W.num(row.median)), z = pos(0);
   return `<svg width="100%" height="24" aria-hidden="true"><line x1="0" x2="100%" y1="12" y2="12" stroke="${C.line}"/><rect x="${lo}%" y="6" width="${f(hi - lo)}%" height="12" rx="3" fill="${C.strong}"/><line x1="${md}%" x2="${md}%" y1="3" y2="21" stroke="${C.ink}" stroke-width="2.5"/><line x1="${z}%" x2="${z}%" y1="0" y2="24" stroke="${C.muted}" stroke-dasharray="2 3"/></svg>`;
+}
+
+/** The move after one report: zero in the middle, and the longest move shown fills one side. */
+export function reportBar(move, max) {
+  const w = max ? Math.max((Math.abs(move) / max) * 50, 0.8) : 0;
+  const rect = move ? `<rect x="${f(move > 0 ? 50 : 50 - w)}%" y="5" width="${f(w)}%" height="12" rx="2" fill="${move > 0 ? C.up : C.down}"/>` : "";
+  return `<svg width="100%" height="22" aria-hidden="true">${rect}<line x1="50%" x2="50%" y1="0" y2="22" stroke="${C.muted}"/></svg>`;
 }
 
 /** One projected price against the price the analysis saw, on a scale all three rows share. */
