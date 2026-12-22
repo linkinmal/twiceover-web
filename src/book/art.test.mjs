@@ -1,10 +1,12 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
 import { BANNED } from "../../ci/content-rules.mjs";
 import { addTradingDays } from "./trading-days.mjs";
-import { COLORS, closeWords, closedKey, entryShort, latestDay, math, positions, priceWords, scoreSvg, scoreWords, shareSvg, stats, structure, tileFigure, tradeSvg } from "./art.mjs";
+import { COLORS, closeWords, closedKey, entryShort, latestDay, math, outsideScore, per, positions, priceWords, scoreSvg, scoreWords, shareSvg, stats, structure, tileFigure, tradeSvg } from "./art.mjs";
+import { HEADLINE, SCORED, TITLE, how } from "./words.mjs";
 
 // Invented rows and figures. This repository is public and a row is public only once it is due, so no ticker or
 // figure here is copied from the ledger.
@@ -81,12 +83,58 @@ describe("a trade's words", () => {
     expect(said({ date: "2027-01-11", t: "OLD", event: "exit", carriedIn: true, out: 2 })).toBe("Closed for $2. Result not recorded.");
   });
 
-  it("says the key under the tiles with the score's count, and only where a tile is dashed", () => {
+  it("says the key under the tiles only where a tile is dashed", () => {
     const carried = positions([{ date: "2027-01-04", t: "OLD", event: "exit", carriedIn: true }]).closed;
-    expect(closedKey("2026-12-02", carried, 7)).toBe("% is of the money at risk; $ is one unit. Dashed: 7 trades opened before Dec 2, when the score starts.");
-    expect(closedKey("2026-12-02", carried, 1)).toContain("Dashed: 1 trade opened before Dec 2");
-    expect(closedKey("2026-12-02", carried, 0)).toContain("Dashed: trades opened before Dec 2");
-    expect(closedKey("2026-12-02", positions([close("AAA")]).closed, 6)).toBe("% is of the money at risk; $ is one unit.");
+    expect(closedKey("2026-12-02", carried)).toBe("% is of the money at risk; $ is one unit. Dashed: 1 trade opened before Dec 2, when the score starts; 1 has no recorded result.");
+    expect(closedKey("2026-12-02", positions([close("AAA")]).closed)).toBe("% is of the money at risk; $ is one unit.");
+  });
+
+  // Trades closed from before the record: two lost, one gained, one with no result.
+  const older = (t, result, over = {}) => ({ date: "2027-01-04", t, event: "exit", carriedIn: true, ...(result == null ? {} : { in: 4, out: 4 + result, result, entered: "2026-11-16" }), ...over });
+  const OLDER = [older("AAA", -2), older("BBB", -1), older("CCC", 1), older("DDD")];
+  const dashed = (n) => `% is of the money at risk; $ is one unit. Dashed: ${n} trades opened before Dec 2, when the score starts`;
+
+  it("counts the dashed tiles themselves: how many lost, and how many have no recorded result", () => {
+    expect(closedKey("2026-12-02", positions(OLDER).closed)).toBe(`${dashed(4)}; 2 of them lost, 1 has no recorded result.`);
+    expect(closedKey("2026-12-02", positions([older("CCC", 1), older("EEE", 2)]).closed)).toBe(`${dashed(2)}; none of them lost.`);
+    // With no result recorded at all, nothing is said of losses.
+    expect(closedKey("2026-12-02", positions([older("DDD"), older("EEE")]).closed)).toBe(`${dashed(2)}; 2 have no recorded result.`);
+    // A roll's closed half is one of them too.
+    const roll = { ...entry("FFF"), event: "roll", out: 2, in: 4.5, result: -2.5, outCarriedIn: true };
+    expect(closedKey("2026-12-02", positions([...OLDER, roll]).closed)).toBe(`${dashed(5)}; 3 of them lost, 1 has no recorded result.`);
+    // A close on a day the score has not reached yet is a tile, and so counted.
+    expect(closedKey("2026-12-02", positions([...OLDER, older("GGG", -3, { date: "2027-01-12" })]).closed)).toBe(`${dashed(5)}; 3 of them lost, 1 has no recorded result.`);
+  });
+
+  it("marks closed shares as not scored, and never counts them among the older trades", () => {
+    const shares = { kind: "shares", lo: undefined, hi: undefined };
+    const both = positions([...OLDER, older("EEE", -30, shares), close("FFF", shares)]).closed;
+    expect(both.filter(outsideScore).map((c) => c.t).sort()).toEqual(["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"]);
+    expect(closedKey("2026-12-02", both)).toBe(`${dashed(4)}; 2 of them lost, 1 has no recorded result. Dashed too: shares, which are not scored.`);
+    expect(closedKey("2026-12-02", positions([close("FFF", shares)]).closed)).toBe("% is of the money at risk; $ is one unit. Dashed: shares, which are listed and not scored.");
+    expect(positions([close("GGG")]).closed.filter(outsideScore)).toEqual([]);
+  });
+
+  it("gives a closed share trade's dollars a share, and an option trade's a unit", () => {
+    const [shares] = positions([close("FFF", { kind: "shares", lo: undefined, hi: undefined })]).closed;
+    expect(per(shares)).toBe("a share");
+    expect(per(positions([close("GGG")]).closed[0])).toBe("a unit");
+    for (const file of ["BookLive", "BookTrade"]) {
+      const source = readFileSync(new URL(`../components/book/${file}.astro`, import.meta.url), "utf8");
+      expect(source, file).toMatch(/\{per\(c(losed)?\)\}/);
+    }
+  });
+
+  it("tells the story in one sentence, in the heading, the tab title and the chart's spoken label", () => {
+    expect(HEADLINE).toBe("TwiceOver’s AI trades a real options portfolio. Every trade is public.");
+    expect(TITLE).toBe(HEADLINE); // the headline names TwiceOver already
+    expect(scoreSvg(series)).toContain('aria-label="The TwiceOver portfolio per $100 risked against the S&amp;P 500, same money and days.');
+  });
+
+  it("says wherever it explains the score that shares are listed and not scored", () => {
+    for (const sameDay of [true, false]) expect(how(sameDay)[2][1]).toContain("every options trade since Dec 2, open ones at that day’s prices. Shares are listed, not scored.");
+    expect(SCORED).toBe("Options trades only. Shares are listed, not scored.");
+    expect(readFileSync(new URL("../components/book/BookLive.astro", import.meta.url), "utf8")).toContain('<p class="bk-unit">{SCORED}</p>');
   });
 
   it("gives an open trade its figures, from the tested spread maths", () => {
@@ -151,6 +199,17 @@ describe("the drawings", () => {
       }
     }
     expect(found).toEqual([]);
+  });
+
+  // The book's X card draws this chart too (stock-analyst-platform ai-team/growth/tools/book-art.mjs `scoreSvg`).
+  // Its test draws these series at these two sizes and pins this same digest, so neither copy can change alone:
+  // change both, and both pins. The accessible name is left out: each surface words its own.
+  it("is the same drawing as the card's", () => {
+    const days = ["2027-08-06", "2027-08-13", "2027-08-20", "2027-08-23", "2027-08-24", "2027-08-25", "2027-08-26"];
+    const made = (n) => days.slice(0, n).map((date, i) => ({ date, per100: ((i * 7) % 11) - 5.25, spx: ((i * 3) % 7) - 2.5 }));
+    const drawn = [{ w: 343, h: 176, fs: 12, stroke: 2.5, right: 84 }, { w: 1456, h: 400, fs: 28, stroke: 6, right: 170 }]
+      .flatMap((size) => [1, 2, 5, 6, 7].map((n) => scoreSvg(made(n), size).replace(/ aria-label="[^"]*"/, "")));
+    expect(createHash("sha256").update(drawn.join("\n")).digest("hex")).toBe("6ce7063411b2fed08ff1caee35429a73656f09ff2b911ceb6816ae9845eabaca");
   });
 
   it("carries the score's figures and day onto the share image", () => {

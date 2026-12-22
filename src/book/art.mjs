@@ -44,12 +44,24 @@ export function scoreWords({ opened, score = [] }) {
   return { s, stamp: `Since ${md(opened)} · at ${dmd(s.date)}’s close`, head: figure(s.per100), bench: figure(s.spx), unit: "per $100 risked, same money, same days", tally };
 }
 
-/** The line under the closed tiles. `before` is the score's count of trades opened before the record. */
-export function closedKey(opened, closed, before) {
+/** Shares are listed and never scored (ADR 1195 Amendment 1). `c` is one entry of `positions().closed`. */
+const isShares = (c) => c.row.kind === "shares";
+/** A close the score does not count, and so drawn dashed: opened before the record, or shares. */
+export const outsideScore = (c) => c.carried || isShares(c);
+
+/** What a close's dollars are of. */
+export const per = (c) => (isShares(c) ? "a share" : "a unit");
+
+/** The line under the closed tiles. It describes the tiles, so it counts the dashed ones themselves. */
+export function closedKey(opened, closed) {
   const units = "% is of the money at risk; $ is one unit.";
-  if (!closed.some((c) => c.carried)) return units;
-  const which = before > 0 ? `${plural(before, "trade")}` : "trades";
-  return `${units} Dashed: ${which} opened before ${md(opened)}, when the score starts.`;
+  const shares = closed.some(isShares);
+  const older = closed.filter((c) => c.carried && !isShares(c));
+  if (!older.length) return shares ? `${units} Dashed: shares, which are listed and not scored.` : units;
+  const lost = older.filter((c) => c.result < 0).length;
+  const unknown = older.filter((c) => c.result == null).length;
+  const said = [(lost || !unknown) && `${lost || "none"} of them lost`, unknown && `${unknown} ${unknown === 1 ? "has" : "have"} no recorded result`].filter(Boolean).join(", ");
+  return `${units} Dashed: ${plural(older.length, "trade")} opened before ${md(opened)}, when the score starts; ${said}.${shares ? " Dashed too: shares, which are not scored." : ""}`;
 }
 
 // ── A row's words ────────────────────────────────────────────────────────────
@@ -73,7 +85,7 @@ export function stats(r) {
   const m = math(r);
   return [[firstFigure(r), usd(r.unit)], ...(m ? [["Max gain", usd(m.maxGain)], ["Max loss", usd(m.maxLoss)]] : [])];
 }
-/** "$4.95 debit", "$4.30 credit", "$36.90 a share". */
+/** "$4.45 debit", "$3.35 credit", "$41.25 a share". */
 export const entryShort = (r) => `${usd(r.unit)} ${r.kind === "shares" ? "a share" : rowIsDebit(r) ? "debit" : "credit"}`;
 
 export function priceWords(r) {
@@ -192,7 +204,7 @@ export function scoreSvg(series, { w = 343, h = 176, fs = 12, stroke = 2.5, righ
   const ticks = apart(few ? series : [series[0], series[Math.floor(series.length / 2)], last], fs * 3.8);
   const lx = w - right + fs * 0.7;
   const said = series.map((p) => `${md(p.date)}: the AI ${moved(p.per100)}, S&P 500 ${moved(p.spx)}`).join(". ");
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(`The AI account per $100 risked against the S&P 500, same money and days. ${said}.`)}">
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(`The TwiceOver portfolio per $100 risked against the S&P 500, same money and days. ${said}.`)}">
 <line x1="${left}" x2="${w - right}" y1="${y(0)}" y2="${y(0)}" stroke="${C.rule}" stroke-width="1"/>
 <text x="0" y="${y(0) + fs * 0.35}" font-size="${fs}" fill="${C.muted}">$0</text>
 <path d="${line("spx")}" fill="none" stroke="${C.index}" stroke-width="${stroke * 0.75}" stroke-dasharray="${stroke * 2} ${stroke * 1.6}"/>

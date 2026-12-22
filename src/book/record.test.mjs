@@ -180,6 +180,59 @@ describe("the switch to a same-day record", () => {
     expect(() => parseBook({ ...published, sameDayFrom: "2027-01-04" })).toThrow(/is after the file was written/);
   });
 
+  describe("the switch day itself, which releases what waits and cannot be taken back", () => {
+    // The record as published before any switch.
+    const before = () => ({ opened: "2026-12-02", asOf: "2026-12-29", waiting: ["2026-12-18"], rows: [] });
+    const first = (sameDayFrom, now, over = {}) => bookFile(ledger({ sameDayFrom, ...over }), at(now), [], before());
+
+    it("refuses a day already past on the first publish, and says what to write", () => {
+      expect(() => first("2026-12-03", "2026-12-30T21:00:00Z")).toThrow(/sameDayFrom 2026-12-03, before today \(2026-12-30 in New York\).*Nothing was written\. To switch today, set "sameDayFrom": "2026-12-30"/);
+      expect(() => first("2025-12-30", "2026-12-30T21:00:00Z")).toThrow(/before today/); // a mistyped year
+      expect(() => bookFile(ledger({ sameDayFrom: "2026-12-03" }), at("2026-12-30T21:00:00Z"))).toThrow(/before today/); // no published file given
+    });
+
+    it("takes today's date until midnight in New York, and a later one, which releases nothing yet", () => {
+      for (const now of ["2026-12-30T15:20:00Z", "2026-12-31T04:30:00Z"]) expect(first(FROM, now).sameDayFrom).toBe(FROM); // 10:20 and 23:30
+      expect(() => first(FROM, "2026-12-31T05:30:00Z")).toThrow(/before today \(2026-12-31/); // 00:30: a day late
+      const { sameDayFrom: _, ...unset } = ledger();
+      expect(first("2027-01-04", "2026-12-30T21:00:00Z")).toEqual(bookFile(unset, at("2026-12-30T21:00:00Z"), [], before()));
+    });
+
+    it("takes the published date on every later day", () => {
+      const published = first(FROM, "2026-12-30T21:00:00Z");
+      expect(bookFile(ledger(), at("2027-02-01T21:00:00Z"), [], published).sameDayFrom).toBe(FROM);
+    });
+
+    it("refuses a changed date after the switch, earlier or later, and says which to put back", () => {
+      const published = first(FROM, "2026-12-30T21:00:00Z");
+      for (const moved of ["2026-12-03", "2026-12-31", "2027-02-01"]) {
+        expect(() => bookFile(ledger({ sameDayFrom: moved }), at("2026-12-31T21:00:00Z"), [], published), moved).toThrow(/switched on 2026-12-30 .* Put "sameDayFrom": "2026-12-30" back\./);
+      }
+    });
+
+    it("refuses to drop or push back a return to ten days while it holds a row, which would release it", () => {
+      // Back to ten days from the 31st: that day's fill is held.
+      const back = ledger({ sameDayUntil: "2026-12-31", rows: [fill("2026-12-18", "AAA"), fill("2026-12-31", "DDD")] });
+      const published = bookFile(back, at("2026-12-31T21:00:00Z"), [], first(FROM, "2026-12-30T21:00:00Z"));
+      expect(tickers(published.rows)).toEqual(["AAA"]);
+      const { sameDayUntil: _, ...dropped } = back;
+      for (const moved of [dropped, { ...back, sameDayUntil: "2027-01-04" }]) {
+        expect(() => bookFile(moved, at("2027-01-04T21:00:00Z"), [], published)).toThrow(/went back to ten days on 2026-12-31 .* would release .* Put "sameDayUntil": "2026-12-31" back\./);
+      }
+      expect(tickers(bookFile(back, at("2027-01-04T21:00:00Z"), [], published).rows)).toEqual(["AAA"]);
+      // Once nothing is held, same-day may come back.
+      expect(bookFile(dropped, at("2027-02-01T21:00:00Z"), [], published).rows).toHaveLength(2);
+    });
+
+    it("publishes once the message has been followed, where the desk had already marked a row for the old date", () => {
+      // A run missed on the switch day: the desk marked that day's fill public that day, and the date is now past.
+      const marked = [{ ...fill("2026-12-30", "CCC"), public: "2026-12-30" }];
+      expect(() => first(FROM, "2026-12-31T21:00:00Z", { rows: marked })).toThrow(/delete "public" from the ledger rows filled on 2026-12-30/);
+      const corrected = marked.map(({ public: _, ...r }) => r);
+      expect(tickers(first("2026-12-31", "2026-12-31T21:00:00Z", { rows: corrected }).rows)).toEqual(["CCC"]);
+    });
+  });
+
   it("refuses a score that lost a published day, and takes one that grew or restated a figure", () => {
     const published = bookFile(ledger(), at("2026-12-30T21:00:00Z"), SCORE);
     const next = (score) => bookFile(ledger(), at("2026-12-31T21:00:00Z"), score, published);
@@ -317,15 +370,24 @@ describe("every row the desk can write", () => {
     expect(() => book(Object.values(SHAPES))).not.toThrow();
   });
 
+  it("never says who placed a row", () => {
+    for (const [name, r] of Object.entries(SHAPES)) expect(entryPriceText(r), name).not.toMatch(/by hand|placed/i);
+  });
+
+  it("copies each row without the mark of who placed it, which the page does not read", () => {
+    const { byHand: _, ...bare } = SHAPES.sharesByHand;
+    expect(bookFile({ opened: "2026-12-02", rows: [SHAPES.sharesByHand] }, "2027-01-11").rows).toEqual([bare]);
+  });
+
   it("says an add as added, with no risk figures of its own", () => {
     expect(entryPriceText(SHAPES.add)).toBe("Added more of this spread at $4.50 a unit. A later result does not use this price.");
-    expect(entryPriceText(SHAPES.addByHand)).toBe("Added at $4.20 a unit. Placed by hand; no analysis behind this one. A later result does not use this price.");
+    expect(entryPriceText(SHAPES.addByHand)).toBe("Added at $4.20 a unit. No analysis is shown for it. A later result does not use this price.");
     expect(riskText(SHAPES.add)).toBe("");
   });
 
-  it("says plainly when no analysis is behind a row, and never calls an unread one placed by hand", () => {
+  it("says plainly when no analysis is shown for a row with no structure", () => {
     expect(entryPriceText(SHAPES.entryUnread)).toBe("Paid $4.50 a unit. No analysis is shown for it.");
-    expect(entryPriceText(SHAPES.rollByHand)).toBe("Received $2 a unit. Placed by hand; no analysis behind this one.");
+    expect(entryPriceText(SHAPES.rollByHand)).toBe("Received $2 a unit. No analysis is shown for it.");
     expect(rollOpenText(SHAPES.rollByHand)).toBe("Opened a new position.");
     expect(partsText(rollOutParts(SHAPES.rollNoHistory))).toBe("Closed the earlier position for $3. The earlier position was opened before the record opened, so no result is shown for it.");
     expect(projections(SHAPES.entryThin)).toEqual([]);
@@ -350,9 +412,9 @@ describe("every row the desk can write", () => {
     expect(rollOpenText({ kind: "shares", paid: true })).toBe("Bought shares.");
   });
 
-  it("says shares placed by hand as such, per share, and an add to a position from before the record as outside its figure", () => {
-    expect(entryPriceText(SHAPES.sharesByHand)).toBe("Paid $250 a share. Placed by hand; no analysis behind this one.");
-    expect(entryPriceText(SHAPES.sharesAddByHand)).toBe("Added more shares at $251 a share. Placed by hand; no analysis behind this one. A later result does not use this price.");
+  it("says shares per share, and an add to a position from before the record as outside its figure", () => {
+    expect(entryPriceText(SHAPES.sharesByHand)).toBe("Paid $250 a share.");
+    expect(entryPriceText(SHAPES.sharesAddByHand)).toBe("Added more shares at $251 a share. A later result does not use this price.");
     expect(entryPriceText(SHAPES.addCarried)).toBe("Added more of this spread at $4.50 a unit. A later result does not use this price. The position was opened before the record opened on 2 December 2026.");
   });
 
@@ -370,12 +432,12 @@ describe("every row the desk can write", () => {
   });
 
   it("says shares sold short as such, on the way in and on the way out", () => {
-    expect(entryPriceText(SHAPES.shortShares)).toBe("Sold short at $250 a share. Placed by hand; no analysis behind this one.");
+    expect(entryPriceText(SHAPES.shortShares)).toBe("Sold short at $250 a share.");
     expect(partsText(closeParts(SHAPES.shortSharesExit))).toBe("Closed for $260, against $250 received on 2 Dec 2026. \u2212$10 a unit.");
   });
 
-  it("says an add to a short as a sale, by hand or analysed", () => {
-    expect(entryPriceText(at("add", { kind: "shares", unit: 270, paid: false, byHand: true }))).toBe("Sold more shares short at $270 a share. Placed by hand; no analysis behind this one. A later result does not use this price.");
+  it("says an add to a short as a sale, with a structure read or not", () => {
+    expect(entryPriceText(at("add", { kind: "shares", unit: 270, paid: false, byHand: true }))).toBe("Sold more shares short at $270 a share. A later result does not use this price.");
     expect(entryPriceText(at("add", { kind: "shares", unit: 270, paid: false }))).toBe("Sold more shares short at $270 a share. A later result does not use this price.");
   });
 

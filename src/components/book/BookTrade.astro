@@ -3,7 +3,7 @@
 // what was done, the trade over the analysis it started from, its figures, and the way to run the analysis.
 // No row says who placed it or whether an analysis is shown: a row with none shows its price.
 import { analysisHref, usd } from "../../book/record.mjs";
-import { closeWords, md, priceWords, signed, stats, structure, tileFigure, tone, tradeSvg } from "../../book/art.mjs";
+import { closeWords, md, per, priceWords, signed, stats, structure, tileFigure, tone, tradeSvg } from "../../book/art.mjs";
 
 interface Props {
   row: any;
@@ -33,7 +33,7 @@ const big = closed && (closed.pct != null || closed.result != null) ? tileFigure
       {big && (
         <p class="bk-result">
           <b class={`bk-${tone(closed.result)}`}>{big}</b>
-          <span class="bk-small">{closed.pct != null ? `of the money at risk · ${signed(closed.result)} a unit` : "a unit"}</span>
+          <span class="bk-small">{closed.pct != null ? `of the money at risk · ${signed(closed.result)} ${per(closed)}` : per(closed)}</span>
         </p>
       )}
       <p class="bk-small">{closeWords(closed)}</p>
