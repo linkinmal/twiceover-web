@@ -7,6 +7,7 @@
   "scripts": {
     "prebuild": "node scripts/build-tokens.mjs && node scripts/build-blog-scripts.mjs",
     "build": "astro build",
+    "postbuild": "node scripts/gen-share-cards.mjs",
     "predev": "node scripts/build-tokens.mjs && node scripts/build-blog-scripts.mjs",
     "dev": "astro dev",
     "check": "node ci/check-content.mjs",
@@ -14,6 +15,7 @@
     "check:entry-box": "node ci/check-entry-box.mjs",
     "check:app-launch": "node ci/check-app-launch.mjs",
     "check:worker": "node ci/check-worker-source.mjs",
+    "check:share-cards": "node ci/check-share-cards.mjs",
     "check:fonts": "node ci/blog-fonts.mjs",
     "check:style": "node ci/blog-style.mjs",
     "check:isolation": "node ci/blog-isolation.mjs",

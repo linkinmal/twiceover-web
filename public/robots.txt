@@ -5,6 +5,8 @@ User-agent: Slackbot-LinkExpanding
 User-agent: LinkedInBot
 User-agent: facebookexternalhit
 User-agent: TelegramBot
+User-agent: redditbot
+User-agent: WhatsApp
 Allow: /
 
 User-agent: *

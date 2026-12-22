@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const text = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
 
 /** Each robot's own names for its link previews. A robot with a group of its own reads that group and no other. */
-const PREVIEW = ["Twitterbot", "Discordbot", "Slackbot-LinkExpanding", "LinkedInBot", "facebookexternalhit", "TelegramBot"];
+const PREVIEW = ["Twitterbot", "Discordbot", "Slackbot-LinkExpanding", "LinkedInBot", "facebookexternalhit", "TelegramBot", "redditbot", "WhatsApp"];
 
 /** @returns {{ agents: string[], rules: string[] }[]} the user-agent groups, in order */
 function groups() {

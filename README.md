@@ -97,6 +97,13 @@ card stale and its fix is one pull request regenerating them all — not a post-
 are static TTFs instanced from the site's own woff2 (`python3 scripts/og-fonts/instance-faces.py`,
 needs `fonttools` and `brotli`); they never ship to a reader. Look at the card before committing it.
 
+## A shared link's picture
+
+A copied `/go/try?ticker=<T>` link shows a card. A link-preview robot gets a small page from the Worker
+(`worker/share-card.js`); everyone else is sent to the app. `npm run build` draws one picture for each listed
+symbol after Astro (`postbuild`, `scripts/gen-share-cards.mjs`) into `dist/share-card/`; none is committed, and
+`npm run check:share-cards` holds that each is there. Change the `1` in `cardPath` when the drawing changes.
+
 ## Deploy
 
 Production deploys from CI only, on `main` (`.github/workflows/ci.yml`; ADR 1127 Decision 3). A merge, the
