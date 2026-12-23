@@ -34,6 +34,8 @@ Each move runs from the last close before a quarterly report to the close of the
 | **Paychex** (PAYX), Tue 22 Dec, before the open | −8.8% (23 Sep) · −1.7% (24 Jun) · +3.0% (25 Mar) · −1.7% (19 Dec 2025) |
 | **KB Home** (KBH), Tue 22 Dec, after the close | −3.0% (23 Sep) · +16.7% (24 Jun) · −1.5% (25 Mar) · −8.5% (19 Dec 2025) |
 
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
+
 The two rows share their dates because in each of those quarters KB Home reported the evening before Paychex. This week they report on the same day, so Paychex’s move ends on Tuesday and KB Home’s on Wednesday 23 December.
 
 A straddle is a call and a put at the same strike and expiry. To see the move options are pricing this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle’s price into the move it implies.
