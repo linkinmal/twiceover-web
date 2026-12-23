@@ -4,6 +4,7 @@
 // lists, it exists only once a post is published (ADR 1090 Decision 2), and it keeps the full content scan.
 import BlogBase from "../../../layouts/BlogBase.astro";
 import Nameplate from "../../../components/blog/Nameplate.astro";
+import EmailLine from "../../../components/blog/EmailLine.astro";
 import PlayTile from "../../../components/blog/PlayTile.astro";
 import { getPublished } from "../../../blog/collection.mjs";
 import { HUB_PATH, PLAYABLES, playablesNewestFirst } from "../../../blog/playables.mjs";
@@ -27,5 +28,6 @@ const rows = playablesNewestFirst().filter((p) => p.kind === "tool");
     <div class="wall">
       {rows.map((p) => <PlayTile p={p} />)}
     </div>
+    <EmailLine />
   </div>
 </BlogBase>

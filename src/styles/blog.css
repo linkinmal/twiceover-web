@@ -82,6 +82,8 @@
   .e-row{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
   .e-row input{font:600 18px "Source Code Pro",ui-monospace,monospace;text-transform:uppercase;padding:11px 12px;border:1.5px solid #211D17;border-radius:10px;background:#fff;color:#211D17;width:150px}
   .e-row button{font:600 16px "Source Sans 3",system-ui,sans-serif;background:#23436F;color:#fff;border:0;border-radius:10px;padding:13px 18px;cursor:pointer}
+  .mailline{font-size:16px;line-height:1.5;margin:22px 0 0;max-width:36em}
+  .wall + .mailline{max-width:1020px;margin-inline:auto}
   .e-note{font-size:14px;color:#23436F;margin:12px 0 0;max-width:36em}
   .pm{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;padding-block:14px 30px;font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
   .pm section{border-top:3px solid var(--sink);padding-top:10px}
