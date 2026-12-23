@@ -28,6 +28,8 @@ Each move runs from the last close before a report to the close of the first ses
 | **Ciena** (CIEN), Thu 10 Dec, before the open | −10.4% (3 Sep) · −13.7% (4 Jun) · −12.9% (5 Mar) · +9.2% (11 Dec 2025) |
 | **Costco** (COST), Thu 10 Dec, call at 5 pm New York time | +2.9% (25 Sep) · −3.9% (29 May) · +1.6% (6 Mar) · 0.0% (12 Dec 2025) |
 
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
+
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 
 ## 2. Broadcom, then Ciena

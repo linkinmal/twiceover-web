@@ -34,6 +34,8 @@ Each move runs from the last close before a quarterly report to the close of the
 | **Nike** (NKE), Thu 17 Dec, after the close | −3.6% (2 Oct) · +4.9% (1 Jul) · −15.5% (1 Apr) · −10.5% (19 Dec 2025) |
 | **Carnival** (CCL), Fri 18 Dec, before the open | +13.4% (29 Sep) · −4.9% (23 Jun) · −4.3% (27 Mar) · +9.8% (19 Dec 2025) |
 
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
+
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 
 ## 2. Micron
