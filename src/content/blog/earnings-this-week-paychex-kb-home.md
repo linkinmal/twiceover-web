@@ -40,6 +40,8 @@ A straddle is a call and a put at the same strike and expiry. To see the move op
 
 US stock markets close at 1:00 pm New York time on Thursday 24 December and stay shut on Friday 25 December, by the New York Stock Exchange’s calendar. Both first sessions after these reports are full days.
 
+[Get the week’s reports by email on Sunday](https://twiceover.kit.com/fe4fff55c1).
+
 ## 2. KB Home
 
 The picture at the top draws KB Home’s last four moves, oldest first, the way the Earnings history section of TwiceOver’s analysis draws them. They average 7.4% in either direction. A move of 7.4% from the $40.58 close would be about $3 a share.

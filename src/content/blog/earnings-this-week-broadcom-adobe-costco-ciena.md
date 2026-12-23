@@ -30,6 +30,8 @@ Each move runs from the last close before a report to the close of the first ses
 
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 
+[Get the week's reports by email on Sunday](https://twiceover.kit.com/fe4fff55c1).
+
 ## 2. Broadcom, then Ciena
 
 Broadcom fell 11.4% the session after its December 2025 report and 12.6% after its June report. It closed at $479.23 on the day of the June report, before the release, and at $418.91 the session after. That is $60.32 a share gone in one day.

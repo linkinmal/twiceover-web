@@ -36,6 +36,8 @@ Each move runs from the last close before a quarterly report to the close of the
 
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 
+[Get the week's reports by email on Sunday](https://twiceover.kit.com/fe4fff55c1).
+
 ## 2. Micron
 
 The picture at the top draws Micron's last four moves, oldest first, the way the Earnings history section of TwiceOver's analysis draws them. They average 8.2% in either direction. A move of 8.2% from the $709.77 close would be about $58 a share.

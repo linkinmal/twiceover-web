@@ -52,6 +52,6 @@ describe("wiring", () => {
   it("is registered as a Markdown plugin in astro.config.mjs, so a post cannot reach the renderer without it", () => {
     const config = readFileSync(new URL("../../astro.config.mjs", import.meta.url), "utf8");
     expect.soft(config).toContain('import { remarkNoHtml } from "./src/blog/remark-no-html.mjs";');
-    expect.soft(config).toMatch(/markdown:\s*\{\s*remarkPlugins:\s*\[remarkNoHtml\]\s*\}/);
+    expect.soft(config).toMatch(/markdown:\s*\{\s*remarkPlugins:\s*\[remarkNoHtml,\s*remarkEmailLink\]\s*\}/);
   });
 });
