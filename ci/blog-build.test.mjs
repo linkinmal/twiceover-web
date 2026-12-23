@@ -12,22 +12,26 @@ import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEGRADED_FAR_LINE, EXMP_OUTLOOK } from "../src/charts/exmp-fixture.mjs";
+import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
 import { TOPIC_LABELS } from "../src/blog/labels.mjs";
 import { PLAYABLES, otherPlayables, playablesNewestFirst } from "../src/blog/playables.mjs";
 import { LOOKS } from "../src/blog/vocabulary.mjs";
+import { oneBuildAtATime } from "./one-build.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const astro = join(root, "node_modules/astro/astro.js");
 
 function build(env) {
   const out = mkdtempSync(join(tmpdir(), "blog-build-"));
-  const tokens = spawnSync(process.execPath, ["scripts/build-tokens.mjs"], { cwd: root, encoding: "utf8" });
-  if (tokens.status !== 0) throw new Error(tokens.stderr);
-  const scripts = spawnSync(process.execPath, ["scripts/build-blog-scripts.mjs"], { cwd: root, encoding: "utf8" });
-  if (scripts.status !== 0) throw new Error(scripts.stderr);
-  const r = spawnSync(process.execPath, [astro, "build", "--outDir", out], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", timeout: 120000 });
-  if (r.status !== 0) throw new Error(`astro build failed:\n${r.stdout}\n${r.stderr}`);
-  return out;
+  return oneBuildAtATime(root, () => {
+    const tokens = spawnSync(process.execPath, ["scripts/build-tokens.mjs"], { cwd: root, encoding: "utf8" });
+    if (tokens.status !== 0) throw new Error(tokens.stderr);
+    const scripts = spawnSync(process.execPath, ["scripts/build-blog-scripts.mjs"], { cwd: root, encoding: "utf8" });
+    if (scripts.status !== 0) throw new Error(scripts.stderr);
+    const r = spawnSync(process.execPath, [astro, "build", "--outDir", out], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", timeout: 120000 });
+    if (r.status !== 0) throw new Error(`astro build failed:\n${r.stdout}\n${r.stderr}`);
+    return out;
+  });
 }
 const read = (dir, p) => readFileSync(join(dir, p), "utf8");
 const dom = (dir, p) => new JSDOM(read(dir, p)).window.document;
@@ -95,8 +99,8 @@ describe("a post page", () => {
       expect.soft(d.querySelector('meta[name="twitter:image"]').content, `${slug} twitter:image`).toBe(card);
       expect.soft(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent).image, `${slug} JSON-LD`).toBe(card);
     }
-    // the index and the other list pages keep the site's rotating card
-    expect.soft(dom(dist, "blog/index.html").querySelector('meta[property="og:image"]').content).toBe("https://twiceover.io/og-card-path.png");
+    // the index and the other list pages keep the site's card
+    expect.soft(dom(dist, "blog/index.html").querySelector('meta[property="og:image"]').content).toBe(`https://twiceover.io/${SHARE_CARD_FILE}`);
   });
   it("carries one BlogPosting block whose dates are the visible dates, as the same New York instants", () => {
     const d = doc();

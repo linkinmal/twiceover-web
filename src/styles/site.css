@@ -280,12 +280,12 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
   background: var(--color-bg-canvas);
 }
 @media (min-width: 960px) {
-  .hero { flex-direction: row; align-items: center; gap: var(--space-800); }
-  .hero__copy { flex: 1 1 52%; }
-  .deck-fig { flex: 1 1 44%; }
+  .hero { flex-direction: row; align-items: center; gap: var(--space-600); }
+  .hero__copy { flex: 1 1 46%; }
+  .deck-fig { flex: 1 1 54%; }
 }
 .hero__copy { display: flex; flex-direction: column; align-items: flex-start; }
-.hero h1 { margin: 0; max-width: 18ch; }
+.hero h1 { margin: 0; max-width: 18ch; text-wrap: balance; }
 @media (min-width: 960px) {
   .hero h1 { font-size: var(--font-size-900); }
 }
@@ -293,12 +293,12 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
   font-size: var(--font-size-400);
   color: var(--color-text-secondary);
   max-width: 52ch;
-  margin: var(--space-300) 0 0;
+  margin: var(--space-200) 0 0;
+  text-wrap: pretty;
 }
 .hero .sub strong { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
-/* "Connect read-only →" CTA (ADR 0042, #1754) — hero is a stacked flex column, so
-   this appends between .sub and .demo-turn without recomposing the layout. */
-.hero__cta { margin-top: var(--space-300); }
+/* The line under the entry box (#4746). */
+.hero__terms { margin: var(--space-100) 0 0; font-size: var(--font-size-300); color: var(--color-text-secondary); }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -384,10 +384,11 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
    once the base breakpoint stacks the form into a column (renders a ~14rem-tall
    input) — reset both the basis and the wrap (site-prelaunch.md §6 v2.6(e)). */
 @media (max-width: 639px) {
-  .entry-box { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-  .entry-box input { flex: 0 0 auto; width: 100%; }
-  .entry-box__field-wrap { flex: 0 0 auto; width: 100%; }
-  .entry-box__submit { width: 100%; }
+  .entry-box { position: relative; flex-wrap: nowrap; gap: var(--space-100); }
+  .entry-box .entry-box__field-wrap { position: static; flex: 1 1 0; min-width: 0; }
+  .entry-box input { padding-inline: var(--space-200); min-width: 0; }
+  /* The suggestions span the row, not the narrower field. */
+  .entry-box .symbol-combobox__listbox { max-width: none; }
 }
 
 /* ── Ticker typeahead listbox (ADR 0810 item 6, stock-analyst-platform#2965) ─────
@@ -493,16 +494,6 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ── Hero: "Or" demo turn + stage indicator (ADR 0042 — connect-led) ──────── */
-/* Deep door leads in .sub; "Or, take any stock" follows as the demo-retention
-   guardrail (immediately above the fold). No separate connect-turn section. */
-.hero .demo-turn {
-  margin: var(--space-300) 0 0;
-  font-size: var(--font-size-400);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
 }
 
 /* ── Hero product-proof visual (v2.5 — fixed-geometry SVG, #432) ─────────
@@ -807,7 +798,7 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
    (#4415). Tile `--color-bg-inset`; the line and points `--color-accent-default`; the band
    `--color-border-default`. One ink: nothing coloured by direction. */
 .mb { display: grid; gap: 10px; width: 100%; }
-.mb--deck { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mb--deck { grid-template-columns: minmax(0, 1fr); }
 .mb-tile { display: flex; flex-direction: column; min-width: 0; padding: 11px 12px 10px; border-radius: var(--radius-medium); background: var(--color-bg-inset); }
 .mb-tile__name { font: 400 0.8125rem/1.3 var(--font-family-sans); color: var(--color-text-secondary); }
 .mb-tile__value { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 2px; }
@@ -938,32 +929,6 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 .pricing-stat__figure .per { font-size: var(--font-size-300); font-weight: var(--font-weight-regular); letter-spacing: var(--font-letter-spacing-normal); color: var(--color-text-muted); }
 .pricing-stat__caption { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-300); }
 .pricing-strip__link { margin-block-start: var(--space-400); }
-
-/* ── Connect band (new, #2208) — full-bleed, same visual language as the depth
-   strip immediately above it (border-strong rule, bg-surface), between How it
-   works and the Trust plate. Copy: site-copy-twiceover.md "Connect section"
-   (Growth, consult 0672). */
-.connect {
-  margin-inline: calc(50% - 50vw);
-  border-block: 1px solid var(--color-border-strong);
-  /* bg.canvas, not bg.raised (#3963 item 5 ruling): the Portfolio section directly above stays
-     raised, so this seam needs its own ground to stay a seam. */
-  background: var(--color-bg-canvas);
-  padding-block: var(--space-600);
-}
-.connect__head {
-  margin: 0 0 var(--space-200);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-serif);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--font-line-height-tight);
-  letter-spacing: var(--font-letter-spacing-tight);
-  font-size: var(--font-size-700);
-  max-width: 20ch;
-}
-.connect__body { margin: 0 0 var(--space-200); max-width: 58ch; font-size: var(--font-size-400); color: var(--color-text-secondary); }
-.connect__body strong { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
-.connect__disclosure { margin: 0; max-width: 58ch; color: var(--color-text-muted); }
 
 /* ── Two doors (v2.3, replaces "What you see") ───────────────────────────── */
 .door-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-300); }
@@ -1699,8 +1664,8 @@ main { padding-block-end: var(--space-800); }
 .pf-maxloss-d { fill: var(--color-bg-surface); stroke: var(--color-text-primary); stroke-width: 1.6; }
 .pf-maxprof-d { fill: var(--color-text-primary); stroke: var(--color-bg-surface); stroke-width: 2; }
 .pf-figure { fill: var(--color-text-primary); font-family: var(--font-family-mono); font-size: 9.5px; }
-.pf-chart--phone .pf-figure { font-size: 8.5px; }
-.pf-chart--phone .pf-word { font-size: 9.5px; }
+/* The compact chart is drawn at about its own 300 units wide on a phone, so this is near its real size. */
+.pf-chart--phone :is(.pf-word, .pf-cap, .pf-spotlab, .pf-tickfig) { font-size: 11px; }
 .pf-halo {
   paint-order: stroke;
   stroke: var(--color-bg-surface);
@@ -1720,8 +1685,7 @@ main { padding-block-end: var(--space-800); }
    signal.positive/negative light values, #14684B/#A33028, behind the containment-safe
    `var(--color-signal-*, fallback)` form; the "Run the … analysis" pill is the accent surface). */
 
-/* Hero: the connect CTA is the filled button now, and the ticker box is the second door. */
-.hero .hero__cta.btn-filled { font-size: var(--font-size-400); min-height: 48px; padding: 0 var(--space-400); }
+/* Hero: the ticker box is the one action, its button the only filled one (#4746). */
 .hero .entry-box input {
   background: var(--color-bg-raised);
   border: 1px solid var(--color-border-interactive);
@@ -1741,6 +1705,8 @@ main { padding-block-end: var(--space-800); }
    script the server-rendered first state stands: card 0 in front, two fanned behind it, the rest
    hidden (one state for every other position, so any card count works). The front card keeps the Outlook band's v2.38 −1.5° tilt. */
 .deck-fig { display: flex; flex-direction: column; gap: var(--space-150); margin: 0; padding-block: var(--space-300); }
+/* On a tablet's one column a full-width card outshouts the headline and pushes the next block away (#4746). */
+@media (min-width: 640px) and (max-width: 959px) { .deck-fig { width: 100%; max-width: 560px; align-self: center; } }
 .deck { display: grid; grid-template-columns: minmax(0, 1fr); margin: 18px 30px 0 0; position: relative; }
 @media (max-width: 959px) { .deck { margin-right: 26px; } }
 .dcard {
@@ -1777,10 +1743,16 @@ main { padding-block-end: var(--space-800); }
 .dcard .figs3, .dcard .pv__rule { margin-top: auto; }
 .dcard .pv__rule + .figs3 { margin-top: 0; }
 .dcard .pf-chart { margin: 6px 0 4px; }
-/* The deck draws the payoff chart's desktop state at every width (PositionCard.astro). `.dcard__fill > svg`
-   above out-ranks `.pf-chart--phone { display: none }`, so without this the phone twin sits beside it
-   and spills past the card's right edge at phone widths (found at 375px, stock-analyst-platform#3046). */
+/* One payoff chart at a time, by the width it has (PositionCard.astro). `.dcard__fill > svg` above
+   out-ranks `.pf-chart--phone { display: none }`, so without the first rule the phone twin sits beside
+   the desktop one and spills past the card (found at 375px, stock-analyst-platform#3046). Under 470px
+   the desktop drawing's figures are too small to read, and the phone twin takes over (#4746). */
 .dcard .pf-chart--phone { display: none; }
+.pv__card .dcard__fill { container-type: inline-size; }
+@container (max-width: 469px) {
+  .pv__card .pf-chart--desk { display: none; }
+  .pv__card .pf-chart--phone { display: block; max-width: 400px; margin-inline: auto; }
+}
 .t-chart--hero { display: block; width: 100%; height: auto; }
 .nw { white-space: nowrap; }
 
@@ -1868,14 +1840,17 @@ main { padding-block-end: var(--space-800); }
 /* #4410 v5 (v2.52): the Outlook, Insiders and Macro cards. Rules are the build reference's, `.v5` dropped. */
 .dcard--outlook .k-fill{flex:1 1 auto;display:flex;align-items:center;min-height:0}
 .dcard--outlook .k-fill>.k-chart{margin:6px 0 0}
-.dcard--outlook .k-fill .k-tick{font-size:11px}
-.dcard--outlook .k-fill .k-sub,.dcard--outlook .k-fill .k-hist-date{font-size:9.5px}
 .dcard--outlook .k-fill .k-seg{stroke-width:2.5}
 .dcard--outlook .k-dp{display:none}
-.dcard--outlook .k-lead{stroke:var(--accent-surface-marker);stroke-width:1.2;stroke-dasharray:1.5 3;opacity:.8}
-.dcard--outlook .k-tile{fill:var(--accent-surface-pill);stroke:var(--accent-surface-marker);stroke-width:1.2}
-.dcard--outlook .k-hzk{fill:var(--accent-surface-marker);font-family:var(--font-family-serif);font-weight:var(--font-weight-semibold);letter-spacing:.09em}
-.dcard--outlook .k-hzv{fill:var(--accent-surface-on-surface);font-family:var(--font-family-serif);font-weight:var(--font-weight-semibold);font-variant-numeric:tabular-nums}
+/* The Analysis card's drawing (analysisCardSvg): on the page and the share image. */
+.k-lead { stroke: var(--accent-surface-marker); stroke-width: 1.4; stroke-dasharray: 2 4; opacity: 0.8; }
+.k-tile { fill: var(--accent-surface-pill); stroke: var(--accent-surface-marker); stroke-width: 1.2; }
+.k-hzk { fill: var(--accent-surface-marker); font-family: var(--font-family-sans); font-weight: var(--font-weight-semibold); }
+.k-hzv { fill: var(--accent-surface-on-surface); font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-variant-numeric: lining-nums tabular-nums; }
+.k-now { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-sans); font-variant-numeric: tabular-nums; }
+.dcard--outlook .proof__band-ttl { font-size: var(--font-size-500); }
+.dcard--outlook .k-fill { align-items: flex-start; }
+.dcard--outlook .k-fill > .k-chart { margin-top: var(--space-150); }
 .dcard .ph-only{display:none}
 .dcard--ins .dcard__fill{padding:6px 0 0}
 .dcard--ins .legend{margin-top:4px}
@@ -1902,9 +1877,11 @@ main { padding-block-end: var(--space-800); }
  .mb--deck{grid-template-columns:minmax(0,1fr)}
  .mb-graph--desk{display:none}
  .mb-graph--phone{display:block}
- .ib-hd{white-space:nowrap;font-size:9px;letter-spacing:.04em}
+ .ib-hd{font-size:9px;letter-spacing:.04em}
  .ib-row{padding:5px 0}
  .dcard--ins .figs3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* Both wrap rather than run into the card's padding (#4746). */
+ .dcard--ins .figs3 em{white-space:normal}
 }
 /* the Outlook band is its own container: 413px wide on desktop, 283px on a phone */
 @container (max-width: 360px){.dcard--outlook .k-dk{display:none}.dcard--outlook .k-dp{display:block}}
@@ -1966,6 +1943,8 @@ main { padding-block-end: var(--space-800); }
 .pos-pl.up { color: var(--color-signal-positive, #14684B); }
 .pos-pl.dn { color: var(--color-signal-negative, #A33028); }
 .pos-pl small { font-size: 11.5px; color: var(--color-text-muted); }
+/* On the narrowest phones the figure and "open" do not fit beside the position's name (#4746). */
+@media (max-width: 359px) { .pos-pl { text-align: right; } .pos-pl small { display: block; } }
 
 /* The analysis band: the plan chip, the 2×2 levels grid, the Outlook card's three horizons. */
 .plan-tag {
@@ -2001,16 +1980,41 @@ main { padding-block-end: var(--space-800); }
 .converge path { fill: none; stroke: var(--color-border-strong); }
 .synth__outlook .proof__band { transform: none; }
 
-/* Your book, with your own rules checked on the positions they fit. */
-.pv .container { padding-block: var(--space-600); }
-.pv__p { max-width: 60ch; }
-.pv__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-400); margin-top: var(--space-400); }
-@media (max-width: 959px) { .pv__grid { grid-template-columns: minmax(0, 1fr); } }
+/* Your own positions: the list, the ask, one opened position (ADR 1200). On a phone the ask follows the
+   list directly; from 960px the two pictures sit side by side and the ask runs under them. */
+.pv__card .dcard__note { display: none; }
+.pv__head {
+  margin: 0; color: var(--color-text-primary);
+  font: var(--font-weight-semibold) var(--font-size-700) / var(--font-line-height-tight) var(--font-family-serif);
+  letter-spacing: var(--font-letter-spacing-tight);
+}
+.pv__head span { display: block; }
+.pv__p { margin: 0 0 var(--space-200); max-width: 44ch; font-size: var(--font-size-400); color: var(--color-text-secondary); }
+.pv__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-400); margin-top: var(--space-300); }
+.pv__list, .pv__open { display: flex; flex-direction: column; min-width: 0; }
+.pv__card { flex: 1 1 auto; }
+.pv__ask .btn-filled { min-height: 52px; padding: 0 var(--space-400); font-size: var(--font-size-400); }
+.pv__brokers { margin: var(--space-200) 0 0; color: var(--color-text-secondary); }
+.pv__fine { margin: var(--space-100) 0 0; color: var(--color-text-muted); }
+.pv__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-100) var(--space-300); margin: var(--space-300) 0 0; }
+.pc-rule--reached { font-weight: var(--font-weight-semibold); }
+.pc-rule--not-met { color: var(--color-text-muted); }
+@media (min-width: 960px) {
+  .pv .container { padding-block: var(--space-300); }
+  .pv__card .dcard__note { display: inline; }
+  .pv__head { font-size: var(--font-size-800); }
+  .pv__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "list open" "ask ask"; }
+  .pv__list { grid-area: list; }
+  .pv__open { grid-area: open; }
+  .pv__ask { grid-area: ask; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-400); align-items: center; }
+  .pv__ask .btn-filled { grid-row: 1 / 3; }
+  .pv__brokers { margin-top: 0; }
+  .pv__fine { max-width: none; }
+}
 .pv__rule { display: flex; justify-content: space-between; margin-top: 6px; padding: 6px 0; border-top: 1px solid var(--color-border-default); font-size: 13px; }
 .pv__rule span:last-child { font-family: var(--font-family-mono); font-size: 12px; color: var(--color-text-secondary); }
 .pv__paths { padding-top: 6px; border-top: 1px solid var(--color-border-default); font-size: 12.5px; color: var(--color-accent-default); }
 
-.connect .connect__head { max-width: 32ch; }
 .pricing-stat__more { max-width: 30ch; margin: var(--space-100) 0 0; font-size: var(--font-size-200); color: var(--color-text-secondary); }
 
 /* On the Your Portfolio screen, each row's P/L floats right of its title, its rule beneath. */
@@ -2056,13 +2060,17 @@ main { padding-block-end: var(--space-800); }
 .app-close .closing-band__heading { flex: 1 1 22rem; }
 .app-close__get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-400); }
 
-/* ── Links to /app (§4) ── one label: Mobile app. The hero's is a text link under the connect
-   button, under 640px only, where the header item hides. The how-pages' is a text line under the
+/* ── Links to /app (§4) ── one label: Mobile app. The hero's is a text link at the end of the hero
+   block, under 640px only, where the header item hides. The how-pages' is a text line under the
    closing band's two buttons, never a third button. */
 .site-nav a[aria-current="page"] { color: var(--color-text-primary); box-shadow: inset 0 -2px 0 var(--color-accent-default); }
 .hero__app-link { display: none; }
 @media (max-width: 639px) {
-  .hero__app-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-050); font-size: var(--font-size-300); color: var(--text-link); text-decoration: underline; text-underline-offset: 0.18em; }
+  .hero { gap: var(--space-200); padding-top: var(--space-200); }
+  .hero .sub { font-size: var(--font-size-300); }
+  .hero .entry-box { margin-top: var(--space-200); }
+  .deck-fig { padding-block: 0; }
+  .hero__app-link { display: inline-flex; align-self: flex-start; align-items: center; min-height: 44px; font-size: var(--font-size-300); color: var(--text-link); text-decoration: underline; text-underline-offset: 0.18em; }
 }
 .closing-band__app { margin: var(--space-200) 0 0; }
 .closing-band__app a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-link); }

@@ -50,7 +50,8 @@ describe("the page states the read, not a copy of it", () => {
   });
 
   it("captions the analysis cards with the read's own day", () => {
-    expect(READ_CAPTION).toBe("A real analysis of AAPL, as it read on Dec 18.");
+    // Growth's words on #4746: the plan the read was run on is said here, once.
+    expect(READ_CAPTION).toBe("A real Premium analysis of AAPL, as it read on Dec 18.");
   });
 
   it("draws the three projections and the dates their horizons end on, from the file", () => {

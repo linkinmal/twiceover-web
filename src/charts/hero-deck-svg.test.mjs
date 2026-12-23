@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import READ from "../data/home-read.json" with { type: "json" };
 import { axisTick } from "./outlook-chart.mjs";
-import { coneHalfWidthPct, coneSvg, earningsSvg, insidersSvg, outlookDeckSvg, skewSparkSvg } from "./hero-deck-svg.mjs";
+import { ANALYSIS_SIZES, analysisCardSvg, coneHalfWidthPct, coneSvg, earningsSvg, insidersSvg, skewSparkSvg } from "./hero-deck-svg.mjs";
 import {
   BAND_CARDS,
   DECK_CLOSE_ISO,
@@ -128,12 +128,14 @@ describe("card 5: the cone drawing", () => {
 
 describe("both twins name the chart", () => {
   it("gives the phone twin the desktop twin's role and label, since only one renders at a time", () => {
-    for (const draw of [coneSvg, earningsSvg, insidersSvg, outlookDeckSvg]) {
-      const label = (svg) => svg.match(/role="img" aria-label="([^"]+)"/)?.[1];
+    const label = (svg) => svg.match(/role="img" aria-label="([^"]+)"/)?.[1];
+    for (const draw of [coneSvg, earningsSvg, insidersSvg]) {
       expect.soft(label(draw({ phone: true })), draw.name).toBeTruthy();
       expect.soft(label(draw({ phone: true })), draw.name).toBe(label(draw()));
       expect.soft(draw({ phone: true }), draw.name).not.toContain("aria-hidden");
     }
+    expect.soft(label(analysisCardSvg("phone"))).toBeTruthy();
+    expect.soft(label(analysisCardSvg("phone"))).toBe(label(analysisCardSvg("desk")));
   });
 });
 
@@ -227,74 +229,74 @@ describe("card 7: the By insider rows follow from the file", () => {
   });
 });
 
-describe("card 1: the deck's own Outlook drawing (v2.52 ruling 9)", () => {
-  const desk = outlookDeckSvg();
-  const phone = outlookDeckSvg({ phone: true });
+describe("card 1: the Analysis drawing, a price and a date per horizon (#4746)", () => {
+  const PLACES = Object.keys(ANALYSIS_SIZES);
+  const drawn = Object.fromEntries(PLACES.map((place) => [place, analysisCardSvg(place)]));
   const pts = (svg, cls) => [...svg.matchAll(new RegExp(`<circle class="${cls}" cx="([\\d.]+)" cy="([\\d.]+)"`, "g"))].map((m) => [Number(m[1]), Number(m[2])]);
+  const texts = (svg, cls) => [...svg.matchAll(new RegExp(`class="${cls}"[^>]*>([^<]+)<`, "g"))].map((m) => m[1]);
+  const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const readDay = HERO_OUTLOOK.asOf.slice(0, 10);
 
-  it("draws both twins at the artifact's size with the history, the origin and three points", () => {
-    expect.soft(desk).toContain('viewBox="0 0 440 412"');
-    expect.soft(desk).toContain('class="k-chart k-dk"');
-    expect.soft(phone).toContain('viewBox="0 0 300 322"');
-    expect.soft(phone).toContain('class="k-chart k-dp"');
-    for (const svg of [desk, phone]) {
-      expect.soft(pts(svg, "k-origin")).toHaveLength(1);
-      expect.soft(pts(svg, "k-point")).toHaveLength(3);
-      expect.soft(svg.match(/<polyline class="k-hist" points="([^"]+)"/)[1].split(" ")).toHaveLength(21);
+  it("draws the three places at their own size, each with the history, the origin and three points", () => {
+    expect.soft(PLACES).toEqual(["desk", "phone", "share"]);
+    for (const place of PLACES) {
+      const g = ANALYSIS_SIZES[place];
+      expect.soft(drawn[place], place).toContain(`viewBox="0 0 ${g.w} ${g.h}"`);
+      expect.soft(drawn[place], place).toContain(`class="k-chart ${g.cls}"`);
+      expect.soft(pts(drawn[place], "k-origin"), place).toHaveLength(1);
+      expect.soft(pts(drawn[place], "k-point"), place).toHaveLength(3);
+      expect.soft(drawn[place].match(/<polyline class="k-hist"[^>]* points="([^"]+)"/)[1].split(" "), place).toHaveLength(21);
     }
   });
 
   it("spaces the three points by the real days to each horizon's end date", () => {
-    for (const svg of [desk, phone]) {
-      const [[ox]] = pts(svg, "k-origin");
-      const p = pts(svg, "k-point").map(([x]) => x);
+    for (const place of PLACES) {
+      const [[ox]] = pts(drawn[place], "k-origin");
+      const p = pts(drawn[place], "k-point").map(([x]) => x);
       const d = HERO_OUTLOOK.horizons.map((h) => days(readDay, h.ends));
       near((p[0] - ox) / (p[2] - ox), d[0] / d[2]);
       near((p[1] - ox) / (p[2] - ox), d[1] / d[2]);
     }
   });
 
-  it("puts each horizon's price in a tile under its own point, never touching its neighbour", () => {
-    const prices = HERO_OUTLOOK.horizons.map((h) => `$${h.price.toFixed(2)}`);
-    for (const [svg, w] of [[desk, 104], [phone, 74]]) {
+  it("states each horizon's date and whole-dollar price in a tile over its own point, inside the frame and clear of its neighbour", () => {
+    for (const place of PLACES) {
+      const svg = drawn[place];
+      const g = ANALYSIS_SIZES[place];
       const tiles = [...svg.matchAll(/<rect class="k-tile" x="([\d.]+)" y="[\d.]+" width="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
       const xs = pts(svg, "k-point").map(([x]) => x);
-      expect.soft(tiles).toHaveLength(3);
-      // Each tile spans its own point; two tiles never touch (a nudge, never a swap of order).
+      expect.soft(tiles, place).toHaveLength(3);
       tiles.forEach(([x, tw], i) => {
-        expect.soft(tw).toBe(w);
-        expect.soft(xs[i]).toBeGreaterThan(x);
+        expect.soft(tw).toBe(g.tile.w);
+        expect.soft(xs[i], `${place}: the point is under its own tile`).toBeGreaterThan(x);
         expect.soft(xs[i]).toBeLessThan(x + tw);
-        if (i > 0) expect.soft(x - (tiles[i - 1][0] + tiles[i - 1][1])).toBeGreaterThanOrEqual(10);
+        expect.soft(x).toBeGreaterThanOrEqual(0);
+        expect.soft(x + tw).toBeLessThanOrEqual(g.w);
+        if (i > 0) expect.soft(x - (tiles[i - 1][0] + tiles[i - 1][1]), `${place}: tiles never touch`).toBeGreaterThanOrEqual(g.tile.gap - 0.1);
       });
-      expect.soft([...svg.matchAll(/class="k-hzv"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(prices);
-      for (const price of prices) expect.soft(svg).toContain(`Our projection points to ${price}`);
-      expect.soft(svg).not.toContain("lands at");
-      expect.soft([...svg.matchAll(/class="k-hzk"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(["NEAR", "MID", "FAR"]);
+      expect.soft(texts(svg, "k-hzk"), place).toEqual(HERO_OUTLOOK.horizons.map((h) => day(h.ends)));
+      expect.soft(texts(svg, "k-hzv"), place).toEqual(HERO_OUTLOOK.horizons.map((h) => `$${h.price}`));
     }
   });
 
-  it("states the shape and the three prices in its label", () => {
-    const words = HERO_OUTLOOK.horizons.map((h) => `${h.horizon} to ${["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"][Number(h.ends.slice(5, 7)) - 1]} ${Number(h.ends.slice(8, 10))} $${h.price.toFixed(2)}`);
-    expect.soft(desk).toContain(`${words.join(". ")}.`);
+  it("states the price of record under the chart and the three projections in its label", () => {
+    const close = READ.technicals.line[READ.technicals.line.length - 1][0];
+    const words = HERO_OUTLOOK.horizons.map((h) => `${day(h.ends)}, $${h.price}`).join("; ");
+    for (const place of PLACES) {
+      expect.soft(texts(drawn[place], "k-now"), place).toEqual([`price $${SPOT.toFixed(2)} · ${day(close)}`]);
+      expect.soft(drawn[place], place).toContain(`our projection for ${READ.ticker}: ${words}."`);
+    }
   });
 });
 
 describe("a horizon's axis tick is its name, with the real end date beneath (the near horizon is 18 days out, not three weeks)", () => {
-  it("reads 2 WKS / 3 MOS / 6 MOS over each horizon's own end date, on the Outlook and on the Options cone", () => {
+  it("reads 2 WKS / 3 MOS / 6 MOS over each horizon's own end date on the Options cone", () => {
     const ticks = HERO_OUTLOOK.horizons.map((h) => axisTick(h.horizon));
     expect.soft(ticks).toEqual(["2 WKS", "3 MOS", "6 MOS"]);
-    const subs = HERO_OUTLOOK.horizons.map((h) => upperDay(h.ends));
-    for (const svg of [outlookDeckSvg(), outlookDeckSvg({ phone: true })]) {
-      const got = [...svg.matchAll(/class="k-tick"[^>]*y="(?!11")[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
-      expect.soft(got).toEqual(ticks);
-      for (const s of subs) expect.soft(svg).toContain(`>${s}</text>`);
-    }
     expect.soft(OPTIONS_CARD.horizons.map((h) => h.tick)).toEqual(ticks);
     const cone = coneSvg();
     for (const t of ticks) expect.soft(cone).toContain(`>${t}</text>`);
     expect.soft(cone).not.toContain(">3 WKS<");
-    for (const s of subs) expect.soft(cone).toContain(`>${s}</text>`);
+    for (const h of HERO_OUTLOOK.horizons) expect.soft(cone).toContain(`>${upperDay(h.ends)}</text>`);
   });
 });

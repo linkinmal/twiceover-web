@@ -1,0 +1,49 @@
+---
+// After its earnings reports (stock-analyst-platform#4594, ADR 1201 Amendment 1), to the Designer's
+// report-moves.mjs. `data` is report-moves.mjs's; every string is words.mjs.
+import * as A from "../../analysis/art.mjs";
+import * as W from "../../analysis/words.mjs";
+import { DATA_CREDIT, DATA_CREDIT_URL } from "../../data-credit.mjs";
+
+interface Props {
+  record: any;
+  data: { rows: any[]; missing: number };
+}
+const { record: r, data } = Astro.props;
+const { rows, missing } = data;
+const T = W.REPORTS;
+const shown = rows.filter((x) => x.move !== null);
+const max = Math.max(...shown.map((x) => Math.abs(x.move)));
+const count = missing ? T.missing(missing) : rows.length < 4 ? T.onRecord(rows.length) : null;
+// Past the report cut the block says that report is not here, unless a row is it: moves are added without a new
+// capture, so the record's cut can still name a report the list already holds.
+const held = rows.some((x) => (r.report ? x.date >= r.report.date : x.date > W.etDay(r.asOf)));
+---
+<section class="sec rep">
+  <h2>{T.heading}</h2>
+  {!shown.length ? (
+    <p class="what">{!rows.length && !missing ? T.none(r.company) : T.noMoves(r.company)}</p>
+  ) : (
+    <Fragment>
+      <p class="what">{T.what}</p>
+      <ul>
+        {rows.map((x) => (
+          <li class="rrow">
+            <a href={x.url} rel="noopener noreferrer"><span>{W.dayLong(x.date)}</span>{x.timing && <small>{x.timing}</small>}</a>
+            {x.move === null ? (
+              <span class="no">{x.pending ? T.notIn : T.notShown}</span>
+            ) : (
+              <Fragment>
+                <span class="draw" set:html={A.reportBar(x.move, max)} />
+                <b class={x.move > 0 ? "up" : x.move < 0 ? "down" : "flat"}>{W.signedPct(x.move)}</b>
+              </Fragment>
+            )}
+          </li>
+        ))}
+      </ul>
+      {count && <p class="count">{count}</p>}
+      {!held && <p class="count" data-from={r.reportNoticeFrom}>{T.afterCut(r)}</p>}
+      <p class="note">{T.source}<a href={DATA_CREDIT_URL} rel="noopener noreferrer">{DATA_CREDIT}</a></p>
+    </Fragment>
+  )}
+</section>

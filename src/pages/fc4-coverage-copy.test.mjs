@@ -10,13 +10,14 @@ const index = readFileSync(join(root, "index.astro"), "utf8");
 const portfolio = readFileSync(join(root, "your-portfolio.astro"), "utf8");
 
 const N284 = "Connecting adds Your Portfolio: your positions with their math, and your own rules on the positions they fit.";
-const N291 = "Your Portfolio in full, the same as on every plan. Each option structure shows its net debit or credit, breakevens, max profit and max loss, and lists its paths with their math. A stock position shows its shares, average cost and market value. Your own rules are checked on current prices on the positions they fit. Free also includes 10 analyses a month.";
-const N141 = "Your book, with your own rules checked on the positions they fit.";
+// #4746: "on current prices" left both answers, because an option leg's price is the broker's, from the last sync.
+const N291 = "Your Portfolio in full, the same as on every plan. Each option structure shows its net debit or credit, breakevens, max profit and max loss, and lists its paths with their math. A stock position shows its shares, average cost and market value. Your own rules are checked on the positions they fit. Free also includes 10 analyses a month.";
+const N141 = "Set a profit target, a max loss or an expiry line, and each is checked on the positions it fits.";
 const N171 = "Paths for each options structure you hold: up to four choices, each with its math.";
 
 describe("coverage wording on the homepage and Your Portfolio (#4605)", () => {
   it("says the homepage FAQ's rules are checked on the positions they fit", () => {
-    expect.soft(index).toContain("Your Portfolio shows the positions you hold with their math, and checks your own rules on current prices on the positions they fit.");
+    expect.soft(index).toContain("Your Portfolio shows the positions you hold with their math, and checks your own rules on the positions they fit.");
     expect.soft(index).not.toContain("shows every position you hold");
   });
 

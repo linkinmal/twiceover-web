@@ -10,9 +10,9 @@ hit: "KB Home"
 image:
   src: "/blog-images/earnings-this-week-paychex-kb-home.png"
   alt: "KB Home’s stock after its last four reports: −8.5%, −1.5%, +16.7%, −3.0%"
-  source: "Interactive Brokers daily prices"
+  source: "Tiingo daily prices"
   licence: "Own chart"
-sources: "Paychex notice | https://investor.paychex.com/news-events/press-releases/detail/862/paychex-schedules-second-quarter-fiscal-2027-earnings; KB Home notice | https://investor.kbhome.com/company-news/news-releases/press-release-details/2026/KB-HOME-TO-RELEASE-2026-FOURTH-QUARTER-AND-FULL-YEAR-EARNINGS-ON-DECEMBER-22-2026/default.aspx; KB Home results, 22 Sep 2026 | https://www.sec.gov/Archives/edgar/data/795266/000079526626000068/exh991kbh-earningsrelease0.htm; Paychex results, 23 Sep 2026 | https://www.sec.gov/Archives/edgar/data/723531/000072353126000004/payx-ex99_1.htm; Interactive Brokers daily prices"
+sources: "Paychex notice | https://investor.paychex.com/news-events/press-releases/detail/862/paychex-schedules-second-quarter-fiscal-2027-earnings; KB Home notice | https://investor.kbhome.com/company-news/news-releases/press-release-details/2026/KB-HOME-TO-RELEASE-2026-FOURTH-QUARTER-AND-FULL-YEAR-EARNINGS-ON-DECEMBER-22-2026/default.aspx; KB Home results, 22 Sep 2026 | https://www.sec.gov/Archives/edgar/data/795266/000079526626000068/exh991kbh-earningsrelease0.htm; Paychex results, 23 Sep 2026 | https://www.sec.gov/Archives/edgar/data/723531/000072353126000004/payx-ex99_1.htm; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "KBH, PAYX"
 terms: "earnings calendar, earnings reaction, earnings history, book value, price to book, below book value, homebuilder, payroll, market holiday hours, christmas eve close, implied move, straddle"
 ---
@@ -35,6 +35,8 @@ Each move runs from the last close before a quarterly report to the close of the
 | **KB Home** (KBH), Tue 22 Dec, after the close | −3.0% (23 Sep) · +16.7% (24 Jun) · −1.5% (25 Mar) · −8.5% (19 Dec 2025) |
 
 The two rows share their dates because in each of those quarters KB Home reported the evening before Paychex. This week they report on the same day, so Paychex’s move ends on Tuesday and KB Home’s on Wednesday 23 December.
+
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
 
 A straddle is a call and a put at the same strike and expiry. To see the move options are pricing this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle’s price into the move it implies.
 

@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "kind": "past-moves",
+  "source": "Tiingo",
+  "rows": [
+    {
+      "t": "EXMP",
+      "date": "2026-11-12",
+      "when": "amc",
+      "pct": 6.8
+    },
+    {
+      "t": "EXMP",
+      "date": "2026-08-13",
+      "when": "bmo",
+      "pct": -4.1
+    }
+  ],
+  "rehearsal": false
+}

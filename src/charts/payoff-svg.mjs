@@ -43,11 +43,8 @@ const MONO_ADVANCE = 0.62;
  * Which side of its mark an extreme label sits on.
  *
  * Each label has a PREFERRED side — the one the rising segment is not on, so the text never lies over
- * the data. It flips only when that side would overhang the frame, which is what happens at the
- * compact breakpoint: at 300 units wide, "Max profit +$1,760" placed right of a strike at x=193 runs
- * past the viewBox and clips. Deriving the flip from the overhang rather than from `compact` keeps it
- * correct if either the geometry or the fixture changes; the app hardcodes `compact ? 'end' : 'start'`
- * for the profit label and gets the same answer at today's two widths.
+ * the data. It flips only when that side would overhang the frame, which keeps it correct if either
+ * the geometry or the fixture changes.
  */
 function labelSide(x, text, fontSize, prefer, loBound, hiBound) {
   const w = text.length * fontSize * MONO_ADVANCE;
@@ -91,8 +88,9 @@ export function payoffSvgBody(m, { compact, lastClose, strikes, breakeven, contr
   );
 
   // Value axis. The $0 line is a FACT, not a scale mark, so it is solid and unfaded where the
-  // others are hairlines.
-  for (const g of gridValues(m.valueLo, m.valueHi)) {
+  // others are hairlines. Compact draws no axis figures: at a phone's width they cannot be read,
+  // and max loss and max profit are in the row under the chart (stock-analyst-platform#4746).
+  for (const g of compact ? [] : gridValues(m.valueLo, m.valueHi)) {
     if (g !== 0) {
       p.push(`<line class="pf-grid" x1="${m.padLeft}" y1="${n(m.y(g))}" x2="${right}" y2="${n(m.y(g))}"/>`);
     }
@@ -102,7 +100,7 @@ export function payoffSvgBody(m, { compact, lastClose, strikes, breakeven, contr
   }
   p.push(`<line class="pf-zero" x1="${m.padLeft}" y1="${n(m.zeroY)}" x2="${right}" y2="${n(m.zeroY)}"/>`);
   p.push(
-    `<text class="pf-cap" x="${m.padLeft}" y="${plotTop - 11}">profit / loss at expiry — whole position, ${contracts} spreads</text>`,
+    `<text class="pf-cap" x="${m.padLeft}" y="${plotTop - (compact ? 19 : 11)}">profit / loss at expiry — whole position, ${contracts} spreads</text>`,
   );
 
   // The payoff itself — straight lines between corner points, which IS the payoff, not a sampling
@@ -111,19 +109,25 @@ export function payoffSvgBody(m, { compact, lastClose, strikes, breakeven, contr
     `<path class="pf-line" d="${m.corners.map((c, i) => `${i === 0 ? "M" : "L"} ${n(m.x(c.price))} ${n(m.y(c.value))}`).join(" ")}"/>`,
   );
 
+  // The two words over the plot. Desktop centres each on its own rule. Compact's type is too wide for
+  // that, so each word hangs off the side of its rule that faces away from the other.
+  const lcX = m.x(lastClose);
+  const away = lcX >= beX ? -1 : 1;
+  const over = (x, side) =>
+    compact ? `text-anchor="${side < 0 ? "end" : "start"}" x="${n(x + side * 2)}"` : `text-anchor="middle" x="${n(x)}"`;
+
   p.push(
     `<line class="pf-berule" x1="${n(beX)}" y1="${plotTop}" x2="${n(beX)}" y2="${plotBottom}"/>`,
     `<circle class="pf-bedot" cx="${n(beX)}" cy="${n(m.zeroY)}" r="3.5"/>`,
-    `<text class="pf-cap" text-anchor="middle" x="${n(beX)}" y="${plotTop - 3}">breakeven</text>`,
+    `<text class="pf-cap" ${over(beX, away)} y="${plotTop - 3}">breakeven</text>`,
   );
 
-  // The last close's RULE always draws; its word yields to the breakeven's when the two crowd. At
-  // $184.52 against a $181.20 breakeven they are ~3.3 points apart, which at this domain is well
-  // inside one label's width — and "breakevlast close" is not a smaller problem than a missing word.
-  const lcX = m.x(lastClose);
+  // The last close's RULE always draws; on desktop its word yields to the breakeven's when the two
+  // crowd. At $184.52 against a $181.20 breakeven they are ~3.3 points apart, which at this domain is
+  // well inside one label's width — and "breakevlast close" is not a smaller problem than a missing word.
   p.push(`<line class="pf-spot" x1="${n(lcX)}" y1="${plotTop}" x2="${n(lcX)}" y2="${plotBottom}"/>`);
-  if (clearOfPlaced([beX], lcX, TOP_LABEL_MIN_GAP)) {
-    p.push(`<text class="pf-spotlab" text-anchor="middle" x="${n(lcX)}" y="${plotTop - 3}">last close</text>`);
+  if (compact || clearOfPlaced([beX], lcX, TOP_LABEL_MIN_GAP)) {
+    p.push(`<text class="pf-spotlab" ${over(lcX, -away)} y="${plotTop - 3}">last close</text>`);
   }
 
   // The two bounds, each on its own kink. Both sides of this structure are bounded, so both carry a
@@ -132,26 +136,26 @@ export function payoffSvgBody(m, { compact, lastClose, strikes, breakeven, contr
   const hiK = Math.max(...strikes);
   const loV = m.corners.find((c) => c.price === loK).value;
   const hiV = m.corners.find((c) => c.price === hiK).value;
-  const figSize = compact ? 8.5 : 9.5;
   const place = (x, text, prefer) => {
-    const side = labelSide(x, text, figSize, prefer, m.padLeft, right);
+    const side = labelSide(x, text, 9.5, prefer, m.padLeft, right);
     return `text-anchor="${side}" x="${n(side === "end" ? x - 8 : x + 8)}"`;
   };
-  const lossText = `Max loss ${usd0(loV)}`;
-  const profText = `Max profit ${usd0(hiV)}`;
+  // Compact keeps the two marks and leaves their figures to the row under the chart.
+  const figure = (x, y, text, prefer) =>
+    compact ? "" : `<text class="pf-halo pf-figure" ${place(x, text, prefer)} y="${n(y)}">${esc(text)}</text>`;
   p.push(
     `<circle class="pf-maxloss-d" cx="${n(m.x(loK))}" cy="${n(m.y(loV))}" r="3.5"/>`,
     // Prefers the LEFT of the lower strike — the payoff rises to its right, and a label there would
     // sit over the line.
-    `<text class="pf-halo pf-figure" ${place(m.x(loK), lossText, "end")} y="${n(m.y(loV) - 11)}">${esc(lossText)}</text>`,
+    figure(m.x(loK), m.y(loV) - 11, `Max loss ${usd0(loV)}`, "end"),
     `<circle class="pf-maxprof-d" cx="${n(m.x(hiK))}" cy="${n(m.y(hiV))}" r="4"/>`,
     // Prefers the RIGHT of the upper strike, for the mirror-image reason.
-    `<text class="pf-halo pf-figure" ${place(m.x(hiK), profText, "start")} y="${n(m.y(hiV) - 9)}">${esc(profText)}</text>`,
+    figure(m.x(hiK), m.y(hiV) - 9, `Max profit ${usd0(hiV)}`, "start"),
   );
 
   // The words are what carry the loss/profit distinction, alongside the texture.
   p.push(
-    `<text class="pf-word" text-anchor="middle" x="${n((m.x(m.domainLo) + beX) / 2)}" y="${plotBottom - 10}">loss at expiry</text>`,
+    `<text class="pf-word" text-anchor="middle" x="${n((m.x(m.domainLo) + beX) / 2)}" y="${n(m.zeroY - 10)}">loss at expiry</text>`,
     `<text class="pf-word" text-anchor="middle" x="${n((beX + right) / 2)}" y="${plotBottom - 10}">profit at expiry</text>`,
     `<text class="pf-cap" text-anchor="middle" x="${n((m.padLeft + right) / 2)}" y="${m.height - 3}">share price at expiry</text>`,
   );

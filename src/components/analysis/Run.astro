@@ -1,0 +1,17 @@
+---
+// The one action on a stock page (stock-analyst-platform#4594). The committed link is the Worker's default;
+// worker/analysis.js retags the `data-run` link for the visit it serves.
+import * as W from "../../analysis/words.mjs";
+import { runHref } from "../../../worker/analysis.js";
+
+interface Props {
+  record: any;
+  kind: "side" | "bar";
+}
+const { record: r, kind } = Astro.props;
+const [first, second] = W.runNote(r);
+---
+<div class={`run run--${kind}`}>
+  <p>{first}<br />{second}</p>
+  <a data-run={r.ticker} href={runHref(r.ticker)} rel="nofollow">{W.RUN}</a>
+</div>

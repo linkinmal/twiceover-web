@@ -14,7 +14,8 @@
  *
  * What consult 0739 pins structurally — cheap to check, and the point is to convert
  * "please remember" into "the build fails otherwise":
- *   (a) name="ticker" exactly — nothing else may be serialized off this form
+ *   (a) name="ticker" on the one input, and name="at" value="box" on the one button, which names the press in
+ *       the site's counts (#4746) and is never forwarded — nothing else may be serialized off this form
  *   (b) method="get" exactly — never "post", which carries a body off-URL
  *   (c) action="/go/try" exactly — never external, never another on-origin route
  *   (e) the campaign tags the home page carries onto that GET (#4715): the form's own HTML stays one input;
@@ -96,12 +97,18 @@ import { BLOG_SCRIPTS, BLOG_SCRIPT_PATTERN, SEARCH_DATA, SEARCH_SCRIPT, readSear
 // (ADR 0810) and Security-reviewed (consult 0811). It is deliberately NOT `is:inline` — an
 // inline script reading a field stays barred below, and the Worker's `script-src 'self'`
 // admits no inline exception.
+// /book draws one of two pages (stock-analyst-platform#4707): static until the data file carries `sameDayFrom`,
+// and from then on the new page, whose stock box carries the home page's typeahead, one bundle. The data file says
+// which, so a data-only pull request that turns the switch is checked against the page it builds.
+const bookSwitched = () => !!JSON.parse(readFileSync(new URL("../src/data/book.json", import.meta.url), "utf8")).sameDayFrom;
+
 const EXPECTED_SCRIPTS = {
   "404.html": { inline: 0, external: 0 },
   // The mobile app page (stock-analyst-platform#4598): badges, phones and the QR are drawn at build.
   "app/index.html": { inline: 0, external: 0 },
-  // The book's public record (stock-analyst-platform#4707): static, every row drawn at build.
-  "book/index.html": { inline: 0, external: 0 },
+  // The book's public record (stock-analyst-platform#4707): every row drawn at build. The typeahead comes with the
+  // switch (above).
+  "book/index.html": { inline: 0, external: bookSwitched() ? 1 : 0 },
   "cookies/index.html": { inline: 0, external: 0 },
   "delete-account/index.html": { inline: 0, external: 0 },
   // The explainer pages (stock-analyst-platform#3829) are static: every picture is drawn at build.
@@ -271,7 +278,10 @@ export function scanPages(pages, expected = EXPECTED_SCRIPTS, readAsset = () => 
     // from a playable's client.mjs (BLOG_SCRIPTS) or the search's one bundle. A post can add no script, so no row is needed, and a new page under
     // blog/ cannot ship unscanned. Every other check below applies to it unchanged.
     const blog = rel.startsWith("blog/");
-    const declared = blog ? { inline: 0, external: null } : expected[rel];
+    // The stock pages are one per committed record, so they are declared by shape: no script at all, on any of them
+    // (stock-analyst-platform#4594).
+    const stock = /^analysis\/(?:[a-z]{1,6}\/)?index\.html$/.test(rel);
+    const declared = blog ? { inline: 0, external: null } : stock ? { inline: 0, external: 0 } : expected[rel];
     if (!declared) {
       failures.push(
         `[scripts] ${rel}: built page is not declared in EXPECTED_SCRIPTS — every page must be declared so a new one cannot ship unscanned`,
@@ -458,6 +468,11 @@ export function scanEntryForm(html) {
     if (/\bdisabled\b/i.test(btn)) {
       failures.push(`[a11y] entry-box submit must not be disabled: ${btn}`);
     }
+    if (btn.match(/\sname="([^"]*)"/i)?.[1] !== "at" || btn.match(/\svalue="([^"]*)"/i)?.[1] !== "box") {
+      failures.push(
+        `[security] the entry-box button must carry exactly name="at" value="box" — the one key beside the ticker this form may serialize, a fixed word that names the press (#4746): ${btn}`,
+      );
+    }
   }
 
   return failures;
@@ -492,6 +507,28 @@ export function scanEntryUtm(utmSource, homeBundles) {
   if (!homeBundles.includes("{1,64}$/") || !homeBundles.includes("utm_campaign")) {
     failures.push(`[security] the built home page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into index.astro`);
   }
+  return failures;
+}
+
+/**
+ * /book's stock box, from the switch day (stock-analyst-platform#4707). The home page's GET to /go/try, with the
+ * book's own campaign tags as fixed fields: one typed field, `ticker`, three literal hidden ones, nothing else.
+ */
+export function scanBookForm(html) {
+  const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
+  if (forms.length !== 1) return [`[structure] book/index.html: expected exactly 1 <form> from the switch day, found ${forms.length}`];
+  const [form] = forms;
+  const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1] ?? null;
+  const open = form.match(/<form\b[^>]*>/i)[0];
+  const failures = [];
+  if (attr(open, "action") !== "/go/try" || attr(open, "method") !== "get") {
+    failures.push(`[security] book/index.html: the stock box is a GET to "/go/try" and nothing else, got ${attr(open, "method")} ${attr(open, "action")}`);
+  }
+  const fields = (form.match(/<(?:input|select|textarea)\b[^>]*>/gi) ?? []).map((tag) =>
+    attr(tag, "type") === "hidden" ? `${attr(tag, "name")}=${attr(tag, "value")}` : attr(tag, "name"));
+  const want = ["ticker", "utm_source=site", "utm_medium=book", "utm_campaign=record"];
+  if (fields.join("&") !== want.join("&")) failures.push(`[security] book/index.html: the stock box may serialize ${want.join(", ")} and nothing else, got ${fields.join(", ")}`);
+  if (/<button\b[^>]*\s(?:formaction|formmethod|name)=/i.test(form)) failures.push("[security] book/index.html: the stock box's button may carry no name and may not override the form");
   return failures;
 }
 
@@ -725,6 +762,9 @@ function main() {
   const indexPage = pages.find((p) => p.rel === "index.html");
   if (!indexPage) failures.push(`[structure] dist/index.html not found — the entry-form check cannot run`);
   else failures.push(...scanEntryForm(indexPage.html));
+
+  const bookPage = pages.find((p) => p.rel === "book/index.html");
+  if (bookPage && bookSwitched()) failures.push(...scanBookForm(bookPage.html));
 
   try {
     const utmSource = readFileSync(join(root, "src", "entry-utm.js"), "utf8");

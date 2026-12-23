@@ -39,6 +39,9 @@ jobs:
     # builds on the real clock; this expression is the control. scripts/deploy.sh also refuses BLOG_NOW, as a backstop.
     env:
       BLOG_NOW: ${{ github.event_name == 'pull_request' && '2100-01-01T00:00:00Z' || '' }}
+      # Likewise the stock pages (stock-analyst-platform#4594): built on a pull request so every gate reads them before
+      # ANALYSIS_LIVE releases them. A push builds what is released. deploy.sh refuses the variable.
+      ANALYSIS_PREVIEW: ${{ github.event_name == 'pull_request' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,7 +60,8 @@ jobs:
           path: dist
           if-no-files-found: error
           include-hidden-files: true
-          retention-days: 7
+          # Some 360 MB with the share cards, and used only by this run's verify and deploy.
+          retention-days: 1
 
   # Every gate, on the dist/ build-and-check uploaded, from a fresh runner and checkout. No secret, no cache, no
   # install scripts, no build: a build that rewrote a gate or injected a script into its own job cannot change what
@@ -100,6 +104,8 @@ jobs:
       # and every link to /app. The variant is SITE_APP_STORES at build; build-and-check and this job both leave it
       # unset, so the build and this check agree on the committed default (DEFAULT_APP_STORES).
       - run: node ci/check-app-launch.mjs
+      # A shared link's picture (stock-analyst-platform#4594): every listed symbol has one, and there is one with none.
+      - run: node ci/check-share-cards.mjs
       # SITE_METRICS Worker field gate (ADR 0136 / consult 0163, #557): the six-field source assertion.
       - run: node ci/check-worker-source.mjs
       # Blog font gate (#4233, ADR 1088 Decision 2): files exist, no orphans, an OFL licence per family,

@@ -7,7 +7,7 @@ lens: "actuality"
 build: "text-led"
 look: "risograph"
 hit: "Broadcom"
-sources: "Broadcom notice | https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026; Synopsys notice | https://news.synopsys.com/2026-11-05-Synopsys-Announces-Earnings-Release-Date-For-Fourth-Quarter-and-Fiscal-Year-2026; Company announcements; Interactive Brokers daily prices; SEC EDGAR | https://www.sec.gov/edgar/search/"
+sources: "Broadcom notice | https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026; Synopsys notice | https://news.synopsys.com/2026-11-05-Synopsys-Announces-Earnings-Release-Date-For-Fourth-Quarter-and-Fiscal-Year-2026; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "AVGO, ADBE, COST, CIEN"
 terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---
@@ -27,6 +27,8 @@ Each move runs from the last close before a report to the close of the first ses
 | **Adobe** (ADBE), Wed 9 Dec, after the close | +1.4% (11 Sep) · −6.8% (12 Jun) · −7.6% (13 Mar) · +2.1% (11 Dec 2025) |
 | **Ciena** (CIEN), Thu 10 Dec, before the open | −10.4% (3 Sep) · −13.7% (4 Jun) · −12.9% (5 Mar) · +9.2% (11 Dec 2025) |
 | **Costco** (COST), Thu 10 Dec, call at 5 pm New York time | +2.9% (25 Sep) · −3.9% (29 May) · +1.6% (6 Mar) · 0.0% (12 Dec 2025) |
+
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
 
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 

@@ -1,21 +1,24 @@
 /**
- * The book's public record (stock-analyst-platform#4707): the data file's contract, the ten-trading-day
- * rule, and the words each row is shown with.
+ * The book's public record (stock-analyst-platform#4707): the data file's contract, what the page shows when
+ * (by the rule in rule.mjs), and the words each row is shown with.
  *
  * The data file is src/data/book.json. Growth's desk writes it from its private ledger
  * (stock-analyst-platform ai-team/growth/book/ledger.json): `rows` are ledger rows, copied whole, and
  * `waiting` is the fill date of every ledger row not yet copied. This repo is public, so a row is copied
- * only once it is due. The build enforces the rule again on its own clock: `publicRows` is the ONLY place a
- * row's fill date is compared with today, and a row that is not due is not rendered, whatever the file says.
+ * only once it is due. The build enforces the rule again on its own clock: `publicRows` decides what the page
+ * renders, and a row that is not due is not rendered, whatever the file says.
+ *
+ * `score` is the book's figure against the S&P 500, one point a day: two figures per $100 and counts of trades,
+ * never a price, a size or an account figure. It, and `sameDayFrom`, are in the file only from the switch day.
  *
  * The schema is strict. A key the contract does not name (a size, an order number, an account figure)
  * fails the build, so nothing private reaches the page by being copied along with a row.
  */
 import { z } from "zod";
-import { addTradingDays, isIsoDay } from "./trading-days.mjs";
+import { isIsoDay } from "./trading-days.mjs";
+import { dueDate, isDue, isSameDayFill, moment, switchProblems } from "./rule.mjs";
 
-/** The record's fixed delay, in trading days after the fill. */
-export const DELAY_TRADING_DAYS = 10;
+export { DELAY_TRADING_DAYS, dueDate, isDue, newYorkMoment, sameDayOn } from "./rule.mjs";
 /** The day the record opened. Trades closed before it are not in it. */
 export const RECORD_OPENED = "2026-12-02";
 
@@ -91,11 +94,18 @@ export const RowSchema = z
       const [lp, sp, sc, lc] = r.strikes ?? [];
       if (r.strikes != null && !(lp < sp && sp <= sc && sc < lc)) issue("an iron condor's strikes run long put < short put <= short call < long call");
     }
-    const due = addTradingDays(r.date, DELAY_TRADING_DAYS);
-    if (r.public != null && r.public !== due) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${r.t} ${r.date}: the file says public on ${r.public}, the site's calendar says ${due}` });
-    }
   });
+
+const count = z.number().int().nonnegative();
+/**
+ * One day of the score: dollars made or lost per $100 put at risk (`per100`), the S&P 500 for the same dollars and
+ * days (`spx`), and how many trades that counts: opened, won, lost, still open, and `before`, the closes of
+ * positions opened before the record, which the figure leaves out. No price, size or account figure.
+ */
+const ScoreSchema = z
+  .object({ date: day, per100: z.number().finite(), spx: z.number().finite(), trades: count, up: count, down: count, open: count, before: count })
+  .strict()
+  .refine((p) => p.up + p.down + p.open <= p.trades, "a score point counts more won, lost and open trades than trades");
 
 export const BookSchema = z
   .object({
@@ -103,28 +113,97 @@ export const BookSchema = z
     asOf: day,
     waiting: z.array(day),
     rows: z.array(RowSchema),
+    sameDayFrom: day.optional(),
+    sameDayUntil: day.optional(),
+    score: z.array(ScoreSchema).optional(),
   })
   .strict()
   .superRefine((b, ctx) => {
     for (const d of [...b.waiting, ...b.rows.map((r) => r.date)]) {
       if (d < b.opened) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${d} is before the record opened (${b.opened})` });
     }
+    const issue = (message) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
     for (const d of b.waiting) {
-      if (d > b.asOf) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `waiting holds ${d}, after the file was written (${b.asOf})` });
+      if (d > b.asOf) issue(`waiting holds ${d}, after the file was written (${b.asOf})`);
     }
+    const bad = switchProblems(b);
+    bad.forEach(issue);
+    if (bad.length) return;
+    if (b.sameDayFrom != null && b.sameDayFrom > b.asOf) issue(`sameDayFrom ${b.sameDayFrom} is after the file was written (${b.asOf}); it is written from that day`);
+    // The row's own `public` is what the desk wrote: ten trading days on, or the fill day under the switch. A
+    // third day means the desk's calendar and the site's have parted.
+    for (const r of b.rows) {
+      const ten = dueDate(r.date);
+      if (r.public != null && r.public !== ten && !(isSameDayFill(r.date, b) && r.public === r.date)) {
+        issue(`${r.t} ${r.date}: the file says public on ${r.public}, the site's calendar says ${ten}`);
+      }
+    }
+    (b.score ?? []).forEach((p, i) => {
+      if (p.date < b.opened || p.date > b.asOf) issue(`the score has a point for ${p.date}, outside the record`);
+      if (i > 0 && !(b.score[i - 1].date < p.date)) issue(`the score's points run oldest first, one a day: ${p.date}`);
+    });
   });
 
+/** Throws on a switch day that moved after it was published, or one already past before it was. Says the fix. */
+function refuseSwitchDay({ sameDayFrom: from, rows }, today, shown) {
+  if (from == null) return;
+  if (shown != null) {
+    if (from === shown) return;
+    throw new Error(`the published record switched on ${shown} and ledger.json says sameDayFrom ${from}: the day does not change once published. Nothing was written. Put "sameDayFrom": "${shown}" back. To return to ten days, keep it and add sameDayUntil.`);
+  }
+  if (from >= today) return;
+  // A row the desk already marked public on its own day, under the date being corrected, would fail the contract.
+  const marked = [...new Set(rows.filter((r) => r.public === r.date && r.date < today).map((r) => r.date))];
+  const also = marked.length ? ` Also delete "public" from the ledger rows filled on ${marked.join(", ")}: it says their own day, which the new date does not.` : "";
+  throw new Error(`ledger.json says sameDayFrom ${from}, before today (${today} in New York), and the published record is not switched yet: this would release every waiting trade, which cannot be undone. Nothing was written. To switch today, set "sameDayFrom": "${today}"; to switch later, set that day.${also}`);
+}
+
 /**
- * The data file Growth's ledger produces on New York day `today`: every due row, copied whole, and the fill date
- * of every row not yet due. This is the copy step. It uses the same calendar and the same rule as the page, so a
- * row that is not due never reaches the file, and so never reaches this public repository.
- * @param {{opened: string, rows: object[]}} ledger
- * @param {string} today
+ * The data file Growth's ledger produces at New York moment `at`: every due row, copied whole but for who placed
+ * it, and the fill date of every row still waiting out its ten days. This is the copy step. It uses the same
+ * calendar and the same rule as the page, so a row that is not due never reaches the file, and so never reaches
+ * this public repository.
+ *
+ * From the switch day the file also carries the switch and the score. A row filled today is then left out
+ * altogether until 16:00: it is not "waiting". Before that day the file is what it always was.
+ *
+ * Switching releases every waiting row, and nothing published here can be taken back. So the first publish with a
+ * switch takes a `sameDayFrom` of that New York day, or a later one, which releases nothing yet; an earlier one is
+ * refused as mistyped. After it, the published date stands and a different one is refused.
+ * @param {{opened: string, rows: object[], sameDayFrom?: string, sameDayUntil?: string}} ledger
+ * @param {string | {day: string, afterClose: boolean}} at  a bare day is read as before that day's close
+ * @param {object[]} [score]  the points of the ledger's score.json, oldest first
+ * @param {object} [published]  the data file as it stands, to refuse a ledger that has lost or moved the switch, or
+ *   a score that has lost a published day; without it, this is a first publish
  */
-export function bookFile(ledger, today) {
-  const rows = ledger.rows.filter((r) => isDue(r.date, today));
-  const waiting = ledger.rows.filter((r) => isTrade(r) && !isDue(r.date, today)).map((r) => r.date);
-  const file = { opened: ledger.opened, asOf: today, waiting, rows };
+export function bookFile(ledger, at, score = [], published) {
+  const now = moment(at);
+  const bad = switchProblems(ledger);
+  if (bad.length) throw new Error(`the ledger's switch does not read: ${bad.join("; ")}`);
+  if (published?.sameDayFrom != null && ledger.sameDayFrom == null) {
+    throw new Error("the published record is switched to same-day and this ledger is not: a stale ledger would take down rows already shown");
+  }
+  refuseSwitchDay(ledger, now.day, published?.sameDayFrom);
+  // A record gone back to ten days holds rows. Dropping or moving `sameDayUntil` must not publish them at once.
+  if (published?.sameDayUntil != null && ledger.rows.some((r) => isDue(r.date, now, ledger) && !isDue(r.date, now, published))) {
+    const said = ledger.sameDayUntil == null ? "has no sameDayUntil" : `says sameDayUntil ${ledger.sameDayUntil}`;
+    throw new Error(`the published record went back to ten days on ${published.sameDayUntil} and ledger.json ${said}: this would release trades still waiting out their ten days, which cannot be undone. Nothing was written. Put "sameDayUntil": "${published.sameDayUntil}" back.`);
+  }
+  const switched = ledger.sameDayFrom != null && now.day >= ledger.sameDayFrom;
+  const rows = ledger.rows.filter((r) => isDue(r.date, now, ledger)).map(({ byHand: _, ...row }) => row);
+  const waiting = ledger.rows.filter((r) => isTrade(r) && !isDue(r.date, now, ledger) && !(switched && isSameDayFill(r.date, ledger))).map((r) => r.date);
+  const file = { opened: ledger.opened, asOf: now.day, waiting, rows };
+  if (switched) {
+    file.sameDayFrom = ledger.sameDayFrom;
+    if (ledger.sameDayUntil != null) file.sameDayUntil = ledger.sameDayUntil;
+    // Copied whole, as rows are: a key the contract does not name stops the file.
+    const points = score.filter((p) => p.date < now.day || (p.date === now.day && now.afterClose));
+    if (points.length) file.score = points;
+  }
+  const lost = (published?.score ?? []).map((p) => p.date).filter((d) => !file.score?.some((p) => p.date === d));
+  if (lost.length) {
+    throw new Error(`the published score has ${lost.join(", ")} and this one does not: a missing or stale score.json would take down days already shown`);
+  }
   parseBook(file);
   return file;
 }
@@ -139,33 +218,27 @@ export function parseBook(data) {
 /** An add to a position, or a leg of it moved, is told, and is not a second trade. */
 export const isTrade = (row) => row.event !== "add" && row.event !== "adjust";
 
-/** The day a row filled on `filled` joins the public record. */
-export const dueDate = (filled) => addTradingDays(filled, DELAY_TRADING_DAYS);
-
-/** Whether a row filled on `filled` is public on New York day `today`. */
-export const isDue = (filled, today) => dueDate(filled) <= today;
-
 /**
- * The rows the page shows on `today`: due ones only, newest first. Within a day the ledger's order is reversed, so
- * the later order of the day comes first (an entry sits above the exit it followed).
- * The only comparison of a row's fill date with the clock.
+ * The rows the page shows at `at` (a New York moment, or a bare day read as before its close): due ones only,
+ * newest first. Within a day the ledger's order is reversed, so the later order of the day comes first (an entry
+ * sits above the exit it followed).
  */
-export function publicRows(book, today) {
+export function publicRows(book, at) {
   return book.rows
     .map((row, i) => ({ row, i }))
-    .filter(({ row }) => isDue(row.date, today))
+    .filter(({ row }) => isDue(row.date, at, book))
     .sort((a, b) => (a.row.date === b.row.date ? b.i - a.i : a.row.date < b.row.date ? 1 : -1))
     .map(({ row }) => row);
 }
 
 /**
- * The trades not yet public on `today`: every `waiting` date, and any row in the file that is not yet due.
- * An add or an adjustment is not a second trade, so neither is counted.
- * `next` is the earliest day one of them joins the record (null when none wait).
+ * The trades waiting out their ten days at `at`: every `waiting` date, and any row in the file that is not yet
+ * due. An add or an adjustment is not a second trade, so neither is counted, and neither is a same-day row
+ * before its close. `next` is the earliest day one of them joins the record (null when none wait).
  */
-export function waitingTrades(book, today) {
-  const dates = [...book.waiting, ...book.rows.filter((r) => isTrade(r) && !isDue(r.date, today)).map((r) => r.date)];
-  const dues = dates.map(dueDate).sort();
+export function waitingTrades(book, at) {
+  const dates = [...book.waiting, ...book.rows.filter((r) => isTrade(r) && !isDue(r.date, at, book) && !isSameDayFill(r.date, book)).map((r) => r.date)];
+  const dues = dates.map((d) => dueDate(d, book)).sort();
   return { count: dates.length, next: dues[0] ?? null, asOf: book.asOf };
 }
 
@@ -243,12 +316,12 @@ export function entryPriceText(row) {
     const cost = rowIsDebit(row) ? `at a cost of ${usd(row.unit)}` : `for a credit of ${usd(row.unit)}`;
     return `${what} ${cost} ${row.kind === "shares" ? "a share" : "a unit"}; before, ${usd(row.in)}.${outside}`;
   }
-  // Placed by hand, or no structure read here: either way no analysis is shown, and the two are said apart.
-  const none = row.byHand ? " Placed by hand; no analysis behind this one." : row.kind ? "" : " No analysis is shown for it.";
+  // No row says who placed or picked it. A row with no structure read here says no analysis is shown.
+  const none = row.kind ? "" : " No analysis is shown for it.";
   const per = row.kind === "shares" ? "a share" : "a unit";
   if (row.event === "add") {
     // The desk measures a later close against the entry, so every add says its own price is left out.
-    const later = `${row.byHand || !row.kind ? none : ""} A later result does not use this price.${outside}`;
+    const later = `${none} A later result does not use this price.${outside}`;
     const what = !row.kind ? "Added" : row.kind !== "shares" ? `Added more of this ${structureNoun(row)}` : rowIsDebit(row) ? "Added more shares" : "Sold more shares short";
     return `${what} at ${usd(row.unit)} ${per}.${later}`;
   }

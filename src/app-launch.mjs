@@ -166,9 +166,9 @@ export const APP_COPY = Object.freeze({
   // Homepage description, also og:description and twitter:description (app-launch-kit.md §5): names a
   // store only in a variant where that app is live.
   homeDescription: Object.freeze({
-    both: "Your rules, checked on the positions they fit, on the web and on iPhone and Android. Any US-listed stock's analysis opens with a projected price per horizon.",
-    iphone: "Your rules, checked on the positions they fit, on the web and on iPhone. Any US-listed stock's analysis opens with a projected price per horizon.",
-    android: "Your rules, checked on the positions they fit, on the web and on Android. Any US-listed stock's analysis opens with a projected price per horizon.",
+    both: "A price and a date for where we think a stock goes next, and your own positions checked against the rules you set. On the web, iPhone and Android.",
+    iphone: "A price and a date for where we think a stock goes next, and your own positions checked against the rules you set. On the web and iPhone.",
+    android: "A price and a date for where we think a stock goes next, and your own positions checked against the rules you set. On the web and Android.",
   }),
   // Web-scoped billing copy (app-launch-kit.md §5, rows for the merchant-of-record line and the cancel FAQ).
   // With S7 saying plans are also sold in the iPhone app, an unscoped "sold by Dodo", "prices in USD" or

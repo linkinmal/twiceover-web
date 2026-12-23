@@ -41,46 +41,41 @@ npm run build    # prebuild derives tokens.css, then astro build -> dist/
 npm run check    # AC3/AC4 content gate over dist/ (also runs in CI)
 ```
 
-## Rotating the share card
+## The home page's example
 
-The image every share of a link renders — X, Slack, iMessage, the preview in an AI answer — is one
-of **three** cards, not one (ADR 0905). All three ship; `og:image` names the live one.
+The home page shows one real analysis, `src/data/home-read.json`. Its near projection ends ten trading
+days after it was run, so it is refreshed every two weeks. `.github/workflows/example-date.yml` goes red
+three days before that date and stays red after it, so a missed refresh is seen. It blocks no deploy and
+no post.
 
-| Member | Shows | File |
-|---|---|---|
-| A · the projection path | the Outlook path across three horizons | `public/og-card-path.png` |
-| B · the price line | 90 sessions, the 52-week range and the 50-DMA | `public/og-card-levels.png` |
-| C · the spread | the held spread's payoff and its breakeven | `public/og-card-spread.png` |
-
-**To rotate, change one line** in `src/layouts/Base.astro` and deploy:
-
-```js
-const OG_CARD = "/og-card-levels.png";   // was "/og-card-path.png"
-```
-
-That is the whole change — no asset rebuild, no cache to clear. It works *because* each member has
-its own permanent URL: consumers cache on the URL, so overwriting one file changes nothing anyone
-sees (Meta: *"Use a new URL for the new image or the image won't be updated"*). For the same reason,
-**never overwrite or delete a card** — links already shared keep pointing at the one that was live
-when they were posted, and that is the intended behaviour. Note that past shares never re-render;
-rotating changes what *future* shares look like.
-
-To regenerate the artwork after a chart, fixture or token change:
+To refresh it: write the new read into `src/data/home-read.json` (the recipe is the header of
+`ai-team/growth/tools/home-read-slim.mjs` in stock-analyst-platform), then draw its share card and commit
+the new PNG and `scripts/og-cards/analysis.svg`:
 
 ```sh
 npm run gen:og-cards
 ```
 
-Each card is drawn by the site's own chart modules against `src/charts/site-fixture.mjs`, so a
-member cannot drift from what the product draws. `scripts/gen-og-cards.test.mjs` holds the other end
-of that: it rebuilds each card and compares it to the committed `scripts/og-cards/*.svg`, so a chart
-change that has not been regenerated fails CI. **Look at the three cards before committing them** —
-their type is scaled to sit right on a 6px-as-rendered legibility floor at phone size (consult
-0752), which no test can see for you.
+Some tests still state figures of the current example, so `npm test` names them after a refresh. Update
+them in the same pull request.
+
+## The share card
+
+The image a shared link renders (X, Slack, iMessage, the preview in an AI answer) is the home page's
+headline over the example analysis, `public/og-card-analysis-<the read's day>.png`. Every page without
+its own image uses it.
+
+A new example gets a new file, because every consumer caches on the address (Meta: *"Use a new URL for
+the new image or the image won't be updated"*). **Never overwrite or delete a card**: links already
+shared keep the picture they were shared with. That includes `og-card-path.png`, `-levels.png`,
+`-spread.png` and `og-image.png`, which are no longer drawn.
+
+`scripts/gen-og-cards.test.mjs` rebuilds the card and compares it to the committed SVG, so a change to
+the drawing, the example or a token that was not redrawn fails CI. Look at the card before committing it.
 
 ### A blog post's own card
 
-A post is not shared with those three: it names its own, `public/blog-share/<slug>.png`, 1200 × 630,
+A post is not shared with that card: it names its own, `public/blog-share/<slug>.png`, 1200 × 630,
 committed with the post (ADR 1088 Decision 4 and Amendment 2). It shows the headline in its theme's
 face, the date, and one of the post's picture (only if its licence is `Own chart`), its `figure`, or
 nothing. No issue number, nothing else.
@@ -101,6 +96,13 @@ picture file. CI redraws every card and compares bytes, so one generator or them
 card stale and its fix is one pull request regenerating them all — not a post-only change. The faces
 are static TTFs instanced from the site's own woff2 (`python3 scripts/og-fonts/instance-faces.py`,
 needs `fonttools` and `brotli`); they never ship to a reader. Look at the card before committing it.
+
+## A shared link's picture
+
+A copied `/go/try?ticker=<T>` link shows a card. A link-preview robot gets a small page from the Worker
+(`worker/share-card.js`); everyone else is sent to the app. `npm run build` draws one picture for each listed
+symbol after Astro (`postbuild`, `scripts/gen-share-cards.mjs`) into `dist/share-card/`; none is committed, and
+`npm run check:share-cards` holds that each is there. Change the `1` in `cardPath` when the drawing changes.
 
 ## Deploy
 

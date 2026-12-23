@@ -1,9 +1,10 @@
 ---
 /**
  * The hero deck (homepage v3.4, stock-analyst-platform#3829; site-prelaunch.md §2 "Hero deck"; build
- * reference `ai-team/design/assets/homepage-3818-v3-2026-09-23.html`). Product views stacked as a
- * deck, one in front, advancing every 5s — "opening on a random card, advancing every 5s, pausable
- * (WCAG 2.2.2), reduced-motion static."
+ * reference `ai-team/design/assets/homepage-3818-v3-2026-09-23.html`, redrawn by
+ * `ai-team/design/assets/home-4746-2026-12-22/`). One analysis stacked as a deck, its parts behind it:
+ * it opens on the Analysis card every time, holds it for 12s and each other for 5s, pausable
+ * (WCAG 2.2.2), reduced-motion static.
  *
  * Progressive enhancement. The markup is the deck's FIRST state, server-rendered: card 0 in front
  * (`data-pos="0"`), the rest stacked behind and `aria-hidden`, so with no script it is a correct,
@@ -12,16 +13,13 @@
  * The script only reorders these cards and toggles attributes — it reads no field and opens no
  * connection (ci/check-entry-box.mjs scans it, declared in EXPECTED_SCRIPTS).
  *
- * Eight cards (v2.51, stock-analyst-platform#4410/#4411; build reference
- * `hero-deck-8-cards-4410-2026-10-18.html`; v2.52 redrew cards 1, 7 and 8 from
- * `hero-deck-cards-v5-4410-2026-10-18.html`). Cards 5–8 are static markup and inline SVG drawn from the
- * page's one fixture (`site-fixture.mjs`, `hero-deck-svg.mjs`); the script and the CSS take any card
- * count, and `hero-deck.test.mjs` fails if the dots and the cards drift apart. No card names a plan or
- * a tier: each note is `section · <data kind>`.
+ * Six cards (stock-analyst-platform#4746 took the two showing a reader's own positions into the block
+ * below the hero; #4410/#4411 drew the rest). The static markup and inline SVG are drawn from the page's
+ * one fixture (`site-fixture.mjs`, `hero-deck-svg.mjs`); the script and the CSS take any card count, and
+ * `hero-deck.test.mjs` fails if the dots and the cards drift apart. No card names a plan or a tier: each
+ * section's note is `section · <data kind>`.
  */
 import OutlookBand from "./OutlookBand.astro";
-import PortfolioCard from "./PortfolioCard.astro";
-import PositionCard from "./PositionCard.astro";
 import TechnicalsPriceChart from "./TechnicalsPriceChart.astro";
 import MacroTile from "./MacroTile.astro";
 import { coneSvg, earningsSvg, insidersSvg, skewSparkSvg } from "../charts/hero-deck-svg.mjs";
@@ -41,23 +39,19 @@ import {
 const tech = Object.fromEntries(TECHNICALS_ROWS.map((r) => [r.label, r.value]));
 const CARDS = [
   "Analysis",
-  "Your Portfolio",
-  "Your position",
   "Technicals & levels",
+  "Macro & regime",
   "Options & short interest",
   "Earnings history",
   "Insiders",
-  "Macro & regime",
 ];
 ---
 
 <figure class="deck-fig">
-  <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Product views, changing every 5 seconds">
+  <div class="deck" id="deck" aria-roledescription="carousel" aria-label="One analysis, section by section, changing on its own until paused">
     <div role="group" aria-roledescription="slide" aria-label="Analysis" class="dcard dcard--outlook" data-key="outlook" data-pos="0">
       <OutlookBand deck />
     </div>
-    <PortfolioCard variant="deck" />
-    <PositionCard variant="deck" />
     <div role="group" aria-roledescription="slide" aria-label="Technicals & levels" class="dcard" data-key="technicals">
       <div class="dcard__hd"><span class="dcard__ttl">Technicals &amp; levels</span><span class="dcard__note">section · price data</span></div>
       <div class="dcard__fill"><TechnicalsPriceChart variant="hero" /></div>
@@ -66,6 +60,19 @@ const CARDS = [
         <div><span>RSI</span><b>{tech["RSI"]}</b></div>
         <div><span>52-week</span><b>{tech["52-week range"]}</b></div>
       </div>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="Macro & regime" class="dcard dcard--macro" data-key="macro">
+      <div class="dcard__hd"><span class="dcard__ttl">Macro &amp; regime</span><span class="dcard__note">section · macro data</span></div>
+      {/* The product's Macro board (#4432/#4438), which replaced the risk-appetite gauge and the regime
+          words (#4415): its two large rows, one above the other. Each graph is drawn for the width it
+          renders at (470px on the wide card, 259px on a phone's). */}
+      <div class="dcard__fill">
+        <div class="mb mb--deck">
+          <MacroTile row="treasury-10y" width={470} phoneWidth={259} board={READ_MACRO_BOARD} />
+          <MacroTile row="inflation" width={470} phoneWidth={259} board={READ_MACRO_BOARD} />
+        </div>
+      </div>
+      <p class="mb-src">{Object.values(MACRO_SOURCE_LINES).join(" · ")}</p>
     </div>
     <div role="group" aria-roledescription="slide" aria-label="Options & short interest" class="dcard dcard--cone" data-key="cone">
       <div class="dcard__hd"><span class="dcard__ttl">Options &amp; short interest</span><span class="dcard__note">section · options data</span></div>
@@ -120,20 +127,6 @@ const CARDS = [
         <div class="dk-only"><span>Latest trade</span><b>{INSIDER_FIGURES.latestDate}</b></div>
       </div>
     </div>
-    <div role="group" aria-roledescription="slide" aria-label="Macro & regime" class="dcard dcard--macro" data-key="macro">
-      <div class="dcard__hd"><span class="dcard__ttl">Macro &amp; regime</span><span class="dcard__note">section · macro data</span></div>
-      {/* The product's Macro board (#4432/#4438), which replaced the risk-appetite gauge and the regime
-          words (#4415): the two large rows, then two small ones. Each graph is drawn for the width it
-          renders at (a 177px tile on a 413px card, 259px on a 283px phone card); below 400px of deck
-          the small two drop so the large two stay legible. */}
-      <div class="dcard__fill">
-        <div class="mb mb--deck">
-          <MacroTile row="treasury-10y" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />
-          <MacroTile row="inflation" width={177} phoneWidth={259} board={READ_MACRO_BOARD} />
-        </div>
-      </div>
-      <p class="mb-src">{Object.values(MACRO_SOURCE_LINES).join(" · ")}</p>
-    </div>
   </div>
   <div class="deck-ctl" id="deckCtl" hidden>
     <button type="button" class="deck-pause" id="deckPause" aria-pressed="false">Pause</button>
@@ -142,7 +135,7 @@ const CARDS = [
     </div>
     <span class="deck-name" id="deckName" aria-live="polite"></span>
   </div>
-  <figcaption class="proof__caption type-caption">{READ_CAPTION} Illustrative example with made-up positions.</figcaption>
+  <figcaption class="proof__caption type-caption">{READ_CAPTION}</figcaption>
 </figure>
 
 <script src="/js/hero-deck.js" defer></script>

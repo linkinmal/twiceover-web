@@ -1,0 +1,248 @@
+{
+ "ok": true,
+ "kind": "past-moves",
+ "source": "Tiingo",
+ "rows": [
+  {
+   "t": "DAL",
+   "date": "2026-10-09",
+   "when": "bmo",
+   "pct": 0
+  },
+  {
+   "t": "DAL",
+   "date": "2026-07-10",
+   "when": "bmo",
+   "pct": -1.8
+  },
+  {
+   "t": "DAL",
+   "date": "2026-04-08",
+   "when": "bmo",
+   "pct": 3.7
+  },
+  {
+   "t": "DAL",
+   "date": "2026-01-13",
+   "when": "bmo",
+   "pct": -2.4
+  },
+  {
+   "t": "JPM",
+   "date": "2026-10-13",
+   "when": "bmo",
+   "pct": -0.9
+  },
+  {
+   "t": "JPM",
+   "date": "2026-07-14",
+   "when": "bmo",
+   "pct": 2.5
+  },
+  {
+   "t": "JPM",
+   "date": "2026-04-14",
+   "when": "bmo",
+   "pct": -0.8
+  },
+  {
+   "t": "JPM",
+   "date": "2026-01-13",
+   "when": "bmo",
+   "pct": -4.2
+  },
+  {
+   "t": "BAC",
+   "date": "2026-10-14",
+   "when": "bmo",
+   "pct": -4.8
+  },
+  {
+   "t": "BAC",
+   "date": "2026-07-14",
+   "when": "bmo",
+   "pct": 1.9
+  },
+  {
+   "t": "BAC",
+   "date": "2026-04-15",
+   "when": "bmo",
+   "pct": 1.8
+  },
+  {
+   "t": "BAC",
+   "date": "2026-01-14",
+   "when": "bmo",
+   "pct": -3.8
+  },
+  {
+   "t": "UAL",
+   "date": "2026-10-20",
+   "when": "amc",
+   "pct": 4
+  },
+  {
+   "t": "UAL",
+   "date": "2026-07-15",
+   "when": "amc",
+   "pct": -1.8
+  },
+  {
+   "t": "UAL",
+   "date": "2026-04-21",
+   "when": "amc",
+   "pct": -5.6
+  },
+  {
+   "t": "UAL",
+   "date": "2026-01-20",
+   "when": "amc",
+   "pct": 2.2
+  },
+  {
+   "t": "NFLX",
+   "date": "2026-10-20",
+   "when": "amc",
+   "pct": -5.3
+  },
+  {
+   "t": "NFLX",
+   "date": "2026-07-16",
+   "when": "amc",
+   "pct": -7.3
+  },
+  {
+   "t": "NFLX",
+   "date": "2026-04-16",
+   "when": "amc",
+   "pct": -9.7
+  },
+  {
+   "t": "NFLX",
+   "date": "2026-01-20",
+   "when": "amc",
+   "pct": -2.2
+  },
+  {
+   "t": "INTC",
+   "date": "2026-10-29",
+   "when": "amc",
+   "pct": -28.6
+  },
+  {
+   "t": "INTC",
+   "date": "2026-07-23",
+   "when": "amc",
+   "pct": -7.9
+  },
+  {
+   "t": "INTC",
+   "date": "2026-04-23",
+   "when": "amc",
+   "pct": 23.6
+  },
+  {
+   "t": "INTC",
+   "date": "2026-01-22",
+   "when": "amc",
+   "pct": -17
+  },
+  {
+   "t": "ISRG",
+   "date": "2026-10-20",
+   "when": "amc",
+   "pct": -2.3
+  },
+  {
+   "t": "ISRG",
+   "date": "2026-07-16",
+   "when": "amc",
+   "pct": -14.1
+  },
+  {
+   "t": "ISRG",
+   "date": "2026-04-21",
+   "when": "amc",
+   "pct": 7.2
+  },
+  {
+   "t": "ISRG",
+   "date": "2026-01-22",
+   "when": "amc",
+   "pct": -0.3
+  },
+  {
+   "t": "SOFI",
+   "date": "2026-10-27",
+   "when": "bmo",
+   "pct": 13.4
+  },
+  {
+   "t": "SOFI",
+   "date": "2026-07-29",
+   "when": "bmo",
+   "pct": -8.9
+  },
+  {
+   "t": "SOFI",
+   "date": "2026-04-29",
+   "when": "bmo",
+   "pct": -15.4
+  },
+  {
+   "t": "SOFI",
+   "date": "2026-01-30",
+   "when": "bmo",
+   "pct": -6.4
+  },
+  {
+   "t": "PYPL",
+   "date": "2026-10-27",
+   "when": "bmo",
+   "pct": 2
+  },
+  {
+   "t": "PYPL",
+   "date": "2026-07-28",
+   "when": "bmo",
+   "pct": 4
+  },
+  {
+   "t": "PYPL",
+   "date": "2026-05-05",
+   "when": "bmo",
+   "pct": -7.7
+  },
+  {
+   "t": "PYPL",
+   "date": "2026-02-03",
+   "when": "bmo",
+   "pct": -20.3
+  },
+  {
+   "t": "AMD",
+   "date": "2026-11-03",
+   "when": "amc",
+   "pct": 1
+  },
+  {
+   "t": "AMD",
+   "date": "2026-08-04",
+   "when": "amc",
+   "pct": -7
+  },
+  {
+   "t": "AMD",
+   "date": "2026-05-05",
+   "when": "amc",
+   "pct": 18.6
+  },
+  {
+   "t": "AMD",
+   "date": "2026-02-03",
+   "when": "amc",
+   "pct": -17.3
+  }
+ ],
+ "rehearsal": false
+}

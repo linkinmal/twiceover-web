@@ -38,6 +38,10 @@ export const AS_OF_CLOCK = READ.readTimeET;
 export const READ_DAY = new Date(AS_OF).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 export const READ_DAY_WORDS = shortDate(READ_DAY);
 
+/** The analysis card's title and stamp: which stock, and when it was read. */
+export const ANALYSIS_TITLE = `${TICKER} analysis`;
+export const ANALYSIS_STAMP = `${READ_DAY_WORDS}, ${AS_OF_CLOCK}`;
+
 /** The price of record: the last close before the read. */
 export const SPOT = Number(READ.price.value);
 export const LAST_CLOSE_DATE = shortDate(READ.price.close).toUpperCase();
@@ -48,8 +52,15 @@ export const SOURCES_LINE = `Prices: ${READ.sources.prices} · Options: ${READ.s
 export const FRED_NOTICE = "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis";
 export const MACRO_SOURCE_LINES = READ.macro.sourceLines;
 
-/** The caption both the band and the hero deck carry for the analysis cards. */
-export const READ_CAPTION = `A real analysis of ${TICKER}, as it read on ${READ_DAY_WORDS}.`;
+/** The caption both the band and the hero deck carry for the analysis cards. It names the plan: the read is a
+ *  Premium one, and the sentence beside it lists what a free one weighs (stock-analyst-platform#4746). */
+export const READ_CAPTION = `A real Premium analysis of ${TICKER}, as it read on ${READ_DAY_WORDS}.`;
+
+/**
+ * The site's link preview (`public/`, drawn by `npm run gen:og-cards`), named by the read's day: networks
+ * cache by address, so a new example needs a new one. Old files stay, so links already shared still resolve.
+ */
+export const SHARE_CARD_FILE = `og-card-analysis-${READ_DAY}.png`;
 
 /**
  * The Outlook's three horizon projections, as the read states them, each with the date its horizon

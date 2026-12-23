@@ -10,13 +10,13 @@
  * into NEAR + "2 WEEKS" so a narrow container can stack the two (`@container`, site.css) instead of
  * clipping — the band is a size container for exactly that.
  *
- * `deck` is the hero deck's own drawing (v2.52 ruling 9, stock-analyst-platform#4410): two deck-sized
- * charts with each horizon's price in a tile under its own point, so the row of three equal columns is
- * not rendered. The synthesis section's Outlook passes nothing and is unchanged.
+ * `deck` is the hero card's own drawing (`analysisCardSvg`, stock-analyst-platform#4746): each horizon's
+ * date and price in a tile across the top, joined to its point, so neither the price caption nor the row
+ * of three columns is rendered. The synthesis section's Outlook passes nothing.
  */
 import OutlookPathChart from "./OutlookPathChart.astro";
-import { outlookDeckSvg } from "../charts/hero-deck-svg.mjs";
-import { AS_OF_CLOCK, HERO_OUTLOOK, HORIZON_CARDS, OUTLOOK_HISTORY, PRICE_CAPTION, money } from "../charts/site-fixture.mjs";
+import { analysisCardSvg } from "../charts/hero-deck-svg.mjs";
+import { ANALYSIS_STAMP, ANALYSIS_TITLE, HERO_OUTLOOK, HORIZON_CARDS, OUTLOOK_HISTORY, PRICE_CAPTION, money } from "../charts/site-fixture.mjs";
 
 const { deck = false } = Astro.props;
 const byKey = Object.fromEntries(HERO_OUTLOOK.horizons.map((h) => [h.horizon, h.price]));
@@ -24,12 +24,12 @@ const byKey = Object.fromEntries(HERO_OUTLOOK.horizons.map((h) => [h.horizon, h.
 
 <div class="proof__band">
   <div class="proof__band-hd">
-    <span class="proof__band-ttl">Analysis</span>
-    <span class="proof__band-note">as of {AS_OF_CLOCK}</span>
+    <span class="proof__band-ttl">{ANALYSIS_TITLE}</span>
+    <span class="proof__band-note">{ANALYSIS_STAMP}</span>
   </div>
-  <p class="proof__chartcap">{PRICE_CAPTION}</p>
+  {!deck && <p class="proof__chartcap">{PRICE_CAPTION}</p>}
   {deck ? (
-    <div class="k-fill"><Fragment set:html={outlookDeckSvg() + outlookDeckSvg({ phone: true })} /></div>
+    <div class="k-fill"><Fragment set:html={analysisCardSvg("desk") + analysisCardSvg("phone")} /></div>
   ) : (
     <>
       <OutlookPathChart history={OUTLOOK_HISTORY} />

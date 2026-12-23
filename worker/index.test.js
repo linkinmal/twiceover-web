@@ -433,6 +433,43 @@ describe("fetch — /go/* routes", () => {
    leaves this Worker, and it is written with URLSearchParams.set() — never
    concatenated into the Location header (the CRLF-injection seam). */
 
+// stock-analyst-platform#4746: the home page's presses are counted by control.
+describe("fetch — a home-page press is recorded by its control", () => {
+  const press = async (url, headers = {}) => {
+    const writeDataPoint = vi.fn();
+    const env = { SITE_METRICS: { writeDataPoint }, ASSETS: { fetch: vi.fn() } };
+    const response = await worker.fetch(new Request(`${SELF}${url}`, { headers }), env);
+    return { path: writeDataPoint.mock.calls[0][0].blobs[0], location: response.headers.get("location"), writeDataPoint };
+  };
+  const ours = { "sec-fetch-site": "same-origin" };
+
+  it.each([
+    ["/go/try?ticker=NVDA&at=box", "/go/try@box", "https://app.twiceover.io/?ticker=NVDA"],
+    ["/go/connect?at=book", "/go/connect@book", "https://app.twiceover.io/#connection"],
+    ["/go/connect?at=band&utm_source=x", "/go/connect@band", "https://app.twiceover.io/?utm_source=x#connection"],
+  ])("marks %s sent from our own page, and never forwards `at`", async (url, path, location) => {
+    const r = await press(url, ours);
+    expect.soft(r.path).toBe(path);
+    expect.soft(r.location).toBe(location);
+    expect.soft(r.writeDataPoint.mock.calls[0][0].indexes).toEqual([path]);
+  });
+
+  it.each([
+    ["no Sec-Fetch-Site header", "/go/connect?at=book", {}, "/go/connect"],
+    ["a cross-site follow", "/go/connect?at=book", { "sec-fetch-site": "cross-site" }, "/go/connect"],
+    ["a typed or bookmarked address", "/go/try?ticker=NVDA&at=box", { "sec-fetch-site": "none" }, "/go/try"],
+    ["an unknown value", "/go/connect?at=hero", ours, "/go/connect"],
+    ["another route's value", "/go/connect?at=box", ours, "/go/connect"],
+    ["a route with no controls", "/go/signin?at=book", ours, "/go/signin"],
+    ["/contact", "/contact?at=box", ours, "/contact"],
+    ["no `at` at all", "/go/try?ticker=NVDA", ours, "/go/try"],
+  ])("records the route alone on %s", async (_case, url, headers, path) => {
+    const r = await press(url, headers);
+    expect.soft(r.path).toBe(path);
+    expect.soft(r.location).not.toContain("at=");
+  });
+});
+
 describe("readTicker", () => {
   it("normalizes a typed symbol the way the app does — trimmed and upper-cased", () => {
     expect(readTicker(new URLSearchParams("ticker=nvda"))).toBe("NVDA");

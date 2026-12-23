@@ -21,7 +21,7 @@
   var pauseBtn = document.getElementById("deckPause");
   var n = cards.length;
   if (n < 2) return;
-  var front = Math.floor(Math.random() * n);
+  var front = 0; // always the Analysis card: it is the picture of the headline beside it
   var paused = false;
   var hover = false;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -84,7 +84,10 @@
       if (i !== front) next(i);
     });
   });
-  setInterval(function () {
+  // The Analysis card holds for 12s, long enough to read the headline and then the card; the rest for 5s.
+  function turn() {
     if (!paused && !hover && !reduce) next();
-  }, 5000);
+    setTimeout(turn, front === 0 ? 12000 : 5000);
+  }
+  setTimeout(turn, 12000);
 })();

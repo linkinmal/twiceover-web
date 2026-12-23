@@ -1,0 +1,73 @@
+---
+// One trade on /book from the switch day (ai-team/design/assets/book-4707-2026-12-22 in stock-analyst-platform):
+// what was done, the trade over the analysis it started from, its figures, and the way to run the analysis.
+// No row says who placed it or whether an analysis is shown: a row with none shows its price.
+import { analysisHref, usd } from "../../book/record.mjs";
+import { closeWords, md, per, priceWords, signed, stats, structure, tileFigure, tone, tradeSvg } from "../../book/art.mjs";
+
+interface Props {
+  row: any;
+  /** The close this row records (an exit, or what a roll closed), from `positions().closed`. */
+  closed?: any;
+  /** Off inside an open-trade fold, whose summary already names the trade. */
+  head?: boolean;
+}
+const { row, closed, head = true } = Astro.props;
+const VERB = { entry: "Opened", exit: "Closed", roll: "Rolled", add: "Added to", adjust: "Changed" } as const;
+const href = analysisHref(row.t);
+const chart = row.event === "exit" ? "" : tradeSvg(row);
+const figures = row.event === "exit" ? null : stats(row);
+const name = row.event === "exit" ? structure({ kind: row.kind, paid: row.paid }) : structure(row);
+const big = closed && (closed.pct != null || closed.result != null) ? tileFigure(closed) : null;
+---
+<article class="bk-trade">
+  {head && (
+    <header>
+      <span class="bk-tk">${row.t}</span>
+      <span class="bk-verb">{VERB[row.event as keyof typeof VERB]} · <time datetime={row.date}>{md(row.date)}</time></span>
+    </header>
+  )}
+  {head && <p class="bk-structure">{name}</p>}
+  {row.event === "exit" && closed && (
+    <Fragment>
+      {big && (
+        <p class="bk-result">
+          <b class={`bk-${tone(closed.result)}`}>{big}</b>
+          <span class="bk-small">{closed.pct != null ? `of the money at risk · ${signed(closed.result)} ${per(closed)}` : per(closed)}</span>
+        </p>
+      )}
+      <p class="bk-small">{closeWords(closed)}</p>
+    </Fragment>
+  )}
+  {row.event === "roll" && closed && (
+    <p class="bk-small">
+      <b>Closed the old one:</b>{" "}
+      {closed.result != null && <Fragment><b class={`bk-${tone(closed.result)}`}>{signed(closed.result)} a unit</b>. </Fragment>}
+      {closeWords(closed)}
+    </p>
+  )}
+  {row.event !== "exit" && (
+    <Fragment>
+      {chart && (
+        <Fragment>
+          <div class="bk-chart" set:html={chart} />
+          <p class="bk-legend">
+            <span><i class="bk-line"></i>TwiceOver’s analysis, {md(row.analysis)}</span>
+            <span><i class="bk-zone"></i>the trade gains here{row.exp ? " at expiry" : ""}</span>
+          </p>
+        </Fragment>
+      )}
+      {figures ? (
+        <dl class="bk-stats">
+          {figures.map(([label, value]) => (
+            <div><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      ) : (
+        <p class="bk-small">{priceWords(row)}</p>
+      )}
+      {row.exit && <p class="bk-small">Exit: a close {row.exit.op === "<" ? "under" : "above"} {usd(row.exit.level)}.</p>}
+    </Fragment>
+  )}
+  {href && <a class="bk-go" href={href}>Analyze ${row.t} →</a>}
+</article>

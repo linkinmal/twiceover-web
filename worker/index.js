@@ -12,8 +12,10 @@
 //
 // Emitted fields are EXACTLY six, exhaustively (ADR 0136 / consult 0163):
 //   path, referrer (origin only), utm_source, utm_medium, utm_campaign, country.
-// No IP, cookie, user-agent, or hash/identifier of any kind is read, retained, or
-// written anywhere. ci/check-worker-source.mjs asserts this at the source level
+// On a press of a home-page control `path` also names the control (see pressPath).
+// No IP, cookie, or hash/identifier of any kind is read, retained, or written anywhere.
+// The browser's name is read in one place, on /go/try, to tell a link-preview robot from a
+// person (share-card.js), and is not kept. ci/check-worker-source.mjs asserts this at the source level
 // (denylist + writeDataPoint allowlist + console.* coverage) in the verify job every deploy needs.
 //
 // run_worker_first:true (wrangler.jsonc) lets this Worker see page navigations before
@@ -41,6 +43,9 @@
 //                 typed, bookmarked and linked to while it was a static page, so the URL
 //                 has to keep working. It is the same mechanism, not an exception to it —
 //                 which is why it lives in this map rather than in a branch of its own.
+import { isAnalysisPath, livePage } from "./analysis.js";
+import { isPreviewRobot, previewPage } from "./share-card.js";
+
 const APP_TRY_URL = "https://app.twiceover.io/";
 
 /**
@@ -167,6 +172,14 @@ export function readUtm(searchParams) {
   return utm;
 }
 
+/** A tag a preview's page may repeat: a short run of letters, digits, "-" and "_", as every tag we write is. */
+const SHARE_TAG = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The link's UTM tags that are fit to print, as [key, value] pairs. Any other key or value is left off. */
+export function readShareTags(searchParams) {
+  return UTM_KEYS.map((key) => [key, searchParams.get(key)]).filter(([, value]) => value !== null && SHARE_TAG.test(value));
+}
+
 /**
  * Origin only of the referring site (e.g. "https://google.com"), never the full URL or
  * query string. "" when absent, malformed, or same-origin (an internal nav is not a
@@ -245,7 +258,9 @@ export const TICKER_PATTERN = /^[A-Z]{1,6}$/;
  * Normalize-then-validate (not validate-only) so a lower-case "nvda" is carried rather
  * than silently dropped; anything still outside /^[A-Z]{1,6}$/ after that is discarded,
  * never forwarded. Public data by construction (consult 0739), so it may travel in a
- * query string to our own Worker — but it is never written to site metrics (consult 0163).
+ * query string to our own Worker. This value is never written to site metrics (consult 0163). A link may name
+ * its stock in its own campaign tag, as a stock page's run button and the app's copy-link do, and site metrics
+ * record a campaign tag.
  */
 export function readTicker(searchParams) {
   const raw = searchParams.get("ticker");
@@ -299,9 +314,10 @@ export function readSupportRef(searchParams) {
  * string is NEVER spread or passed through — any other param a link generator or user
  * appended is dropped here, and so is any named param whose value is out of bounds.
  */
-export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false } = {}) {
+export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false, forwardCampaign = true } = {}) {
   const dest = new URL(baseUrl);
   for (const key of UTM_KEYS) {
+    if (key === "utm_campaign" && !forwardCampaign) continue;
     const value = searchParams.get(key);
     if (value) dest.searchParams.set(key, value);
   }
@@ -326,6 +342,36 @@ export function buildAppRedirect(baseUrl, searchParams, { forwardTicker = false 
 }
 
 /**
+ * Whether a /go/try crossing may carry its campaign to the app. On a stock page's button (medium `analysis`
+ * or `analysis-search`) and on the app's copied link (source `share`) the campaign is the ticker, and the app
+ * writes a campaign beside the reader's subject key: a ticker next to a user identifier (Security S5,
+ * stock-analyst-platform#4594). The site's own row keeps it, where there is no identity.
+ */
+export function campaignMayCross(searchParams) {
+  return !(searchParams.get("utm_medium")?.startsWith("analysis") || searchParams.get("utm_source") === "share");
+}
+
+/**
+ * Our own pages' controls, by route (stock-analyst-platform#4746, #4594): the `at` values each one may
+ * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
+ * carry `?at=book` and `?at=band`; a stock page's "Run it now" carries `at=analysis`. `at` changes the
+ * metric's `path` and nothing else: buildAppRedirect copies named keys only, so it never reaches the app.
+ */
+const OWN_PRESSES = { "/go/try": ["box", "analysis"], "/go/connect": ["book", "band"] };
+
+/**
+ * The `path` a /go/* click is recorded under: `/go/connect@book` for a known control's press sent from
+ * our own page, the route alone for anything else. `Sec-Fetch-Site` is the browser's own word for where
+ * the request started, so a copied, shared or crawled link is not counted as a press. It is compared,
+ * never recorded. A browser that does not send it is counted under the route alone.
+ */
+export function pressPath(pathname, searchParams, fetchSite) {
+  const at = searchParams.get("at");
+  if (fetchSite !== "same-origin" || !OWN_PRESSES[pathname]?.includes(at)) return pathname;
+  return `${pathname}@${at}`;
+}
+
+/**
  * The single write path into SITE_METRICS. The destructured parameter names AND the blobs
  * array below are the exhaustive six-field contract the deploy gate enforces; changing
  * either without updating the gate fails the deploy.
@@ -342,12 +388,19 @@ export default {
     const url = new URL(request.url);
     const country = (request.cf && request.cf.country) || "";
 
+    // A robot drawing the card of a shared link asks here (stock-analyst-platform#4594). It gets the card's page
+    // instead of the app, and writes no row: its fetch is not a visit.
+    if (url.pathname === "/go/try" && isPreviewRobot(request)) {
+      return withCsp(await previewPage(readTicker(url.searchParams), readShareTags(url.searchParams), env));
+    }
+
     // MQ2 — a /go/* CTA click. Log, then 302 to the app forwarding only the named,
     // bounded keys `buildAppRedirect` enumerates — never the incoming query wholesale.
     if (GO_PATHS.has(url.pathname)) {
       const referrer = refererOrigin(request.headers.get("referer"), url.origin);
+      const path = pressPath(url.pathname, url.searchParams, request.headers.get("sec-fetch-site"));
       try {
-        writeSiteMetric(env, { path: url.pathname, referrer, ...readUtm(url.searchParams), country });
+        writeSiteMetric(env, { path, referrer, ...readUtm(url.searchParams), country });
       } catch {
         // A metrics write must never break the redirect.
       }
@@ -355,6 +408,7 @@ export default {
         Response.redirect(
           buildAppRedirect(GO_DESTINATIONS[url.pathname], url.searchParams, {
             forwardTicker: url.pathname === "/go/try",
+            forwardCampaign: url.pathname !== "/go/try" || campaignMayCross(url.searchParams),
           }),
           302,
         ),
@@ -363,7 +417,17 @@ export default {
 
     // Serve the asset first, then record a page view only for real HTML documents. An AE
     // failure (e.g. quota) must never prevent the page from being served.
-    const response = await env.ASSETS.fetch(request);
+    //
+    // The stock pages are changed as they are served (worker/analysis.js). The asset is asked for bare, so no
+    // conditional header can get a 304 and leave the browser showing its own copy with an expired price.
+    const analysis = isAnalysisPath(url.pathname);
+    if (analysis && url.pathname !== url.pathname.toLowerCase()) {
+      return withCsp(Response.redirect(`${url.origin}${url.pathname.toLowerCase()}${url.search}`, 301));
+    }
+    let response = await env.ASSETS.fetch(analysis ? new Request(request.url, { method: request.method }) : request);
+    if (analysis && response.status === 200 && (response.headers.get("content-type") || "").includes("text/html")) {
+      response = await livePage(response, { searchParams: url.searchParams, referer: request.headers.get("referer"), now: new Date() });
+    }
     if (isHtmlPageView(request, response)) {
       const referrer = refererOrigin(request.headers.get("referer"), url.origin);
       try {

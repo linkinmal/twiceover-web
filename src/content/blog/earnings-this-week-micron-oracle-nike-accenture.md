@@ -10,9 +10,9 @@ hit: "Micron"
 image:
   src: "/blog-images/earnings-this-week-micron-oracle-nike-accenture.png"
   alt: "Micron’s moves after its last four reports: +10.2%, −3.8%, +15.7%, +3.0%"
-  source: "Interactive Brokers daily prices"
+  source: "Tiingo daily prices"
   licence: "Own chart"
-sources: "Micron notice | https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx; Oracle notice | https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Interactive Brokers daily prices"
+sources: "Micron notice | https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/default.aspx; Oracle notice | https://investor.oracle.com/investor-news/news-details/2026/Oracle-Sets-the-Date-for-its-Second-Quarter-Fiscal-Year-2027-Earnings-Announcement/default.aspx; Company announcements; SEC EDGAR | https://www.sec.gov/edgar/search/; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: "MU, ORCL, NKE, ACN"
 terms: "earnings calendar, earnings reaction, earnings history, implied move, straddle"
 ---
@@ -33,6 +33,8 @@ Each move runs from the last close before a quarterly report to the close of the
 | **Micron** (MU), Thu 17 Dec, after the close | +3.0% (1 Oct) · +15.7% (25 Jun) · −3.8% (19 Mar) · +10.2% (18 Dec 2025) |
 | **Nike** (NKE), Thu 17 Dec, after the close | −3.6% (2 Oct) · +4.9% (1 Jul) · −15.5% (1 Apr) · −10.5% (19 Dec 2025) |
 | **Carnival** (CCL), Fri 18 Dec, before the open | +13.4% (29 Sep) · −4.9% (23 Jun) · −4.3% (27 Mar) · +9.8% (19 Dec 2025) |
+
+[Get this table for the coming week, by email every Sunday](https://twiceover.kit.com/fe4fff55c1). Free.
 
 For what options price this week, [our straddle tool](/blog/tools/implied-move-from-a-straddle) turns one straddle's price into the move it implies.
 

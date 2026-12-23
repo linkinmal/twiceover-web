@@ -7,6 +7,7 @@
 import disclaimer from "../../content/disclaimer.txt?raw";
 import { DOOR_UTM, TOOL_DOOR_UTM } from "../../blog/door.mjs";
 import BlogMark from "./BlogMark.astro";
+import EmailLine from "./EmailLine.astro";
 import { APP_COPY, APP_PAGE_PATH } from "../../app-launch.mjs";
 
 interface Props {
@@ -33,6 +34,7 @@ const utm = kind === "tool" ? TOOL_DOOR_UTM : DOOR_UTM;
         <a href="/">or go to twiceover.io</a><span class="e-sep" aria-hidden="true">·</span><a href={APP_PAGE_PATH}>{APP_COPY.blogEndLink}</a>
       </div>
     </form>
+    {kind === "tool" && <EmailLine />}
     <p class="e-d">{disclaimer.trim()}</p>
   </div>
 </section>
