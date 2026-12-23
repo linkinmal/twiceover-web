@@ -1,0 +1,63 @@
+---
+// The "Wheel strategy calculator" as served (definition.md beside this file): two open numbered steps in one column,
+// built only from kit parts (blog-handoff-playables.md §0): pick chips, the answer line, the overnight call's
+// waterfall, the why lines, the typed number rows with the bad-input state, one button that restores the example,
+// and the stamp. The opening example (still holding) is printed in full by the functions the block script imports
+// (wheel-view.mjs), so the script only moves what is already here. The chips and the typed boxes are hidden until
+// the script runs them; with script off the example reads as a page of its own.
+import { EXAMPLE, FIELDS_FOR, PATHS, runWheel } from "./wheel.mjs";
+import { breakEvenHtml, callNoteHtml, cashHtml, headlineHtml, pathHtml, resultHtml, waterfallLabel, waterfallSvg, whyHtml } from "./wheel-view.mjs";
+import { rowHtml } from "../_kit/number-input.mjs";
+
+const r = runWheel(EXAMPLE);
+if (!r.ok) throw new Error("the opening example must be valid");
+const price = (x: number) => x.toFixed(2);
+const ROWS: [string, string, string, string, string][] = [
+  ["wh-kp", "putStrike", "Put strike", price(EXAMPLE.putStrike), "$"],
+  ["wh-pp", "putPremium", "Put premium, per share", price(EXAMPLE.putPremium), "$"],
+  ["wh-np", "puts", "Puts sold", String(EXAMPLE.puts), ""],
+  ["wh-kc", "callStrike", "Call strike", price(EXAMPLE.callStrike), "$"],
+  ["wh-pc", "callPremium", "Call premium, per share", price(EXAMPLE.callPremium), "$"],
+  ["wh-nc", "calls", "Calls sold", String(EXAMPLE.calls), ""],
+  ["wh-s", "stockEnd", "Stock price now", price(EXAMPLE.stockEnd), "$"],
+];
+const used = FIELDS_FOR[EXAMPLE.path] as readonly string[];
+const rows = ROWS.map(([id, key, label, value, unit]) =>
+  rowHtml(id, label, value, unit).replace('<div class="trow"', `<div class="trow" data-row="${key}"${used.includes(key) ? "" : " hidden"}`),
+).join("");
+const be = breakEvenHtml(r);
+const note = callNoteHtml(r);
+---
+<div data-wheel>
+  <section class="blk calc" aria-labelledby="wh-h1">
+    <h2 class="lab" id="wh-h1" data-js hidden>Step 1 · Pick a path</h2>
+    <p class="lab" data-nojs>The example: the shares are still held</p>
+    <div class="chips" data-js hidden role="group" aria-label="Paths">
+      {PATHS.map((p) => <button type="button" class="chip" data-path-id={p.id} aria-pressed={p.id === EXAMPLE.path ? "true" : "false"}>{p.label}</button>)}
+    </div>
+    <p class="twarn" data-bad-top aria-live="polite"></p>
+    <p class="pdesc" data-path aria-live="polite" set:html={pathHtml(r)}></p>
+    <div class="tans" aria-live="polite"><p class="thead" data-head set:html={headlineHtml(r)}></p><p class="tsent" data-res set:html={resultHtml(r)}></p></div>
+    <div class="plate">
+      <p class="lab">Where the net came from, on one contract</p>
+      <svg class="ch" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
+    </div>
+    <div class="why" aria-live="polite"><p data-why set:html={whyHtml(r)}></p><p data-cash set:html={cashHtml(r)}></p><p data-be hidden={!be} set:html={be}></p><p data-note hidden={!note} set:html={note}></p></div>
+    <p class="stamp"><span><b>As of</b> your numbers</span><span><b>Source</b> computed on this page. Sample numbers, not a quote.</span></p>
+  </section>
+  <section class="blk calc" data-js hidden aria-labelledby="wh-h2">
+    <h2 class="lab" id="wh-h2">Step 2 · Type your own numbers</h2>
+    <div class="plate terms">
+      <h3>Your wheel</h3>
+      <div class="tin" data-in><Fragment set:html={rows} /></div>
+    </div>
+    <p class="twarn" data-bad aria-live="polite"></p>
+    <p class="fine tnote">Every price is in dollars a share. One contract is 100 shares. The page keeps your numbers when you switch paths.</p>
+    <div class="row"><button class="btn alt" type="button" data-reset>Back to the example</button></div>
+  </section>
+  <section class="blk teach">
+    <p class="lab">What it shows</p>
+    <p class="big">The premium comes in a little at a time. The stock result comes once, and it can be bigger than all of it.</p>
+    <p data-js hidden>Keep the same numbers and switch between Called away and Holding: the premium stays the same, and the net follows the stock. On Holding, the breakeven is the put strike less every dollar of premium, per share.</p>
+  </section>
+</div>
