@@ -58,7 +58,7 @@ const adds = rows.filter((r) => r.event === "add").length;
 const adjustments = rows.filter((r) => r.event === "adjust").length;
 const parts = [counted(rows.filter(isTrade).length, "trade"), adds && counted(adds, "addition"), adjustments && counted(adjustments, "adjustment")].filter(Boolean);
 const count = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
+const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record&at=record";
 ---
 <Base
   title={switched ? TITLE : "The book: a public record of a real options book — TwiceOver"}
@@ -140,6 +140,13 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record";
   </article>
   )}
 </Base>
+
+{/* Both versions of the page (the one above and BookLive): a visitor who arrived with campaign tags keeps them
+    on the way into the app (#4707). Bounded in src/entry-utm.js; nothing is stored or shown. */}
+<script>
+  import { carryVisitorUtm } from "../entry-utm.js";
+  carryVisitorUtm(document);
+</script>
 
 <style>
   .book { max-width: 70ch; padding-block-end: var(--space-800); }

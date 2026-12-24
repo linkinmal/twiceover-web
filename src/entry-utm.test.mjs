@@ -4,7 +4,8 @@
  * The campaign tags the home page carries through the entry box (stock-analyst-platform#4715).
  */
 import { describe, expect, it } from "vitest";
-import { mountEntryUtm, readEntryUtm, tagConnectLinks } from "./entry-utm.js";
+import { analysisHref } from "./book/record.mjs";
+import { carryVisitorUtm, mountEntryUtm, readEntryUtm, tagConnectLinks } from "./entry-utm.js";
 
 function form() {
   document.body.innerHTML = `<form id="entry-form" action="/go/try" method="get"><input name="ticker" type="text" /><button type="submit">Analyze</button></form>`;
@@ -70,5 +71,58 @@ describe("the home page's Connect links campaign tags (#4746)", () => {
     expect.soft(tagConnectLinks(document, "?utm_source=<script>&utm_medium=a%20b")).toBe(0);
     expect.soft(tagConnectLinks(document, "")).toBe(0);
     expect.soft(href("book")).toBe("/go/connect?at=book");
+  });
+});
+
+describe("/book keeps the visitor's own campaign tags (stock-analyst-platform#4707)", () => {
+  // The page's ways into the app as it writes them (a row's analysis link, the any-stock link, a sign-in link
+  // and the stock box), beside a room link and a link to another page of the site, which are not.
+  const OWN = "utm_source=site&utm_medium=book&utm_campaign=record";
+  const page = () => {
+    document.body.innerHTML = `
+      <a id="signin" href="/go/signin">Sign in</a>
+      <a id="row" href="${analysisHref("NVDA")}">Analyze</a>
+      <a id="any" href="/go/try?${OWN}&at=record">Any</a>
+      <a id="room" href="https://discord.gg/abc">Room</a>
+      <a id="pricing" href="/pricing">Pricing</a>
+      <form id="entry-form" action="/go/try" method="get"><input name="ticker" type="text" />
+        <input type="hidden" name="utm_source" value="site" /><input type="hidden" name="utm_medium" value="book" />
+        <input type="hidden" name="utm_campaign" value="record" /><button type="submit" name="at" value="record">Analyze</button></form>`;
+    return (id) => document.getElementById(id).getAttribute("href");
+  };
+  /** What pressing the box's button serializes, ticker typed as NVDA. */
+  const box = () => {
+    const f = document.getElementById("entry-form");
+    f.elements.ticker.value = "NVDA";
+    return new URLSearchParams(new FormData(f, f.querySelector("button"))).toString();
+  };
+
+  it("sends a tagged visitor's own tags on every way into the app, in place of the page's", () => {
+    const href = page();
+    expect.soft(carryVisitorUtm(document, "?utm_source=youtube&utm_medium=shorts&utm_campaign=yt-ai-1&gclid=x&at=box")).toBe(3);
+    const theirs = "utm_source=youtube&utm_medium=shorts&utm_campaign=yt-ai-1";
+    expect.soft(href("row")).toBe(`/go/try?ticker=NVDA&at=record&${theirs}`);
+    expect.soft(href("any")).toBe(`/go/try?at=record&${theirs}`);
+    expect.soft(href("signin")).toBe(`/go/signin?${theirs}`);
+    expect.soft(box()).toBe(`ticker=NVDA&at=record&${theirs}`);
+    expect.soft(href("room")).toBe("https://discord.gg/abc");
+    expect.soft(href("pricing")).toBe("/pricing");
+  });
+
+  it("leaves the page as written for an untagged visitor, or one whose values all fail the bound", () => {
+    for (const search of ["", "?gclid=x", `?utm_source=<script>&utm_medium=a%20b&utm_campaign=${"a".repeat(65)}`]) {
+      const href = page();
+      expect.soft(carryVisitorUtm(document, search)).toBe(0);
+      expect.soft(href("row")).toBe(`/go/try?ticker=NVDA&${OWN}&at=record`);
+      expect.soft(href("signin")).toBe("/go/signin");
+      expect.soft(box()).toBe(`ticker=NVDA&${OWN}&at=record`);
+    }
+  });
+
+  it("never mixes the page's tags with the visitor's: a tag they did not send, or that fails, is absent", () => {
+    const href = page();
+    carryVisitorUtm(document, "?utm_source=x&utm_campaign=a%26ticker%3DTSLA");
+    expect.soft(href("row")).toBe("/go/try?ticker=NVDA&at=record&utm_source=x");
+    expect.soft(box()).toBe("ticker=NVDA&at=record&utm_source=x");
   });
 });

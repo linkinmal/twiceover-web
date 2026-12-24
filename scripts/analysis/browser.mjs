@@ -7,16 +7,19 @@
  * Chrome is driven over its DevTools protocol with Node's own WebSocket, so the site gains no dependency.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const ADMISSION_PATH = "/api/public/admission";
+export const ADMISSION_PATH = "/api/public/admission";
+/** How long `close` waits for the browser to stop and its profile to go. */
+const CLEAN_UP_MS = 10_000;
+const INTERRUPTS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function until(what, fn, { timeoutMs, everyMs = 250 }) {
+export async function until(what, fn, { timeoutMs, everyMs = 250 }) {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const v = await fn();
@@ -98,6 +101,78 @@ const openCard = (horizon) => `(async () => {
 })()`;
 
 /**
+ * The capture's Chrome, started with a fresh profile. `close` ends it and deletes the profile.
+ *
+ * `close` never throws: by then the caller may hold an answer that was paid for. What it could not clean up, it says.
+ *
+ * @param {{ chromePath?: string, headed?: boolean, chromeArgs?: string[] }} o
+ */
+export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false, chromeArgs = [] } = {}) {
+  if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
+  const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
+  // Chrome on Linux leaves folders of its own in the temp folder, so it gets one that goes with the profile.
+  const temp = join(profile, "tmp");
+  mkdirSync(temp);
+  const chrome = spawn(
+    chromePath,
+    [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(headed ? [] : ["--headless=new"]), ...chromeArgs, "about:blank"],
+    // A process group of its own, so that Chrome and every process it started can be ended together.
+    { stdio: "ignore", detached: true, env: { ...process.env, TMPDIR: temp } },
+  );
+  /** Signal the whole group; false once nothing is left in it. */
+  const signalAll = (signal) => {
+    try {
+      return process.kill(-chrome.pid, signal);
+    } catch {
+      return false;
+    }
+  };
+  // In a group of its own Chrome no longer hears Ctrl-C or a closed terminal. It must not run on without this script,
+  // which is what holds it to one analysis.
+  const interrupted = (signal) => {
+    signalAll("SIGKILL");
+    process.kill(process.pid, signal);
+  };
+  for (const s of INTERRUPTS) process.once(s, interrupted);
+  let cdp;
+  const close = async () => {
+    cdp?.close();
+    const end = Date.now() + CLEAN_UP_MS;
+    signalAll("SIGKILL");
+    while (signalAll(0) && Date.now() < end) await sleep(50);
+    for (const s of INTERRUPTS) process.off(s, interrupted);
+    if (signalAll(0)) console.error("WARNING: the browser did not stop.");
+    for (;;) {
+      try {
+        // Not rmSync's own `maxRetries`: Node 22 lists a folder once and then only repeats the last rmdir, so one
+        // file written late defeats every retry (stock-analyst-platform#4594). Each turn here lists it again.
+        return rmSync(profile, { recursive: true, force: true });
+      } catch (e) {
+        if (e.code !== "ENOTEMPTY" || Date.now() > end) return console.error(`WARNING: the browser's profile is still at ${profile}; delete it (${e.code}).`);
+        await sleep(200);
+      }
+    }
+  };
+  try {
+    const portFile = join(profile, "DevToolsActivePort");
+    const port = await until("the browser to start", () => existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0], { timeoutMs: 20_000 });
+    const target = await until("a tab", async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"), { timeoutMs: 10_000 });
+    cdp = await connect(target.webSocketDebuggerUrl);
+    return { cdp, close };
+  } catch (e) {
+    await close();
+    throw e;
+  }
+}
+
+/** Run an expression in the page and return its value. */
+export async function evaluateIn(cdp, expression) {
+  const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
+  return r.result.value;
+}
+
+/**
  * `chromeArgs` and `stub` are the rehearsal's. `chromeArgs` holds the browser to a local server. `stub` answers
  * every `/api/` request inside the browser, so against the real app nothing reaches its server.
  *
@@ -105,20 +180,8 @@ const openCard = (horizon) => `(async () => {
  * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object }>}
  */
 export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
-  if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
-  const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
-  const chrome = spawn(
-    chromePath,
-    [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(headed ? [] : ["--headless=new"]), ...chromeArgs, "about:blank"],
-    { stdio: "ignore" },
-  );
-  let cdp;
+  const { cdp, close } = await openBrowser({ chromePath, headed, chromeArgs });
   try {
-    const portFile = join(profile, "DevToolsActivePort");
-    const port = await until("the browser to start", () => existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0], { timeoutMs: 20_000 });
-    const target = await until("a tab", async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"), { timeoutMs: 10_000 });
-    cdp = await connect(target.webSocketDebuggerUrl);
-
     let admissions = 0;
     let requestId = null;
     let status = null;
@@ -163,11 +226,7 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     url.searchParams.set("utm_source", "qa");
     await cdp.send("Page.navigate", { url: url.href });
 
-    const evaluate = async (expression) => {
-      const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-      if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
-      return r.result.value;
-    };
+    const evaluate = (expression) => evaluateIn(cdp, expression);
 
     await until("the analysis request", () => requestId, { timeoutMs: 60_000 });
     await until("the analysis to finish", () => finished || failed, { timeoutMs });
@@ -193,9 +252,6 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     if (reached) throw new Error(`${reached} request(s) reached the app's server in a run that must reach none`);
     return { url: url.href, body, page, sections, horizons, pageError };
   } finally {
-    cdp?.close();
-    chrome.kill("SIGKILL");
-    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await close();
   }
 }

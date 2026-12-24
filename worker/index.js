@@ -358,10 +358,12 @@ export function campaignMayCross(searchParams) {
 /**
  * Our own pages' controls, by route (stock-analyst-platform#4746, #4594): the `at` values each one may
  * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
- * carry `?at=book` and `?at=band`; a stock page's "Run it now" carries `at=analysis`. `at` changes the
- * metric's `path` and nothing else: buildAppRedirect copies named keys only, so it never reaches the app.
+ * carry `?at=book` and `?at=band`; a stock page's "Run it now" carries `at=analysis`; /book's analysis links
+ * and stock box carry `at=record`, which still says the press came from there when the tags are the
+ * visitor's own (#4707). `at` changes the metric's `path` and nothing else: buildAppRedirect copies named keys
+ * only, so it never reaches the app.
  */
-const OWN_PRESSES = { "/go/try": ["box", "analysis"], "/go/connect": ["book", "band"] };
+const OWN_PRESSES = { "/go/try": ["box", "analysis", "record"], "/go/connect": ["book", "band"] };
 
 /**
  * The `path` a /go/* click is recorded under: `/go/connect@book` for a known control's press sent from
