@@ -1,5 +1,5 @@
 {
-  "_about": "One real TwiceOver Premium analysis of AAPL, run 2026-12-18 02:09 ET, trimmed to what twiceover.io prints, as Security ruled on stock-analyst-platform#3046 (issuecomment-7833313538). No Benzinga, FINRA, Cboe, S&P or news-headline data. Refresh: growth-lab, every two weeks (stock-analyst-platform#4746).",
+  "_about": "One real TwiceOver Premium analysis of AAPL, run 2026-12-18 02:09 ET, trimmed to what twiceover.io prints, as Security ruled on stock-analyst-platform#3046 (issuecomment-7833313538). No Benzinga, FINRA, Cboe, S&P or news-headline data. Refresh: growth-lab, every two weeks (stock-analyst-platform#4746). Corrected 2026-12-24: the RSI at the 17 December close, from 20 to 35, because the analysis had worked it out as a plain average of the last 14 moves, and charting tools smooth it over the whole price history (stock-analyst-platform#4772).",
   "ticker": "AAPL",
   "company": "Apple Inc.",
   "readAsOf": "2026-12-18T07:09:43.618Z",
@@ -38,7 +38,7 @@
   "technicals": {
     "ma50": "345.55",
     "ma200": "310.26",
-    "rsi": "20",
+    "rsi": "35",
     "range52w": {
       "low": "243.42",
       "high": "360.83"
