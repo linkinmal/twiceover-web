@@ -298,7 +298,7 @@ export function structureText(row) {
 }
 
 /** The analysis's link for a ticker: the site's own /go/try, tagged so the record's visits can be counted. */
-export const analysisHref = (t) => (/^[A-Z]{1,6}$/.test(t) ? `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record` : null);
+export const analysisHref = (t) => (/^[A-Z]{1,6}$/.test(t) ? `/go/try?ticker=${t}&utm_source=site&utm_medium=book&utm_campaign=record&at=record` : null);
 
 /** "Entry", "Added", "Adjusted", "Exit", "Roll". */
 export const eventLabel = (row) => ({ entry: "Entry", add: "Added", adjust: "Adjusted", exit: "Exit", roll: "Roll" })[row.event];
