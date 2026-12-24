@@ -54,7 +54,7 @@ We asked five more questions that need market data. What does this Nvidia call c
 
 We also asked how far Micron moved the day after each of its last four reports. No answer had all four. None gave the two newest, after the reports of late September and December. Several offered older ones instead, marked as from memory.
 
-An assistant that can search the web may find these. Ask it for the date beside each move, and check that the newest one is there.
+An assistant that can search the web may find all four. Ask it for the date beside each move, and check that the newest one is there.
 
 ## 4. Try it on yours
 
