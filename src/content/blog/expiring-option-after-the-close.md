@@ -35,7 +35,7 @@ When the holder uses the right, that is exercise. For the writer, the same event
 |---|---|
 | Trading in a stock option ends | 4:00 p.m. New York time, or 4:15 p.m. for a select group of busy names on Cboe |
 | Automatic exercise | Any option in the money by a cent or more, against the 4:00 p.m. stock price |
-| The holder's last call to exercise, or to decline | 5:30 p.m., or a broker's earlier cut-off. On a half day, 90 minutes after the early close |
+| The holder's last call to exercise, or to decline | 5:30 p.m., or 2:30 p.m. when the market closes at 1:00. A broker's cut-off can be earlier |
 | How a writer is picked | The clearing house picks a broker at random. The broker picks a customer by random draw or first in, first out. |
 
 ## 3. The close only sets a default
@@ -44,7 +44,7 @@ Each expiring option is measured against the stock's 4:00 p.m. closing price. On
 
 FINRA, the regulator of US brokers, sets the deadline that matters. Its Rule 2360 gives holders "until 5:30 p.m. Eastern Time" to make "a final exercise decision to exercise or not exercise an expiring option." That deadline works in both directions, through a form called a contrary exercise advice. With it, an option that closed out of the money can still be exercised, and an automatic exercise can be refused.
 
-On a half day the deadline moves up with the close. When an early close is announced in advance, the same rule gives holders 1 hour 30 minutes after it. Stock options stop trading at 1:00 p.m. on Thursday 24 December 2026, so the last call to exercise one that expires that day is 2:30 p.m.
+On a half day the deadline moves up with the close. When an early close is announced in advance, the same rule gives holders 1 hour 30 minutes after it. Most stock options stop trading at 1:00 p.m. on Thursday 24 December 2026. The last call to exercise one that expires that day is 2:30 p.m., or your broker's earlier cut-off.
 
 ## 4. The stock keeps trading after the bell
 
