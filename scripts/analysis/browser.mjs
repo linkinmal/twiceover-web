@@ -7,12 +7,15 @@
  * Chrome is driven over its DevTools protocol with Node's own WebSocket, so the site gains no dependency.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const ADMISSION_PATH = "/api/public/admission";
+/** How long `close` waits for the browser to stop and its profile to go. */
+const CLEAN_UP_MS = 10_000;
+const INTERRUPTS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,22 +103,55 @@ const openCard = (horizon) => `(async () => {
 /**
  * The capture's Chrome, started with a fresh profile. `close` ends it and deletes the profile.
  *
+ * `close` never throws: by then the caller may hold an answer that was paid for. What it could not clean up, it says.
+ *
  * @param {{ chromePath?: string, headed?: boolean, chromeArgs?: string[] }} o
  */
 export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false, chromeArgs = [] } = {}) {
   if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
   const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
+  // Chrome on Linux leaves folders of its own in the temp folder, so it gets one that goes with the profile.
+  const temp = join(profile, "tmp");
+  mkdirSync(temp);
   const chrome = spawn(
     chromePath,
     [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(headed ? [] : ["--headless=new"]), ...chromeArgs, "about:blank"],
-    { stdio: "ignore" },
+    // A process group of its own, so that Chrome and every process it started can be ended together.
+    { stdio: "ignore", detached: true, env: { ...process.env, TMPDIR: temp } },
   );
+  /** Signal the whole group; false once nothing is left in it. */
+  const signalAll = (signal) => {
+    try {
+      return process.kill(-chrome.pid, signal);
+    } catch {
+      return false;
+    }
+  };
+  // In a group of its own Chrome no longer hears Ctrl-C or a closed terminal. It must not run on without this script,
+  // which is what holds it to one analysis.
+  const interrupted = (signal) => {
+    signalAll("SIGKILL");
+    process.kill(process.pid, signal);
+  };
+  for (const s of INTERRUPTS) process.once(s, interrupted);
   let cdp;
   const close = async () => {
     cdp?.close();
-    chrome.kill("SIGKILL");
-    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    const end = Date.now() + CLEAN_UP_MS;
+    signalAll("SIGKILL");
+    while (signalAll(0) && Date.now() < end) await sleep(50);
+    for (const s of INTERRUPTS) process.off(s, interrupted);
+    if (signalAll(0)) console.error("WARNING: the browser did not stop.");
+    for (;;) {
+      try {
+        // Not rmSync's own `maxRetries`: Node 22 lists a folder once and then only repeats the last rmdir, so one
+        // file written late defeats every retry (stock-analyst-platform#4594). Each turn here lists it again.
+        return rmSync(profile, { recursive: true, force: true });
+      } catch (e) {
+        if (e.code !== "ENOTEMPTY" || Date.now() > end) return console.error(`WARNING: the browser's profile is still at ${profile}; delete it (${e.code}).`);
+        await sleep(200);
+      }
+    }
   };
   try {
     const portFile = join(profile, "DevToolsActivePort");
