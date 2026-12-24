@@ -13,6 +13,8 @@ import { join } from "node:path";
 
 export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const ADMISSION_PATH = "/api/public/admission";
+/** How long `close` waits for the browser to stop and its profile to go. */
+const CLEAN_UP_MS = 10_000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,6 +102,8 @@ const openCard = (horizon) => `(async () => {
 /**
  * The capture's Chrome, started with a fresh profile. `close` ends it and deletes the profile.
  *
+ * `close` never throws: by then the caller may hold an answer that was paid for. What it could not clean up, it says.
+ *
  * @param {{ chromePath?: string, headed?: boolean, chromeArgs?: string[] }} o
  */
 export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false, chromeArgs = [] } = {}) {
@@ -108,14 +112,41 @@ export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false,
   const chrome = spawn(
     chromePath,
     [`--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", ...(headed ? [] : ["--headless=new"]), ...chromeArgs, "about:blank"],
-    { stdio: "ignore" },
+    // A process group of its own, so that Chrome and every process it started can be ended together.
+    { stdio: "ignore", detached: true },
   );
+  /** Signal the whole group; false once nothing is left in it. */
+  const signalAll = (signal) => {
+    try {
+      return process.kill(-chrome.pid, signal);
+    } catch {
+      return false;
+    }
+  };
+  // In a group of its own Chrome no longer hears Ctrl-C, so pass it on.
+  const interrupted = (signal) => {
+    signalAll("SIGKILL");
+    process.kill(process.pid, signal);
+  };
+  process.once("SIGINT", interrupted).once("SIGTERM", interrupted);
   let cdp;
   const close = async () => {
     cdp?.close();
-    chrome.kill("SIGKILL");
-    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    const end = Date.now() + CLEAN_UP_MS;
+    signalAll("SIGKILL");
+    while (signalAll(0) && Date.now() < end) await sleep(50);
+    process.off("SIGINT", interrupted).off("SIGTERM", interrupted);
+    if (signalAll(0)) console.error("WARNING: the browser did not stop.");
+    for (;;) {
+      try {
+        // Not rmSync's own `maxRetries`: Node 22 lists a folder once and then only repeats the last rmdir, so one
+        // file written late defeats every retry (stock-analyst-platform#4594). Each turn here lists it again.
+        return rmSync(profile, { recursive: true, force: true });
+      } catch (e) {
+        if (e.code !== "ENOTEMPTY" || Date.now() > end) return console.error(`WARNING: the browser's profile is still at ${profile}; delete it (${e.code}).`);
+        await sleep(200);
+      }
+    }
   };
   try {
     const portFile = join(profile, "DevToolsActivePort");
