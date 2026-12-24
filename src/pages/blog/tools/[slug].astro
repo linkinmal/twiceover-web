@@ -13,4 +13,4 @@ export async function getStaticPaths() {
 const { p } = Astro.props;
 const Page = await pageOf(p.slug);
 ---
-<PlayableShell p={p}><Page /></PlayableShell>
+<PlayableShell p={p}><Page deck={p.deck} /></PlayableShell>

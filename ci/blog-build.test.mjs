@@ -203,7 +203,8 @@ describe("the game page", () => {
 describe("Growth's page copy (blog-site-copy.md)", () => {
   it("opens the door with Analyze a stock: bar button, end-block heading, label and button", () => {
     const d = dom(dist, "blog/first-fixture-post/index.html");
-    expect.soft(d.querySelector(".bar .door").textContent).toBe("Analyze a stock \u2192");
+    expect.soft(d.querySelector(".bar .door").textContent).toBe("Analyze a stock: first one free, no account \u2192");
+    expect.soft(d.querySelector(".bar .door-x").textContent, "the part a phone leaves out").toBe(": first one free, no account");
     expect.soft(d.querySelector(".e-h").textContent).toBe("Analyze a stock you follow.");
     expect.soft(d.querySelector(".e-form label").textContent).toBe("Analyze a stock in TwiceOver");
     expect.soft(d.querySelector(".e-form button").textContent).toBe("Analyze");
@@ -247,6 +248,32 @@ describe("Growth's page copy (blog-site-copy.md)", () => {
   });
 });
 
+// The tool-first frame (blog-handoff-playables.md sections 0 and 4): on every tool page the title is followed by the tool,
+// and what a page says about itself comes after it. A page that opens on a paragraph again fails here.
+describe("the tool-first frame, on every tool page", () => {
+  it.each(PLAYABLES.filter((p) => p.kind === "tool").map((p) => [p.slug, p]))("%s opens on the tool", (slug, p) => {
+    const d = dom(dist, `blog/tools/${slug}/index.html`);
+    const art = d.querySelector("article.tf");
+    expect(art, "wears the frame").not.toBeNull();
+    const before = (a, b) => Boolean(a.compareDocumentPosition(b) & d.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
+    const h1 = art.querySelector("h1");
+    expect.soft(h1.previousElementSibling, "nothing above the title").toBeNull();
+    const controls = [...art.querySelectorAll("button, input, select")];
+    expect.soft(controls.length).toBeGreaterThan(0);
+    const deck = art.querySelector(".deck");
+    expect.soft(deck.textContent).toBe(p.deck);
+    for (const later of [deck, ...art.querySelectorAll(".words"), art.querySelector("nav.meta")]) expect.soft(controls.every((c) => before(c, later)), later.className).toBe(true);
+    expect.soft(d.querySelectorAll(".meta"), "the kind, topic and date once, inside the article").toHaveLength(1);
+    expect.soft(d.querySelector(".e-p").textContent).toContain("Your first analysis is free, and you need no account.");
+  });
+  it("leaves games and posts as they are", () => {
+    const g = dom(dist, "blog/play/coin/index.html");
+    expect.soft(g.querySelector("article.tf")).toBeNull();
+    expect.soft(g.querySelector("h1").nextElementSibling.className).toBe("deck");
+    expect.soft(dom(dist, "blog/first-fixture-post/index.html").querySelector(".e-p").textContent).not.toContain("Your first analysis is free");
+  });
+});
+
 // The two tool pages (blog-handoff.md section 5, kit v3): one column of three open numbered steps. The bundle that
 // ships runs against the built page in jsdom, as a browser would, with no network.
 const liveTool = (page, script) => {
@@ -272,7 +299,7 @@ describe("the overnight call page", () => {
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("exhibit");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
     expect.soft(d.querySelector(".words").textContent).toContain("quoted as a yearly percentage");
-    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent)).toEqual(["Step 1 · Pick a night", "Step 2 · Change the night", "Step 3 · Change the call"]);
+    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent)).toEqual(["Step 1 · Pick a night", "Step 2 · Change the night", "Step 3 · Change the call", "What this calculator does"]);
     expect.soft(d.querySelector("[data-head]").textContent).toBe("Stock +4%. Call \u221221%.");
     expect.soft(d.querySelector("[data-sent]").textContent).toContain("Worth $2.46 before and $1.94 the next morning");
     expect.soft(d.querySelector("[data-be]").textContent).toBe("The call is worth $2.46 again if the stock moves +5.1% from its starting price.");
@@ -346,7 +373,7 @@ describe("the option payoff calculator page", () => {
     expect.soft(d.querySelector("h1").textContent).toBe("Option payoff calculator");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("blueprint");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
-    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent)).toEqual(["Step 1 · Pick a structure", "Step 2 · Drag the price", "Step 3 · Change its numbers"]);
+    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent)).toEqual(["Step 1 · Pick a structure", "Step 2 · Drag the price", "Step 3 · Change its numbers", "What this calculator does"]);
     expect.soft(d.querySelector("[data-head]").textContent).toBe("Stock at $110. Profit or loss +$254.");
     expect.soft(d.querySelectorAll("[data-stats] > div"), "three figures").toHaveLength(3);
     expect.soft(d.querySelector("[data-stats]").textContent).toContain("breakeven, where it neither gains nor loses");
@@ -434,7 +461,7 @@ describe("the implied move from a straddle page", () => {
     expect.soft(d.querySelector("h1").textContent).toBe("Implied move calculator (from a straddle price)");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("riso");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
-    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Step"))).toEqual(["Step 1 · Drag the stock price", "Step 2 · Type your own numbers"]);
+    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Step"))).toEqual(["Step 1 · Type your two numbers", "Step 2 · Drag the stock price"]);
     expect.soft(d.querySelector("[data-say]").textContent).toBe("The straddle costs $9.00 for a $100.00 stock, so the market is pricing a move of about 9.0%. The stock has to end below $91.00 or above $109.00 for the straddle to make money.");
     expect.soft([...d.querySelectorAll("[data-ans] b")].map((b) => b.textContent)).toEqual(["9.0%", "$91.00 to $109.00", "$9.00"]);
     expect.soft(d.querySelector("[data-res]").textContent).toBe("Stock ends at $100.00: loss $9.00 a share, $900 a contract.");

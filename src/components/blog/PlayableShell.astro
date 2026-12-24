@@ -1,7 +1,9 @@
 ---
 // The frame every game and tool page wears (blog-handoff.md section 1): a standing page in a theme, the kind and
 // topic in the bar, the title and deck, then the page's own body in the slot, the "More to play" strip and the
-// page's one block script. The body is src/playables/<slug>/page.astro; the script is the reviewed bundle
+// page's one block script. A tool page wears the tool-first frame (blog-handoff-playables.md sections 0 and 4): a
+// one-line title, then the tool; its deck and terms follow in the page's ToolAbout, and the kind, topic and date close
+// the article. The body is src/playables/<slug>/page.astro; the script is the reviewed bundle
 // /js/blog-<slug>.js that scripts/build-blog-scripts.mjs builds from src/playables/<slug>/client.mjs, and the one
 // address a blog page may load (ADR 1127 Decision 4).
 import BlogBase from "../../layouts/BlogBase.astro";
@@ -19,7 +21,6 @@ interface Props {
 }
 const { p } = Astro.props;
 const look = LOOKS[p.look as keyof typeof LOOKS];
-const kind = p.kind === "game" ? "Game" : "Tool";
 // A tool page ends with the post's door into an analysis (lab line 25), and the door's end block carries the
 // disclaimer, so the footer leaves it out there, as on a post.
 const isTool = p.kind === "tool";
@@ -28,18 +29,23 @@ const isTool = p.kind === "tool";
 const topicLive = topicsWithPosts(await getPublished(), TOPICS).includes(p.topic);
 ---
 <BlogBase title={`${p.title} — TwiceOver`} description={p.description} preload={[look.display]} footerDisclaimer={!isTool}>
-  <nav slot="meta" class="meta" aria-label="This page">
-    {p.kind === "game" ? <a href={p.path}>Playable</a> : <a href={p.path}>Tool</a>}
-    {p.kind === "game" && <span>Game</span>}
+  {!isTool && <nav slot="meta" class="meta" aria-label="This page">
+    <a href={p.path}>Playable</a>
+    <span>Game</span>
     {topicLive ? <a href={`/blog/topic/${p.topic}`}>{TOPIC_LABELS[p.topic as keyof typeof TOPIC_LABELS]}</a> : <span>{TOPIC_LABELS[p.topic as keyof typeof TOPIC_LABELS]}</span>}
     <span>Updated <time datetime={toNewYorkIso(p.updatedAt)}>{formatStamp(p.updatedAt)}</time></span>
-  </nav>
-  <article class="post skin" data-look={look.kit}>
+  </nav>}
+  <article class:list={["post", "skin", isTool && "tf"]} data-look={look.kit}>
     <div class="col">
-      <p class="lab">{kind}</p>
+      {!isTool && <p class="lab">Game</p>}
       <h1 class="h1">{p.title}</h1>
-      <p class="deck">{p.deck}</p>
+      {!isTool && <p class="deck">{p.deck}</p>}
       <slot />
+      {isTool && <nav class="meta" aria-label="This page">
+        <a href={p.path}>Tool</a>
+        {topicLive ? <a href={`/blog/topic/${p.topic}`}>{TOPIC_LABELS[p.topic as keyof typeof TOPIC_LABELS]}</a> : <span>{TOPIC_LABELS[p.topic as keyof typeof TOPIC_LABELS]}</span>}
+        <span>Updated <time datetime={toNewYorkIso(p.updatedAt)}>{formatStamp(p.updatedAt)}</time></span>
+      </nav>}
     </div>
   </article>
   {isTool && <EndBlock slug={p.slug} kind="tool" />}

@@ -1,11 +1,12 @@
 ---
-// "Position size and risk of ruin" as served (definition.md beside this file): how the game works, two open numbered
-// steps in one column, then the bars for every size at the same odds and the lesson. The page opens on the coin game's
+// "Position size and risk of ruin" as served (definition.md beside this file): two open numbered steps in one
+// column, then the bars for every size at the same odds, the lesson and how the game works. The page opens on the coin game's
 // odds (60%, even money) at a 10% size, printed in full by the functions the block script imports
 // (position-size-view.mjs), so the script only rewrites what is already here. Step 1 leads with the runs chart (the
 // kit's, _kit/runs-chart.mjs): thirty drawn paths under the exact-odds sentence, one slider for the size. The slider,
 // Replay, "Try another example" and the two typed boxes are hidden until the script runs them; with script off the
 // opening example, its paths and tally, its bars and the lesson read as a page of their own.
+import ToolAbout from "../../components/blog/ToolAbout.astro";
 import { DEFAULT_EXAMPLE, DEFAULT_SIZE, EXAMPLES, SIZE_MAX, SIZE_MIN, outcomes, runOdds } from "./position-size.mjs";
 import { FLOOR, START, answerHtml, barsHtml, chartParts, edgeExplain, firstTradeText, kellyText, payoffNote, sayText, share, sliderText, lessonText, winNote, winThenLoss } from "./position-size-view.mjs";
 
@@ -16,13 +17,10 @@ const sl = sliderText(DEFAULT_SIZE);
 const chart = chartParts(r, DEFAULT_SIZE);
 ---
 <div data-ruin>
-  <p class="words"><b>How it works.</b> You start with {START}. You make 100 trades in a row. Each trade wins or loses at fixed odds: in the opening example each trade has a {ex.win}% chance to win, so about {ex.win} trades in 100 win, and a win pays what the trade risked. Step 2 lets you change both.</p>
-  <p class="words">You choose one number: the share of the account each trade risks. That is your <b>size</b>. The trade's dollar amount changes as the account grows or shrinks; the share stays the same. Everything else is luck.</p>
-  <p class="words">One set of 100 trades is a <b>run</b>. The page works out every possible run and how likely each one is. Then it counts two things: the runs that end above {START}, and the runs that fall to {FLOOR}, half the start, at some point. A run that falls to {FLOOR} stops there. That is what this page calls <b>ruin</b>.</p>
-  <p class="words">The <b>edge</b> is what a trade earns on average for each $1 it risks. {edgeExplain(r)}</p>
   <section class="blk calc" aria-labelledby="pr-h1">
     <h2 class="lab" id="pr-h1" data-js hidden>Step 1 · Choose how much each trade risks</h2>
     <p class="lab" data-nojs>The example: a {ex.win}% win chance, even money, {DEFAULT_SIZE}% of the account on each trade</p>
+    <p class="tsent">You start with {START} and make 100 trades in a row. That is one run.</p>
     <p class="tsent" data-say aria-live="polite">{sayText(r, DEFAULT_SIZE)}</p>
     <div class="rc" data-chart>
       <svg class="rc-svg rc-wide" viewBox="0 0 752 300" role="img" aria-label={chart.label} data-view="wide" set:html={chart.wide}></svg>
@@ -81,4 +79,10 @@ const chart = chartParts(r, DEFAULT_SIZE);
     <p data-lesson aria-live="polite">{lessonText(r)}</p>
     <p>Traders call this question position sizing.</p>
   </section>
+  <ToolAbout deck={Astro.props.deck}>
+    <p class="words"><b>How it works.</b> You start with {START}. You make 100 trades in a row. Each trade wins or loses at fixed odds: in the opening example each trade has a {ex.win}% chance to win, so about {ex.win} trades in 100 win, and a win pays what the trade risked. Step 2 lets you change both.</p>
+    <p class="words">You choose one number: the share of the account each trade risks. That is your <b>size</b>. The trade's dollar amount changes as the account grows or shrinks; the share stays the same. Everything else is luck.</p>
+    <p class="words">One set of 100 trades is a <b>run</b>. The page works out every possible run and how likely each one is. Then it counts two things: the runs that end above {START}, and the runs that fall to {FLOOR}, half the start, at some point. A run that falls to {FLOOR} stops there. That is what this page calls <b>ruin</b>.</p>
+    <p class="words">The <b>edge</b> is what a trade earns on average for each $1 it risks. {edgeExplain(r)}</p>
+  </ToolAbout>
 </div>
