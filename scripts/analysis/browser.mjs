@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const ADMISSION_PATH = "/api/public/admission";
+export const ADMISSION_PATH = "/api/public/admission";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function until(what, fn, { timeoutMs, everyMs = 250 }) {
+export async function until(what, fn, { timeoutMs, everyMs = 250 }) {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const v = await fn();
@@ -98,13 +98,11 @@ const openCard = (horizon) => `(async () => {
 })()`;
 
 /**
- * `chromeArgs` and `stub` are the rehearsal's. `chromeArgs` holds the browser to a local server. `stub` answers
- * every `/api/` request inside the browser, so against the real app nothing reaches its server.
+ * The capture's Chrome, started with a fresh profile. `close` ends it and deletes the profile.
  *
- * @param {{ appOrigin: string, ticker: string, chromePath?: string, headed?: boolean, timeoutMs?: number, chromeArgs?: string[], stub?: (method: string, pathname: string) => { status: number, type: string, body: string } }} o
- * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object }>}
+ * @param {{ chromePath?: string, headed?: boolean, chromeArgs?: string[] }} o
  */
-export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
+export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false, chromeArgs = [] } = {}) {
   if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
   const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
   const chrome = spawn(
@@ -113,12 +111,41 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     { stdio: "ignore" },
   );
   let cdp;
+  const close = async () => {
+    cdp?.close();
+    chrome.kill("SIGKILL");
+    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
   try {
     const portFile = join(profile, "DevToolsActivePort");
     const port = await until("the browser to start", () => existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0], { timeoutMs: 20_000 });
     const target = await until("a tab", async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page"), { timeoutMs: 10_000 });
     cdp = await connect(target.webSocketDebuggerUrl);
+    return { cdp, close };
+  } catch (e) {
+    await close();
+    throw e;
+  }
+}
 
+/** Run an expression in the page and return its value. */
+export async function evaluateIn(cdp, expression) {
+  const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
+  return r.result.value;
+}
+
+/**
+ * `chromeArgs` and `stub` are the rehearsal's. `chromeArgs` holds the browser to a local server. `stub` answers
+ * every `/api/` request inside the browser, so against the real app nothing reaches its server.
+ *
+ * @param {{ appOrigin: string, ticker: string, chromePath?: string, headed?: boolean, timeoutMs?: number, chromeArgs?: string[], stub?: (method: string, pathname: string) => { status: number, type: string, body: string } }} o
+ * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object }>}
+ */
+export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
+  const { cdp, close } = await openBrowser({ chromePath, headed, chromeArgs });
+  try {
     let admissions = 0;
     let requestId = null;
     let status = null;
@@ -163,11 +190,7 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     url.searchParams.set("utm_source", "qa");
     await cdp.send("Page.navigate", { url: url.href });
 
-    const evaluate = async (expression) => {
-      const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-      if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
-      return r.result.value;
-    };
+    const evaluate = (expression) => evaluateIn(cdp, expression);
 
     await until("the analysis request", () => requestId, { timeoutMs: 60_000 });
     await until("the analysis to finish", () => finished || failed, { timeoutMs });
@@ -193,9 +216,6 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     if (reached) throw new Error(`${reached} request(s) reached the app's server in a run that must reach none`);
     return { url: url.href, body, page, sections, horizons, pageError };
   } finally {
-    cdp?.close();
-    chrome.kill("SIGKILL");
-    await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode !== null ? r() : chrome.once("exit", r)));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await close();
   }
 }
