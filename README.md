@@ -43,29 +43,30 @@ npm run check    # AC3/AC4 content gate over dist/ (also runs in CI)
 
 ## The home page's example
 
-The home page shows one real analysis, `src/data/home-read.json`. Its near projection ends ten trading
-days after it was run, so it is refreshed every two weeks. `.github/workflows/example-date.yml` goes red
-three days before that date and stays red after it, so a missed refresh is seen. It blocks no deploy and
-no post.
+The home page shows one real analysis, `src/data/home-read.json`. **Nobody refreshes it on a date.** Each
+projection, and the options range ending with it, leaves the page by itself the day before its date, with
+the morning build (`src/charts/example.mjs`): two prices from 4 January 2027, one from 22 March, none from
+22 June. The file is not edited for that. `EXAMPLE_DAY=2027-01-04 npm run build` shows a later day; a
+deploy refuses the variable.
 
-To refresh it: write the new read into `src/data/home-read.json` (the recipe is the header of
-`ai-team/growth/tools/home-read-slim.mjs` in stock-analyst-platform), then draw its share card and commit
-the new PNG and `scripts/og-cards/analysis.svg`:
+`.github/workflows/example-date.yml` goes red three days before the earliest date the page shows, before
+fewer than two projections are left, and when the live page is not the one a build made today shows. It
+blocks no deploy and no post. Two dates it reads do not leave by themselves and need an edit: the Earnings
+card's expiry (29 January) and the made-up position's (19 March).
 
-```sh
-npm run gen:og-cards
-```
-
-Some tests still state figures of the current example, so `npm test` names them after a refresh. Update
-them in the same pull request.
+A newer read is optional: write it into `src/data/home-read.json` (the recipe is the header of
+`ai-team/growth/tools/home-read-slim.mjs` in stock-analyst-platform), run `npm run gen:og-cards` and commit
+the new PNGs and `scripts/og-cards/*.svg`. Some tests state figures of the current example and `vitest.config.mjs`
+fixes the day they run on, so update both in the same pull request.
 
 ## The share card
 
 The image a shared link renders (X, Slack, iMessage, the preview in an AI answer) is the home page's
-headline over the example analysis, `public/og-card-analysis-<the read's day>.png`. Every page without
-its own image uses it.
+headline over the example analysis. There is one for each state the example goes through, all committed
+ahead: `public/og-card-analysis-<the read's day>.png`, then `…-to-<first date still shown>.png`. Every page
+without its own image uses the current one.
 
-A new example gets a new file, because every consumer caches on the address (Meta: *"Use a new URL for
+A new example or state gets a new file, because every consumer caches on the address (Meta: *"Use a new URL for
 the new image or the image won't be updated"*). **Never overwrite or delete a card**: links already
 shared keep the picture they were shared with. That includes `og-card-path.png`, `-levels.png`,
 `-spread.png` and `og-image.png`, which are no longer drawn.

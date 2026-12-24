@@ -79,17 +79,21 @@ describe("projectionChartModel — degraded horizons", () => {
     expect.soft(m.segments[0].to.key).toBe("near");
   });
 
-  it("breaks the chain across a horizon MISSING from the input, same as a null one", () => {
-    const m = model([
+  it("leaves a horizon MISSING from the input out of the drawing: no mark, and the line joins its neighbours", () => {
+    const full = model([
       { horizon: "near", price: 156 },
+      { horizon: "mid", price: 164 },
       { horizon: "far", price: 180 },
-      // MID absent entirely — not `{ horizon: "mid", price: null }`, just never in the array.
     ]);
-    expect.soft(m.pointFor("mid")).toBeUndefined();
-    expect.soft(m.segments).toHaveLength(1);
-    expect.soft(m.segments[0].to.key).toBe("near");
-    // The absent horizon still gets a placeholder mark at its real calendar position.
-    expect.soft(m.darkMarks.map((d) => d.horizon)).toContain("mid");
+    // NEAR absent entirely — not `{ horizon: "near", price: null }`, just never in the array (#4746).
+    const m = model([
+      { horizon: "mid", price: 164 },
+      { horizon: "far", price: 180 },
+    ]);
+    expect.soft(m.pointFor("near")).toBeUndefined();
+    expect.soft(m.darkMarks).toEqual([]);
+    expect.soft(m.segments.map((sg) => `${sg.from.key}-${sg.to.key}`)).toEqual(["origin-mid", "mid-far"]);
+    expect.soft(m.pointFor("mid").x, "a point keeps its place in time").toBeCloseTo(full.pointFor("mid").x, 6);
   });
 });
 

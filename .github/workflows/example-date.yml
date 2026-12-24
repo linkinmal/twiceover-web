@@ -7,19 +7,24 @@ name: example-date
 # A blog post's pull request never runs it (the paths below), so one that waits for every check to pass is
 # not stopped by it. It holds no secret and installs nothing.
 #
-# - schedule: daily, and red from three days before the date. This is the warning, in time to act on it.
-# - push to main and a manual run: red once the date has passed.
-# - a pull request that edits the home page or the example: red once the date has passed, so a new home
+# - schedule: daily, and red from three days before the earliest date the page shows. A projection leaves by
+#   itself the day before its date; the other dates need a person, and this is the warning, in time to act.
+# - schedule and a manual run also read the live home page: red when it is not the page a build made today
+#   shows. It runs after both of ci.yml's morning builds (11:07 and 12:07 UTC), which drop a price on its day.
+# - push to main and a manual run: red once a date has passed.
+# - a pull request that edits the home page or the example: red once a date has passed, so a new home
 #   page is not merged over one.
 on:
   schedule:
-    - cron: "37 11 * * *"
+    - cron: "37 13 * * *"
   push:
     branches: [main]
   pull_request:
     paths:
       - src/pages/index.astro
       - src/data/home-read.json
+      - src/charts/example.mjs
+      - src/charts/site-fixture.mjs
   workflow_dispatch:
 
 permissions:
@@ -39,3 +44,6 @@ jobs:
       - run: node ci/check-example-date.mjs --due-days "$DUE_DAYS"
         env:
           DUE_DAYS: ${{ github.event_name == 'schedule' && '3' || '0' }}
+      # Not on a push or a pull request: nothing has deployed yet.
+      - run: node ci/check-example-date.mjs --live
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}

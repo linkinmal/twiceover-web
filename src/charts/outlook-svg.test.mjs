@@ -181,6 +181,6 @@ describe("recent price history (#3959, read-components-outlook.md v3.68)", () =>
     const band = readFileSync(new URL("../components/OutlookBand.astro", import.meta.url), "utf8");
     expect.soft(chart).toMatch(/outlook = HERO_OUTLOOK,\s*cards = HORIZON_CARDS/);
     expect.soft(chart).toMatch(/projectionChartModel\(\{ \.\.\.outlook, history, compact \}\)/);
-    expect.soft(band).toMatch(/<OutlookPathChart history=\{OUTLOOK_HISTORY\}\s*\/>/);
+    expect.soft(band).toMatch(/<OutlookPathChart history=\{OUTLOOK_HISTORY\} dated=\{dated\}\s*\/>/);
   });
 });

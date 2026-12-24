@@ -3,7 +3,8 @@
  * captured from the app and trimmed to what twiceover.io prints (`src/data/home-read.json`; Security's
  * ruling on stock-analyst-platform#3046). Every analysis figure and date on the home page is read or
  * derived from that file here, never retyped. Nothing on this site fetches a quote: the read is a
- * dated snapshot, refreshed monthly by a growth-lab run, and the page says when it was taken.
+ * dated snapshot, and the page says when it was taken. Each of its projections leaves the page before its
+ * date arrives, on the build's own day (`example.mjs`, stock-analyst-platform#4746).
  *
  * What stays invented is the trader's book (`PORTFOLIO`, `SPREAD`): a trader's positions are never a
  * real person's. They are moved to the read's ticker and derived from it.
@@ -15,6 +16,7 @@
  * Single source on purpose: anything that states one of these figures imports it from here.
  */
 import READ from "../data/home-read.json" with { type: "json" };
+import { buildDay, leavesOn, shownOn, spreadExpiry } from "./example.mjs";
 import { axisTick } from "./outlook-chart.mjs";
 
 export { READ };
@@ -38,13 +40,13 @@ export const AS_OF_CLOCK = READ.readTimeET;
 export const READ_DAY = new Date(AS_OF).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 export const READ_DAY_WORDS = shortDate(READ_DAY);
 
-/** The analysis card's title and stamp: which stock, and when it was read. */
+/** The analysis card's title: which stock. */
 export const ANALYSIS_TITLE = `${TICKER} analysis`;
-export const ANALYSIS_STAMP = `${READ_DAY_WORDS}, ${AS_OF_CLOCK}`;
 
 /** The price of record: the last close before the read. */
 export const SPOT = Number(READ.price.value);
-export const LAST_CLOSE_DATE = shortDate(READ.price.close).toUpperCase();
+export const CLOSE_DAY = shortDate(READ.price.close);
+export const LAST_CLOSE_DATE = CLOSE_DAY.toUpperCase();
 
 /** The four sources the page names, and the FRED notice, verbatim with the ® (FRED API terms;
  *  macro-board-display-rights.md §8(b)(4)). */
@@ -52,32 +54,58 @@ export const SOURCES_LINE = `Prices: ${READ.sources.prices} · Options: ${READ.s
 export const FRED_NOTICE = "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis";
 export const MACRO_SOURCE_LINES = READ.macro.sourceLines;
 
-/** The caption both the band and the hero deck carry for the analysis cards. It names the plan: the read is a
- *  Premium one, and the sentence beside it lists what a free one weighs (stock-analyst-platform#4746). */
-export const READ_CAPTION = `A real Premium analysis of ${TICKER}, as it read on ${READ_DAY_WORDS}.`;
+/** MASSIVE: the options cone. `landing` is the date each Outlook horizon ends on; `pct` the move options
+ *  price in to it (±). */
+const coneHorizon = (h) => ({ key: h.horizon, pct: h.pct, landing: h.ends, tick: axisTick(h.horizon) });
 
 /**
- * The site's link preview (`public/`, drawn by `npm run gen:og-cards`), named by the read's day: networks
- * cache by address, so a new example needs a new one. Old files stay, so links already shared still resolve.
+ * The example as a build on `day` shows it. While every projection is ahead, it is the read as it stood. Once
+ * one has left (`dated`), the page calls itself an example, marks its start with a date where it said TODAY,
+ * and draws the starting price in the place the projection left.
  */
-export const SHARE_CARD_FILE = `og-card-analysis-${READ_DAY}.png`;
+export function exampleOn(day) {
+  const { horizons, cone, gone } = shownOn(READ, day);
+  const dated = gone.length > 0;
+  return {
+    dated,
+    horizons: horizons.map((h) => ({ horizon: h.horizon, price: h.price, ends: h.ends })),
+    cone: cone.map(coneHorizon),
+    stamp: dated ? `Example, ${READ_DAY_WORDS}` : `${READ_DAY_WORDS}, ${AS_OF_CLOCK}`,
+    // The caption both the band and the hero deck carry. It names the plan: the read is a Premium one, and the
+    // sentence beside it lists what a free one weighs. Growth's words (#4746); a no-break space holds the date.
+    caption: dated
+      ? `A real Premium analysis of ${TICKER} from ${READ_DAY_WORDS}. Its first price, $${gone[0].price}, was for ${shortDate(gone[0].ends).replace(" ", "\u00a0")}. A price leaves the drawing when its date arrives.`
+      : `A real Premium analysis of ${TICKER}, as it read on ${READ_DAY_WORDS}.`,
+    // The site's link preview (`public/`, drawn by `npm run gen:og-cards`). Networks cache by address, so a
+    // changed picture needs a new one. Old files stay, so links already shared still resolve.
+    shareFile: `og-card-analysis-${READ_DAY}${dated ? (horizons.length ? `-to-${horizons[0].ends}` : "-price-only") : ""}.png`,
+  };
+}
+
+/** The read's day and each day a projection leaves: the days on which the page's example changes. */
+export const EXAMPLE_DAYS = [READ_DAY, ...READ.outlook.horizons.map((h) => leavesOn(h.ends))];
+
+/** What this build shows. The clock is read here and nowhere else. */
+export const EXAMPLE = exampleOn(buildDay(process.env));
+export const ANALYSIS_STAMP = EXAMPLE.stamp;
+export const READ_CAPTION = EXAMPLE.caption;
+export const SHARE_CARD_FILE = EXAMPLE.shareFile;
 
 /**
- * The Outlook's three horizon projections, as the read states them, each with the date its horizon
- * ends. The 2026-08-31 shape decision (a clean climb reads as a promise) is kept by choosing the
+ * The Outlook's horizon projections still on the page, as the read states them, each with the date its
+ * horizon ends. The 2026-08-31 shape decision (a clean climb reads as a promise) is kept by choosing the
  * stock, never by editing a figure; `outlook-chart.test.mjs` asserts "not a straight climb".
  */
 export const HERO_OUTLOOK = {
   spot: SPOT,
   asOf: AS_OF,
-  horizons: READ.outlook.horizons.map((h) => ({ horizon: h.horizon, price: h.price, ends: h.ends })),
+  horizons: EXAMPLE.horizons,
 };
 
-/** The three horizon cards under the chart: the window label, named by the date it ends. */
-export const HORIZON_CARDS = HERO_OUTLOOK.horizons.map((h) => ({
-  key: h.horizon,
-  label: `${h.horizon.toUpperCase()} · to ${shortDate(h.ends)}`,
-}));
+/** The horizon cards under the chart: the window label, named by the date it ends. */
+export const horizonCards = (horizons) =>
+  horizons.map((h) => ({ key: h.horizon, label: `${h.horizon.toUpperCase()} · to ${shortDate(h.ends)}` }));
+export const HORIZON_CARDS = horizonCards(HERO_OUTLOOK.horizons);
 
 /** `$328.73`, the form every figure on the page is written in. */
 export function money(v) {
@@ -91,18 +119,11 @@ export const PRICE_CAPTION = `price ${money(SPOT)} · ${LAST_CLOSE_DATE}`;
 
 /** The $5 strike level nearest `price`. */
 const nearestStrike = (price) => Math.round(price / 5) * 5;
-/** The third Friday of the month `monthsOut` after `iso`'s month. */
-function thirdFridayAfter(iso, monthsOut) {
-  const first = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1 + monthsOut, 1));
-  const toFriday = (5 - first.getUTCDay() + 7) % 7;
-  return new Date(first.getTime() + (toFriday + 14) * DAY_MS).toISOString().slice(0, 10);
-}
-
 const SPREAD_LOWER = nearestStrike(SPOT * 0.95);
 const SPREAD_UPPER = nearestStrike(SPOT * 1.03);
 const SPREAD_DEBIT_SHARE = 0.41;
 const SPREAD_CONTRACTS = 2;
-const SPREAD_EXPIRY = thirdFridayAfter(READ_DAY, 3);
+const SPREAD_EXPIRY = spreadExpiry(READ);
 
 /**
  * The page's held position: a 2× bull call spread on the read's ticker, strikes at the $5 levels
@@ -231,17 +252,11 @@ export const DECK_CLOSE_ISO = OUTLOOK_HISTORY[OUTLOOK_HISTORY.length - 1].date;
 
 /**
  * Card 5, Options. MASSIVE: the cone, skew, put/call and term shape are Massive-computed.
- * `landing` is the date each Outlook horizon ends on; `pct` the move options price in to it (±).
  * There is no report marker: the report date is not on this site (Security, #3046).
  */
 export const OPTIONS_CARD = {
   at: READ.options.at,
-  horizons: READ.options.cone.map((h) => ({
-    key: h.horizon,
-    pct: h.pct,
-    landing: h.ends,
-    tick: axisTick(h.horizon),
-  })),
+  horizons: EXAMPLE.cone,
   /** `fiveSession` ends in null: no value for Dec 17, drawn as a blank slot, never invented. */
   skew: { word: READ.options.skew.word, volPoints: READ.options.skew.volPoints, fiveSession: READ.options.skew.fiveSession },
   putCallVolume: Number(READ.options.putCallVolume),
