@@ -1,7 +1,8 @@
 ---
 title: "An option writer's riskiest 90 minutes come after expiration day's closing bell"
-description: "On its last day, a stock option can still be exercised until 5:30 p.m. New York time. News after the 4:00 close can get an option that looked worthless used against its writer."
+description: "On its last day, a stock option can still be exercised until 5:30 p.m. New York time, or 2:30 p.m. when the market closes at 1:00. News after the close can get an option that looked worthless used against its writer."
 publishAt: "2026-10-16T07:00:00-04:00"
+updatedAt: "2026-12-24T00:45:00-05:00"
 topic: "expiration-assignment"
 lens: "concept"
 build: "picture-led"
@@ -15,9 +16,9 @@ image:
   alt: "Expiration Friday: most stock options stop trading at 4:00, holders can act until 5:30"
   source: "FINRA Rule 2360; SEC order on OCC Rule 805, 2008"
   licence: "Own chart"
-sources: "Cboe hours FAQ | https://www.cboe.com/document/tech-spec/content/technical-specifications/equity-options-extended-trading-hours-faq/regular-trading-hours-vs.-globalcurb-trading-hours; FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; FINRA on assignment | https://www.finra.org/investors/insights/trading-options-understanding-assignment; SEC order on OCC Rule 805, 2008 | https://www.govinfo.gov/content/pkg/FR-2008-01-24/html/E8-1155.htm"
+sources: "Cboe hours FAQ | https://www.cboe.com/document/tech-spec/content/technical-specifications/equity-options-extended-trading-hours-faq/regular-trading-hours-vs.-globalcurb-trading-hours; FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; FINRA on assignment | https://www.finra.org/investors/insights/trading-options-understanding-assignment; SEC order on OCC Rule 805, 2008 | https://www.govinfo.gov/content/pkg/FR-2008-01-24/html/E8-1155.htm; Cboe options hours | https://www.cboe.com/about/hours/us-options/"
 stocks: ""
-terms: "after-hours exercise, exercise by exception, expires in the money, pin risk, assignment, expires worthless, expiration date, 5:30 pm exercise deadline, itm, otm, assigned, expiry"
+terms: "after-hours exercise, exercise by exception, expires in the money, pin risk, assignment, expires worthless, 5:30 pm exercise deadline, 2:30 pm half day, christmas eve options, itm, assigned, expiry"
 ---
 
 On its last day, a stock option can still be exercised for 90 minutes after the closing bell. News in that window can get an option that closed out of the money used against the person who sold it.
@@ -34,7 +35,7 @@ When the holder uses the right, that is exercise. For the writer, the same event
 |---|---|
 | Trading in a stock option ends | 4:00 p.m. New York time, or 4:15 p.m. for a select group of busy names on Cboe |
 | Automatic exercise | Any option in the money by a cent or more, against the 4:00 p.m. stock price |
-| The holder's last call to exercise, or to decline | 5:30 p.m., or a broker's earlier cut-off |
+| The holder's last call to exercise, or to decline | 5:30 p.m., or 2:30 p.m. when the market closes at 1:00. A broker's cut-off can be earlier |
 | How a writer is picked | The clearing house picks a broker at random. The broker picks a customer by random draw or first in, first out. |
 
 ## 3. The close only sets a default
@@ -42,6 +43,8 @@ When the holder uses the right, that is exercise. For the writer, the same event
 Each expiring option is measured against the stock's 4:00 p.m. closing price. One that is in the money by a cent or more is exercised automatically. This is called exercise by exception. It is a rule of the Options Clearing Corporation, the clearing house that stands behind every listed US option. The threshold has been one cent since 2008.
 
 FINRA, the regulator of US brokers, sets the deadline that matters. Its Rule 2360 gives holders "until 5:30 p.m. Eastern Time" to make "a final exercise decision to exercise or not exercise an expiring option." That deadline works in both directions, through a form called a contrary exercise advice. With it, an option that closed out of the money can still be exercised, and an automatic exercise can be refused.
+
+On a half day the deadline moves up with the close. When an early close is announced in advance, the same rule gives holders 1 hour 30 minutes after it. Most stock options stop trading at 1:00 p.m. on Thursday 24 December 2026. The last call to exercise one that expires that day is 2:30 p.m., or your broker's earlier cut-off.
 
 ## 4. The stock keeps trading after the bell
 
