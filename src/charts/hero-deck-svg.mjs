@@ -127,8 +127,11 @@ export function coneSvg({ phone = false, example = EXAMPLE } = {}) {
   }
   const pts = (arr) => arr.map(([x, y]) => `${f(x)},${f(y)}`).join(" ");
   const out = [svgOpen(phone, label, g.w, g.h)];
+  // With no range left there is no cone: a flat one would read as options pricing in no move.
+  if (horizons.length) {
+    out.push(`<polygon points="${pts(upper)} ${pts([...lower].reverse())}" fill="var(--bmark)" fill-opacity=".13" stroke="var(--bmark)" stroke-width="1.3" stroke-linejoin="round"/>`);
+  }
   out.push(
-    `<polygon points="${pts(upper)} ${pts([...lower].reverse())}" fill="var(--bmark)" fill-opacity=".13" stroke="var(--bmark)" stroke-width="1.3" stroke-linejoin="round"/>`,
     `<line x1="${g.left}" y1="${f(g.yc)}" x2="${g.right}" y2="${f(g.yc)}" stroke="var(--muted)" stroke-dasharray="1 4"/>`,
     `<line x1="${f(g.x0)}" y1="${g.vTop}" x2="${f(g.x0)}" y2="${g.vBottom}" stroke="var(--muted)" stroke-dasharray="2 3"/>`,
   );

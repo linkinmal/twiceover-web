@@ -23,8 +23,11 @@ interface Props {
 }
 const { kind, cards = BAND_CARDS, macroWidth = 184, macroPhoneWidth } = Astro.props;
 const blocks = cards[kind];
+// A card with nothing to draw has no box: the home page's projected prices once every date has arrived
+// (stock-analyst-platform#4746).
+const empty = blocks.every((b) => b.okh?.length === 0);
 ---
-<div class={kind === "outlook" ? "band-mini band-mini--ok" : "band-mini"}>
+{!empty && <div class={kind === "outlook" ? "band-mini band-mini--ok" : "band-mini"}>
   {blocks.map((b) => (
     <>
       {b.chart === "technicals" && (
@@ -86,4 +89,4 @@ const blocks = cards[kind];
       ))}
     </>
   ))}
-</div>
+</div>}

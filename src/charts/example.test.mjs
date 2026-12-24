@@ -125,8 +125,12 @@ describe("the Options cone and the phone find a horizon by its name", () => {
   });
 
   it("opens nothing from the dot, and still draws, with no horizon left", () => {
-    const cone = coneSvg({ example: exampleOn("2027-06-22") });
-    expect.soft(cone).toContain('aria-label="Price over the month to Dec 17, $328.73."');
-    expect.soft(cone).not.toMatch(/NaN|undefined|±/);
+    for (const phone of [false, true]) {
+      const cone = coneSvg({ phone, example: exampleOn("2027-06-22") });
+      expect.soft(cone).toContain('aria-label="Price over the month to Dec 17, $328.73."');
+      expect.soft(cone).not.toMatch(/NaN|undefined|±/);
+      expect.soft(cone, "no cone, not even a flat one").not.toContain("<polygon");
+      expect.soft(coneSvg({ phone, example: exampleOn("2027-06-21") }), "the day before, the last one opens").toContain("<polygon");
+    }
   });
 });

@@ -34,7 +34,7 @@ const page = (dir, p) => new JSDOM(readFileSync(join(dir, p), "utf8")).window.do
 const told = (doc) => [doc.body.textContent, ...[...doc.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join(" \n ");
 const all = (doc, selector) => [...doc.querySelectorAll(selector)].map((e) => e.textContent.replace(/\s+/g, " ").trim());
 
-const DAYS = ["2027-01-04", "2027-03-23", "2027-06-23"];
+const DAYS = ["2027-01-04", "2027-03-23", "2027-06-22"];
 const built = {};
 beforeAll(() => {
   for (const day of DAYS) built[day] = build(day);
@@ -77,6 +77,13 @@ describe.each(DAYS)("the build of %s", (day) => {
     expect.soft(all(home, ".proof__chartcap")).toEqual([]);
     expect.soft(all(home, "figcaption").at(-1)).toBe("Any US-listed stock's analysis, opening with its projected prices");
     expect.soft(all(page(built[day], "app/index.html"), ".app-block__example")).toEqual([example.caption.replace("\u00a0", " ")]);
+  });
+
+  it("boxes the projected prices in the band only while there is one to show", () => {
+    const home = page(built[day], "index.html");
+    // The band is drawn twice for its loop.
+    expect.soft(home.querySelectorAll(".band-mini--ok")).toHaveLength(example.horizons.length ? 2 : 0);
+    expect.soft(all(home, ".band__cell-name").filter((n) => n.startsWith("Projected prices")), "the section stays").toHaveLength(2);
   });
 
   it("leaves the explainer's made-up pictures as they are, TODAY included", () => {
