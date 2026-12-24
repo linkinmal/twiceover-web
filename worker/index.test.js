@@ -4,7 +4,7 @@ import {
   refererOrigin,
   isHtmlPageView,
   isStylesheetLoad,
-  isSearchDataLoad,
+  isCountedScriptLoad,
   stylesheetMetricPath,
   buildAppRedirect,
   readTicker,
@@ -204,8 +204,10 @@ describe("fetch — stylesheet loads (browser count, #4704)", () => {
   });
 });
 
-describe("fetch — the blog search's data file (the box's first open, #4725)", () => {
-  const FILE = `${SELF}/js/blog-search-index.js`;
+// The search box's data file (its first open, #4725) and the script of the past-breakevens tool page, which is
+// what tells a browser from a crawler there (#4764).
+describe.each(["/js/blog-search-index.js", "/js/blog-past-breakevens.js"])("fetch — a counted script file, %s", (PATH) => {
+  const FILE = `${SELF}${PATH}`;
   const js = (status = 200, type = "text/javascript; charset=utf-8") =>
     new Response(status === 200 ? "export default {};" : null, { status, headers: status === 200 ? { "content-type": type } : {} });
   async function load(url, response, init) {
@@ -220,21 +222,28 @@ describe("fetch — the blog search's data file (the box's first open, #4725)", 
     const { served, writes } = await load(`${FILE}?q=secret&utm_source=x`, js(), { headers: { referer: `${SELF}/blog/a-post?q=secret` } });
     expect(await served.text()).toBe("export default {};");
     expect(served.headers.get("content-security-policy")).toBeTruthy();
-    expect(writes).toEqual([[{ blobs: ["/js/blog-search-index.js", "", "", "", "", "US"], indexes: ["/js/blog-search-index.js"] }]]);
+    expect(writes).toEqual([[{ blobs: [PATH, "", "", "", "", "US"], indexes: [PATH] }]]);
+  });
+
+  it("keeps another site's referrer as its origin only", async () => {
+    const { writes } = await load(FILE, js(), { headers: { referer: "https://example.com/a/page?q=secret" } });
+    expect(writes[0][0].blobs).toEqual([PATH, "https://example.com", "", "", "", "US"]);
   });
 
   it.each([
     ["a 304", FILE, js(304)],
     ["a 404", FILE, js(404)],
     ["a HEAD", FILE, js(), { method: "HEAD" }],
+    ["a POST", FILE, js(), { method: "POST" }],
     ["the search bundle", `${SELF}/js/blog-search.js`, js()],
+    ["another tool's script", `${SELF}/js/blog-option-payoff-calculator.js`, js()],
     ["a longer path", `${FILE}.map`, js()],
   ])("records nothing for %s", async (_, url, response, init) => {
     expect((await load(url, response, init)).writes).toEqual([]);
   });
 
   it("is not a load when the answer is not JavaScript", () => {
-    expect(isSearchDataLoad(new Request(FILE), js(200, "text/html"), "/js/blog-search-index.js")).toBe(false);
+    expect(isCountedScriptLoad(new Request(FILE), js(200, "text/html"), PATH)).toBe(false);
   });
 
   it("serves the file when the metrics write throws", async () => {
