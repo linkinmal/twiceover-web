@@ -172,7 +172,8 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
 
   <section class="bk-band bk-ways section-ground">
     <h2>Run the analysis the AI reads. On your stock.</h2>
-    {/* The home page's box, with the book's own campaign tags as fixed fields (ci/check-entry-box.mjs). */}
+    {/* The home page's box, with the book's own campaign tags as fixed fields and `at=record` naming the press
+        (ci/check-entry-box.mjs). A visitor's own tags replace the three at load (src/pages/book.astro). */}
     <form class="entry-box bk-box" id="entry-form" action="/go/try" method="get" novalidate>
       <label class="visually-hidden" for="entry-ticker">A stock</label>
       <div class="symbol-combobox entry-box__field-wrap">
@@ -181,7 +182,7 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
       <input type="hidden" name="utm_source" value="site" />
       <input type="hidden" name="utm_medium" value="book" />
       <input type="hidden" name="utm_campaign" value="record" />
-      <button type="submit" class="entry-box__submit">Analyze</button>
+      <button type="submit" name="at" value="record" class="entry-box__submit">Analyze</button>
     </form>
     <p class="bk-small">No account needed.</p>
     <div class="bk-rooms">

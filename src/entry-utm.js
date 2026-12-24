@@ -1,6 +1,7 @@
 /**
- * The home page's campaign tags, carried through the entry box (stock-analyst-platform#4715) and the two
- * Connect links (stock-analyst-platform#4746).
+ * The visitor's own campaign tags, carried into the app: from the home page's entry box
+ * (stock-analyst-platform#4715) and two Connect links (stock-analyst-platform#4746), and from /book's ways in
+ * (stock-analyst-platform#4707, carryVisitorUtm below).
  *
  * A visitor who lands on `/?utm_source=x&utm_medium=social&utm_campaign=test` and presses Analyze
  * should reach /go/try with the ticker AND those three keys, so the app can count the campaign.
@@ -53,4 +54,29 @@ export function tagConnectLinks(root, search = window.location.search) {
   const query = new URLSearchParams(tags).toString();
   for (const link of links) link.setAttribute("href", `${link.getAttribute("href")}&${query}`);
   return links.length;
+}
+
+/**
+ * /book's ways into the app. The page writes its own three tags on its analysis links and its stock box. A
+ * visitor who arrived with tags keeps theirs: the page's three come off and the visitor's go on, as one set,
+ * so two campaigns are never mixed. The sign-in links carry none of the page's own and gain the visitor's.
+ * Arriving without a tag that passes the bound, nothing is touched. `at`, which says the press came from
+ * /book, is written in the page and stays either way. Returns how many tags were carried.
+ */
+export function carryVisitorUtm(root, search = window.location.search) {
+  const tags = readEntryUtm(search);
+  if (tags.length === 0) return 0;
+  for (const link of root.querySelectorAll('a[href^="/go/try?"], a[href="/go/signin"]')) {
+    const [path, query] = link.getAttribute("href").split("?");
+    const params = new URLSearchParams(query);
+    for (const key of ENTRY_UTM_KEYS) params.delete(key);
+    for (const [key, value] of tags) params.append(key, value);
+    link.setAttribute("href", `${path}?${params}`);
+  }
+  const form = root.querySelector("#entry-form");
+  if (form) {
+    for (const key of ENTRY_UTM_KEYS) form.querySelector(`input[type="hidden"][name="${key}"]`)?.remove();
+    mountEntryUtm(form, search);
+  }
+  return tags.length;
 }
