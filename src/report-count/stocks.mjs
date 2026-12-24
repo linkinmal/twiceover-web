@@ -12,7 +12,7 @@ import reports from "../data/report-moves/reports.json" with { type: "json" };
 
 const WHEN = { "before the open": "bmo", "after the close": "amc" };
 /** The name a sentence uses, where the company's full one reads badly in it. */
-const SHORT = { DAL: "Delta", JPM: "JPMorgan", SOFI: "SoFi", UAL: "United", UNH: "UnitedHealth" };
+const SHORT = { DAL: "Delta", JPM: "JPMorgan", SOFI: "SoFi", UNH: "UnitedHealth" };
 
 const nextFrom = (next, checkedOn) => (next.announced ? { announced: true, date: next.date, timing: next.timing } : { announced: false, ...(checkedOn && { checkedOn }) });
 

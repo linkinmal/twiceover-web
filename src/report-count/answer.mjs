@@ -6,7 +6,7 @@
  * What comes in is not trusted, and none of its text goes back out: a refusal is a fixed sentence.
  */
 import { PAST_REPORTS_FIGURES_ON } from "../config.mjs";
-import { KINDS, UNDER_LINE, countPastMoves, money, nextReport, words } from "./count.mjs";
+import { KINDS, UNDER_LINE, countPastMoves, money, nextReport, reportNotYetIn, words } from "./count.mjs";
 import { countStocks } from "./stocks.mjs";
 
 const FIELDS = ["breakevens", "expiration", "price", "stock", "trade"];
@@ -64,8 +64,11 @@ export function answerFor(input, { today, link, figures = PAST_REPORTS_FIGURES_O
       ? `Your breakevens are ${from(r.bes[0])} today's price, and ${from(r.bes[1])} it. Past either one, this trade ${r.outcome} at expiration.`
       : `Your breakeven is ${from(r.bes[0])} today's price. ${r.hi !== null ? "Above" : "Below"} it, this trade ${r.outcome} at expiration.`;
   const next = nextReport(stock);
-  const when = next && today < next.date ? [`${stock.symbol} reports on ${dayMonth(next.date, LONG_MONTHS)}${next.timing ? `, ${next.timing}` : ""}.`] : r.notes;
-  const dates = stock.reports.map((x) => x.date);
-  const before = `Its last ${COUNT_WORDS[dates.length]} reports were on ${days(dates)}.`;
-  return { ok: true, text: [distances, [...when, before].join(" "), `See how far it moved after each one: ${link}`].join("\n") };
+  // There is no count here, so a report that is out is not "missing from the count": it is not one of those listed.
+  const out = reportNotYetIn(stock, today);
+  const when = next && today < next.date ? [`${stock.symbol} reports on ${dayMonth(next.date, LONG_MONTHS)}${next.timing ? `, ${next.timing}` : ""}.`] : r.notes.slice(out ? 1 : 0);
+  const dates = stock.reports.filter((x) => !x.pending).map((x) => x.date);
+  const list = `The last ${COUNT_WORDS[dates.length]} ${stock.symbol} reports we have were on ${days(dates)}.`;
+  const after = out ? [`The ${dayMonth(out, LONG_MONTHS)} report is not one of them yet.`] : [];
+  return { ok: true, text: [distances, [...when, list, ...after].join(" "), `See how far it moved after each one: ${link}`].join("\n") };
 }

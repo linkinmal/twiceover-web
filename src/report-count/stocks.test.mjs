@@ -64,6 +64,11 @@ describe("the stocks a count can be asked about", () => {
     expect(claimless).toEqual(["GS", "ISRG"]);
   });
 
+  it("uses a short name only where it names one company", () => {
+    const short = Object.fromEntries(all.filter((s) => s.short !== s.company).map((s) => [s.symbol, s.short]));
+    expect(short).toEqual({ DAL: "Delta", JPM: "JPMorgan", SOFI: "SoFi", UNH: "UnitedHealth" });
+  });
+
   it("each answer a plain trade at any of them", () => {
     for (const stock of all) {
       const r = countPastMoves({ stock, price: 100, trade: { kind: "long-call", strikes: [101], net: 1 }, expiration: "2027-03-19", today: "2026-12-24" });

@@ -8,7 +8,12 @@ export function nyDate(instant) {
 
 const nyHour = (d) => new Intl.DateTimeFormat("en-US", { timeZone: NY, hour: "2-digit", hourCycle: "h23" }).format(d);
 
-export const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
+export function isDay(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  // A month or a day out of range is no date at all, and toISOString throws on one; 30 February rolls over.
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+}
 
 /** @param {string} day YYYY-MM-DD @returns {string} the UTC instant of 00:00 New York on that day */
 export function etMidnight(day) {

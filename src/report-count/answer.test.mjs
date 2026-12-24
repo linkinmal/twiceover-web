@@ -45,7 +45,7 @@ describe("with the figures", () => {
   });
 
   it("carries the page's note about a date not announced", () => {
-    expect(on({ stock: "DAL", price: 50, trade: "long-call", breakevens: [51] })).toContain("\nDelta had not announced its report date on 22 December. Check that your options expire after it.\n");
+    expect(on({ stock: "DAL", price: 50, trade: "long-call", breakevens: [51] })).toContain("\nOn 22 December, Delta had not announced its next report date. Check that your options expire after that report.\n");
   });
 });
 
@@ -54,7 +54,7 @@ describe("without the figures", () => {
     expect(off()).toBe(
       [
         "Your breakevens are $288.50, 3.8% below today's price, and $311.50, 3.8% above it. Past either one, this trade loses at expiration.",
-        "JPM reports on 14 January, before the open. Its last four reports were on 13 Oct, 14 Jul, 14 Apr and 13 Jan 2026.",
+        "JPM reports on 14 January, before the open. The last four JPM reports we have were on 13 Oct, 14 Jul, 14 Apr and 13 Jan 2026.",
         `See how far it moved after each one: ${LINK}`,
       ].join("\n"),
     );
@@ -66,7 +66,7 @@ describe("without the figures", () => {
 
   it("a date not announced, with no date", () => {
     expect(off({ stock: "DAL", price: 50, trade: "long-put", breakevens: [48] }).split("\n")[1]).toBe(
-      "Delta had not announced its report date on 22 December. Check that your options expire after it. Its last four reports were on 9 Oct, 10 Jul, 8 Apr and 13 Jan 2026.",
+      "On 22 December, Delta had not announced its next report date. Check that your options expire after that report. The last four DAL reports we have were on 9 Oct, 10 Jul, 8 Apr and 13 Jan 2026.",
     );
   });
 
@@ -80,6 +80,39 @@ describe("without the figures", () => {
         expect.soft(real, `${s.symbol} ${trade}`).toEqual(answerFor(input, { today: "2026-12-24", link: LINK, stocks: other }));
         expect.soft(real.ok, `${s.symbol} ${trade}`).toBe(true);
       }
+    }
+  });
+});
+
+describe("without the figures, once a report may be out", () => {
+  const LIST = "The last four JPM reports we have were on 13 Oct, 14 Jul, 14 Apr and 13 Jan 2026.";
+  const dates = (more, today) => off({ expiration: "2027-02-19", ...more }, { today }).split("\n")[1];
+
+  it.each(["2027-01-14", "2027-01-20"])("on %s, with the move not added: the reports we have, and which one is not among them", (today) => {
+    expect(dates({}, today)).toBe(`${LIST} The 14 January report is not one of them yet.`);
+  });
+
+  it("a report still waiting for its move is not listed among the last ones, and the number says how many are", () => {
+    const stocks = countStocks().map((s) => (s.symbol === "JPM" ? { ...s, next: { announced: true, date: "2027-04-13", timing: "before the open" }, reports: [{ date: "2027-01-14", move: null, pending: true }, ...s.reports.slice(0, 3)] } : s));
+    expect(off({ expiration: "2027-05-21" }, { today: "2027-01-15", stocks }).split("\n")[1]).toBe(
+      "JPM reports on 13 April, before the open. The last three JPM reports we have were on 13 Oct, 14 Jul and 14 Apr 2026. The 14 January report is not one of them yet.",
+    );
+  });
+
+  it.each([
+    ["DAL", "2027-01-06", "Delta may have reported again since 9 October. Check that your options expire after its next report."],
+    ["GS", "2027-01-08", "Goldman Sachs may have reported again since 13 October. Check that your options expire after its next report."],
+  ])("%s on %s, a date nobody announced", (stock, today, note) => {
+    const line = dates({ stock, price: 100, trade: "long-call", breakevens: [105] }, today);
+    expect.soft(line).toContain(`${note} The last four ${stock} reports we have were on `);
+    expect.soft(line).not.toContain("count");
+  });
+});
+
+describe("an impossible date", () => {
+  it.each(["2027-13-01","2027-00-10","2027-01-00","2027-01-32","2027-02-30","2027-1-5","2027-01-15T00:00:00Z"])("%s is refused, not thrown", (expiration) => {
+    for (const figures of [true, false]) {
+      expect.soft(answer({ expiration }, { figures })).toEqual({ ok: false, text: "The expiration is a real date, written YYYY-MM-DD." });
     }
   });
 });

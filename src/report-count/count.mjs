@@ -63,19 +63,26 @@ export function nextReport(stock) {
   return stock.next?.announced && !(counted >= stock.next.date) ? stock.next : null;
 }
 
-/** What a trader has to check about the report dates: one or two sentences, or none. */
+/** The day of a report that is out, or due by today, and not in the moves yet, or null. */
+export function reportNotYetIn(stock, today) {
+  const next = nextReport(stock);
+  return stock.reports.find((r) => r.pending)?.date ?? (next && today >= next.date ? next.date : null);
+}
+
+/** What a trader has to check about the report dates: one or two sentences, or none. The one about a report
+ * not in the count, when there is one, is first. */
 function notesFor(stock, today) {
   const notes = [];
   const name = stock.short ?? stock.company;
   const next = nextReport(stock);
-  const notIn = stock.reports.find((r) => r.pending)?.date ?? (next && today >= next.date ? next.date : null);
+  const notIn = reportNotYetIn(stock, today);
   if (notIn) notes.push(`The ${dayMonth(notIn)} report is not in this count yet.`);
   if (next) return notes;
   const checkedOn = stock.next?.announced ? null : stock.next?.checkedOn;
   if (stock.reports[3] && today >= addDays(stock.reports[3].date, DUE_AGAIN_DAYS)) {
-    notes.push(`${name}'s newest report may not be in this count. Check that your options expire after its next one.`);
+    notes.push(`${name} may have reported again since ${dayMonth(stock.reports[0].date)}. Check that your options expire after its next report.`);
   } else if (checkedOn && today <= addDays(checkedOn, CHECK_HOLDS_DAYS)) {
-    notes.push(`${name} had not announced its report date on ${dayMonth(checkedOn)}. Check that your options expire after it.`);
+    notes.push(`On ${dayMonth(checkedOn)}, ${name} had not announced its next report date. Check that your options expire after that report.`);
   } else {
     notes.push("Check that your options expire after its next report.");
   }

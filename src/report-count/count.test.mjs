@@ -119,7 +119,7 @@ describe("the sentences, word for word", () => {
     expect.soft(r.lead).toBe("How DAL moved after its last 4 reports.");
     expect.soft(r.then).toBe("Type DAL's price and your trade to see your breakevens over them.");
     expect.soft(r.reports.map((x) => [x.move, x.past])).toEqual([[0, null], [-1.8, null], [3.7, null], [-2.4, null]]);
-    expect.soft(r.notes).toEqual(["Delta had not announced its report date on 22 December. Check that your options expire after it."]);
+    expect.soft(r.notes).toEqual(["On 22 December, Delta had not announced its next report date. Check that your options expire after that report."]);
     expect.soft([r.bes, r.count]).toEqual([null, null]);
   });
 });
@@ -149,12 +149,12 @@ describe("whether the trade meets the next report", () => {
   it("a date the company had not announced: the count, and the day that was checked, with no report date", () => {
     const r = delta();
     expect.soft(r.state).toBe("count");
-    expect.soft(r.notes).toEqual(["Delta had not announced its report date on 22 December. Check that your options expire after it."]);
+    expect.soft(r.notes).toEqual(["On 22 December, Delta had not announced its next report date. Check that your options expire after that report."]);
   });
 
   it("makes no claim about the announcement once the check is more than 14 days old", () => {
     const stock = { ...DELTA, next: { announced: false, checkedOn: "2026-12-10" } };
-    expect.soft(delta({ stock, today: "2026-12-24" }).notes).toEqual(["Delta had not announced its report date on 10 December. Check that your options expire after it."]);
+    expect.soft(delta({ stock, today: "2026-12-24" }).notes).toEqual(["On 10 December, Delta had not announced its next report date. Check that your options expire after that report."]);
     expect.soft(delta({ stock, today: "2026-12-25" }).notes).toEqual(["Check that your options expire after its next report."]);
   });
 
@@ -167,8 +167,8 @@ describe("whether the trade meets the next report", () => {
 
   it("from a week before the day it came last year, says the report may be missing", () => {
     const at = (today) => delta({ stock: { ...DELTA, next: { announced: false, checkedOn: "2027-01-02" } }, today, expiration: "2027-02-19" }).notes;
-    expect.soft(at("2027-01-05")).toEqual(["Delta had not announced its report date on 2 January. Check that your options expire after it."]);
-    expect.soft(at("2027-01-06")).toEqual(["Delta's newest report may not be in this count. Check that your options expire after its next one."]);
+    expect.soft(at("2027-01-05")).toEqual(["On 2 January, Delta had not announced its next report date. Check that your options expire after that report."]);
+    expect.soft(at("2027-01-06")).toEqual(["Delta may have reported again since 9 October. Check that your options expire after its next report."]);
   });
 
   it.each([
@@ -352,6 +352,10 @@ describe("what it refuses to read", () => {
     ["two things wrong", { price: -1, expiration: "soon" }, ["price", "expiration"]],
   ])("%s", (_name, more, fields) => {
     expect(ask(more)).toMatchObject({ state: "invalid", fields, count: null, sentence: null });
+  });
+
+  it.each(["2027-13-01","2027-00-10","2027-01-00","2027-01-32","2027-02-30","2027-1-5","2027-01-15T00:00:00Z"])("an expiration of %s, without throwing", (expiration) => {
+    expect(ask({ expiration })).toMatchObject({ state: "invalid", fields: ["expiration"] });
   });
 
   it("needs a day to compare with", () => {
