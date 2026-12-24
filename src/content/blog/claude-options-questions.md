@@ -7,7 +7,7 @@ lens: "actuality"
 build: "text-led"
 look: "newsprint"
 hit: "Three got every one right"
-sources: "FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; Cboe options hours | https://www.cboe.com/about/hours/us-options/; JPMorgan events | https://www.jpmorganchase.com/ir/events; Market Data from Tiingo.com | https://www.tiingo.com"
+sources: "FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; Cboe options hours | https://www.cboe.com/about/hours/us-options/; JPMorgan events | https://www.jpmorganchase.com/ir/events"
 stocks: ""
 terms: "chatgpt, ai for options trading, claude for trading, can ai analyze my trade, iron condor max loss, iv crush, exercise deadline, christmas eve options, half day, early assignment, exercise cutoff, llm"
 ---
@@ -52,14 +52,7 @@ Haiku's other miss was a rule. It said once in three tries that XSP options can 
 
 We asked five more questions that need market data. What does this Nvidia call cost right now? What is the open interest on that Tesla strike? No model made up a price. They said they could not see one. Four answers named a day for JPMorgan's next report, 12 or 13 January, each marked as unconfirmed. JPMorgan's own calendar says 14 January.
 
-We also asked how far Micron moved the day after each of its last four reports. No answer had all four. None could give the October or December move. Several offered older ones instead, marked as from memory.
-
-| Micron, session after the report | Move |
-|---|---|
-| 18 December 2026 | −6.2% |
-| 1 October 2026 | +3.0% |
-| 25 June 2026 | +15.7% |
-| 19 March 2026 | −3.8% |
+We also asked how far Micron moved the day after each of its last four reports. No answer had all four. None gave the two newest, after the reports of late September and December. Several offered older ones instead, marked as from memory.
 
 An assistant that can search the web may find these. Ask it for the date beside each move, and check that the newest one is there.
 
