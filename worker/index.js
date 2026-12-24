@@ -224,17 +224,21 @@ export function isStylesheetLoad(request, response, pathname) {
 }
 
 /**
- * A load of the blog search's data file (ADR 1197 Decision 7): a GET answered 200 with JavaScript for that one
- * path. The box asks for it on first focus, so these rows count browsers that opened the box, once per browser
- * cache (a 304 is not counted). Nothing typed can ride on it: the request carries no query of the reader's.
+ * A load of one of two script files (ADR 1197 Decision 7): a GET answered 200 with JavaScript for that exact path,
+ * once per browser cache (a 304 is not counted). Nothing typed can ride on it: the request carries no query of the
+ * reader's.
+ *   - the blog search's data file, asked for on the box's first focus: browsers that opened the box;
+ *   - the past-breakevens tool page's script (stock-analyst-platform#4764): browsers that opened the page, which a
+ *     page view alone does not tell from a crawler.
  */
-const SEARCH_DATA_PATH = "/js/blog-search-index.js"; // not exported: the runtime refuses a string export
+// Not exported: the runtime reads every export of this module as a handler.
+const COUNTED_SCRIPTS = new Set(["/js/blog-search-index.js", "/js/blog-past-breakevens.js"]);
 
-export function isSearchDataLoad(request, response, pathname) {
+export function isCountedScriptLoad(request, response, pathname) {
   return (
     request.method === "GET" &&
     response.status === 200 &&
-    pathname === SEARCH_DATA_PATH &&
+    COUNTED_SCRIPTS.has(pathname) &&
     (response.headers.get("content-type") || "").toLowerCase().includes("javascript")
   );
 }
@@ -451,11 +455,11 @@ export default {
       } catch {
         // Serving the stylesheet takes priority over recording the metric.
       }
-    } else if (isSearchDataLoad(request, response, url.pathname)) {
-      // The same six fields again, the path a constant and never the request's own; its query is not read.
+    } else if (isCountedScriptLoad(request, response, url.pathname)) {
+      // The same six fields again. The path is one of the two listed ones, matched whole; the query is not read.
       try {
         writeSiteMetric(env, {
-          path: SEARCH_DATA_PATH,
+          path: url.pathname,
           referrer: refererOrigin(request.headers.get("referer"), url.origin),
           utm_source: "",
           utm_medium: "",

@@ -78,5 +78,215 @@
       { "date": "2026-05-05", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000072/q12026991.htm" },
       { "date": "2026-02-03", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000014/q42025991.htm" }
     ]
+  },
+  "WFC": {
+    "company": "Wells Fargo",
+    "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Updates-2026-Earnings-Release-Date-Information/default.aspx" },
+    "reports": [
+      { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000318/wfc-20261013.htm" },
+      { "date": "2026-07-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000288/wfc-20260714.htm" },
+      { "date": "2026-04-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000213/wfc-20260414.htm" },
+      { "date": "2026-01-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000009/wfc-20260114.htm" }
+    ]
+  },
+  "C": {
+    "company": "Citigroup",
+    "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://www.citigroup.com/global/news/press-release/2025/citi-third-fourth-quarter-2025-and-2026-earnings-calls" },
+    "reports": [
+      { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/831001/000110465926115323/c-20261013x8k.htm" },
+      { "date": "2026-07-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/831001/000110465926083383/c-20260714x8k.htm" },
+      { "date": "2026-04-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/831001/000110465926042942/c-20260414x8k.htm" },
+      { "date": "2026-01-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/831001/000110465926003604/c-20260114x8k.htm" }
+    ]
+  },
+  "GS": {
+    "company": "Goldman Sachs",
+    "next": { "announced": false, "source": "https://www.goldmansachs.com/pressroom/press-releases/2025/conference-call-dates-to-announce-4q25-and-2026-earnings-results" },
+    "reports": [
+      { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000529/gs-20261013.htm" },
+      { "date": "2026-07-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000294/gs-20260714.htm" },
+      { "date": "2026-04-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000096/gs-20260413.htm" },
+      { "date": "2026-01-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000008/gs-20260115.htm" }
+    ]
+  },
+  "MS": {
+    "company": "Morgan Stanley",
+    "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://www.morganstanley.com/press-releases/morgan-stanley-schedules-4q-and-fy-2026-investor-call" },
+    "reports": [
+      { "date": "2026-10-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000288/ms-20261014.htm" },
+      { "date": "2026-07-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000207/ms-20260715.htm" },
+      { "date": "2026-04-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000111/ms-20260415.htm" },
+      { "date": "2026-01-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000007/ms-20260115.htm" }
+    ]
+  },
+  "BLK": {
+    "company": "BlackRock",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.blackrock.com/news-and-events/press-releases/default.aspx" },
+    "reports": [
+      { "date": "2026-10-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/2012383/000119312526420979/blk-20261014.htm" },
+      { "date": "2026-07-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/2012383/000119312526304013/blk-20260715.htm" },
+      { "date": "2026-04-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/2012383/000119312526153768/blk-20260414.htm" },
+      { "date": "2026-01-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/2012383/000119312526013503/blk-20260115.htm" }
+    ]
+  },
+  "UNH": {
+    "company": "UnitedHealth Group",
+    "next": { "announced": true, "date": "2027-01-15", "timing": "before the open", "source": "https://www.businesswire.com/news/home/20261221066898/en/UnitedHealth-Group-Announces-Earnings-Release-Date" },
+    "reports": [
+      { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000255/unh-20261013.htm" },
+      { "date": "2026-07-16", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000191/unh-20260716.htm" },
+      { "date": "2026-04-21", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000121/unh-20260421.htm" },
+      { "date": "2026-01-27", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000025/unh-20260127.htm" }
+    ]
+  },
+  "JNJ": {
+    "company": "Johnson & Johnson",
+    "next": { "announced": true, "date": "2027-01-26", "timing": "before the open", "source": "https://www.jnj.com/media-center/press-releases/johnson-johnson-to-host-investor-conference-call-on-fourth-quarter-results-2027" },
+    "reports": [
+      { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000189/jnj-20261013.htm" },
+      { "date": "2026-07-15", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000146/jnj-20260715.htm" },
+      { "date": "2026-04-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000076/jnj-20260414.htm" },
+      { "date": "2026-01-21", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000002/jnj-20260121.htm" }
+    ]
+  },
+  "TSLA": {
+    "company": "Tesla",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.tesla.com/press" },
+    "reports": [
+      { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/tsla-20261021.htm" },
+      { "date": "2026-07-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026049213/tsla-20260722.htm" },
+      { "date": "2026-04-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026026551/tsla-20260422.htm" },
+      { "date": "2026-01-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003837/tsla-20260128.htm" }
+    ]
+  },
+  "MSFT": {
+    "company": "Microsoft",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://www.microsoft.com/en-us/investor/events/default.aspx" },
+    "reports": [
+      { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-20261028.htm" },
+      { "date": "2026-07-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323632/msft-20260729.htm" },
+      { "date": "2026-04-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191457/msft-20260429.htm" },
+      { "date": "2026-01-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027198/msft-20260128.htm" }
+    ]
+  },
+  "META": {
+    "company": "Meta",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.atmeta.com/investor-events/default.aspx" },
+    "reports": [
+      { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-20261019.htm" },
+      { "date": "2026-07-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050596/meta-20260729.htm" },
+      { "date": "2026-04-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026028364/meta-20260429.htm" },
+      { "date": "2026-01-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003832/meta-20260128.htm" }
+    ]
+  },
+  "AAPL": {
+    "company": "Apple",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.apple.com/investor-relations/default.aspx" },
+    "reports": [
+      { "date": "2026-11-02", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm" },
+      { "date": "2026-07-30", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000018/aapl-20260730.htm" },
+      { "date": "2026-04-30", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000011/aapl-20260430.htm" },
+      { "date": "2026-01-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000005/aapl-20260129.htm" }
+    ]
+  },
+  "AMZN": {
+    "company": "Amazon",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.aboutamazon.com/events/default.aspx" },
+    "reports": [
+      { "date": "2026-10-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20261029.htm" },
+      { "date": "2026-07-30", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260730.htm" },
+      { "date": "2026-04-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260429.htm" },
+      { "date": "2026-02-05", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000002/amzn-20260205.htm" }
+    ]
+  },
+  "GOOGL": {
+    "company": "Alphabet",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://abc.xyz/investor/events/" },
+    "reports": [
+      { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/goog-20261028.htm" },
+      { "date": "2026-07-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000066/goog-20260722.htm" },
+      { "date": "2026-04-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000043/goog-20260429.htm" },
+      { "date": "2026-02-04", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000012/goog-20260204.htm" }
+    ]
+  },
+  "IBM": {
+    "company": "IBM",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://www.ibm.com/investor/events" },
+    "reports": [
+      { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000093/ibm-20261021.htm" },
+      { "date": "2026-07-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000077/ibm-20260722.htm" },
+      { "date": "2026-04-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000036/ibm-20260422.htm" },
+      { "date": "2026-01-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000004/ibm-20260128.htm" }
+    ]
+  },
+  "NOW": {
+    "company": "ServiceNow",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.servicenow.com/events-and-presentations/default.aspx" },
+    "reports": [
+      { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371526000092/erq3fy26-8xk.htm" },
+      { "date": "2026-07-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371526000072/now-20260722.htm" },
+      { "date": "2026-04-22", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371526000054/now-20260417.htm" },
+      { "date": "2026-01-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371526000005/now-20260128.htm" }
+    ]
+  },
+  "BA": {
+    "company": "Boeing",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://boeing.mediaroom.com/news-releases-statements?category=785&l=50" },
+    "reports": [
+      { "date": "2026-10-27", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026067411/ba-20261027.htm" },
+      { "date": "2026-07-28", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026049929/ba-20260728.htm" },
+      { "date": "2026-04-22", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026026391/ba-20260422.htm" },
+      { "date": "2026-01-27", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026003518/ba-20260127.htm" }
+    ]
+  },
+  "CAT": {
+    "company": "Caterpillar",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investors.caterpillar.com/overview/default.aspx" },
+    "reports": [
+      { "date": "2026-10-29", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000052/cat-20261029.htm" },
+      { "date": "2026-08-04", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000040/cat-20260804.htm" },
+      { "date": "2026-04-30", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000017/cat-20260430.htm" },
+      { "date": "2026-01-29", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000003/cat-20260129.htm" }
+    ]
+  },
+  "GE": {
+    "company": "GE Aerospace",
+    "next": { "announced": true, "date": "2027-01-21", "timing": "before the open", "source": "https://www.geaerospace.com/investor-relations/events-reports/ge-aerospace-4th-quarter-2026-earnings-webcast" },
+    "reports": [
+      { "date": "2026-10-20", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054526000063/ge-20261020.htm" },
+      { "date": "2026-07-16", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054526000047/ge-20260716.htm" },
+      { "date": "2026-04-21", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054526000026/ge-20260421.htm" },
+      { "date": "2026-01-22", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054526000005/ge-20260122.htm" }
+    ]
+  },
+  "V": {
+    "company": "Visa",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.visa.com/events-calendar/default.aspx" },
+    "reports": [
+      { "date": "2026-10-27", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000126/v-20261027.htm" },
+      { "date": "2026-07-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000103/v-20260728.htm" },
+      { "date": "2026-04-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000077/v-20260428.htm" },
+      { "date": "2026-01-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000044/v-20260127.htm" }
+    ]
+  },
+  "AXP": {
+    "company": "American Express",
+    "next": { "announced": true, "date": "2027-01-29", "timing": "before the open", "source": "https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2026/American-Express-Plans-Live-Audio-Webcast-of-Fourth-Quarter-and-Full-Year-2026-Earnings-Conference-Call/default.aspx" },
+    "reports": [
+      { "date": "2026-10-23", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/4962/000000496226000405/axp-20261023.htm" },
+      { "date": "2026-07-24", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/4962/000000496226000318/axp-20260724.htm" },
+      { "date": "2026-04-23", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/4962/000000496226000188/axp-20260423.htm" },
+      { "date": "2026-01-30", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/4962/000000496226000037/axp-20260130.htm" }
+    ]
+  },
+  "PLTR": {
+    "company": "Palantir",
+    "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investors.palantir.com/events" },
+    "reports": [
+      { "date": "2026-11-02", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000045/pltr-20261102.htm" },
+      { "date": "2026-08-03", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000039/pltr-20260803.htm" },
+      { "date": "2026-05-04", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000026/pltr-20260504.htm" },
+      { "date": "2026-02-02", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000004/pltr-20260202.htm" }
+    ]
   }
 }

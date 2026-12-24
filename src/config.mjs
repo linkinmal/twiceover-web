@@ -18,3 +18,8 @@ export const YEAR = "2026";
 // residency representation) is now the whole act. The visible "last updated" date on /terms
 // is deliberately unchanged (human direction, terms.astro header).
 export const TOS_VERSION = "2026-10-06";
+
+// The past-reports answer given outside the page (stock-analyst-platform#4764, src/report-count/answer.mjs): whether
+// its address answers at all, and whether the answer carries the past moves and the count. Each is one deploy.
+export const PAST_REPORTS_ADDRESS_ON = false;
+export const PAST_REPORTS_FIGURES_ON = false;

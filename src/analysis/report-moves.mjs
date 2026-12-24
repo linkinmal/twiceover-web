@@ -9,10 +9,15 @@
  *   answer.json   what the price route answered (stock-analyst-platform tools/market-data, past-moves), pasted
  *                 as it came: percentages only.
  *
- * After a company reports, in the pull request that moves `last` in stocks.mjs: add its row as `pending`, take
- * the oldest off, and take that one's line out of answer.json (a line no report asks for stops the build). Once
- * the next close is final, drop `pending`, run `node scripts/analysis/report-list.mjs`, hand the list to the
- * route and paste the answer over answer.json.
+ * The list also holds stocks with no page, for the count in src/report-count/. Each of those has its `company`
+ * and `next` report beside its `reports`, `next` as in stocks.mjs, with `checkedOn` (the day it was read as not
+ * announced) in place of `cutDate`.
+ *
+ * After a company reports: add its row as `pending`, take the oldest off, and take that one's line out of
+ * answer.json (a line no report asks for stops the build). Move its `next` on, and `last` in stocks.mjs for a
+ * stock with a page, in the same pull request. Once the next close is final, drop `pending`, run
+ * `node scripts/analysis/report-list.mjs SYMBOL ...`, hand the list to the route and put the answer's lines into
+ * answer.json in place of that stock's.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
