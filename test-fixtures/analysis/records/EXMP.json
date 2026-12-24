@@ -518,7 +518,6 @@
     "macro-calendar",
     "omitted-layers"
   ],
-  "cleared": [],
   "projection": {
     "horizons": [
       {
@@ -551,17 +550,8 @@
     ]
   },
   "credits": [
-    {
-      "text": "Market Data from Tiingo.com",
-      "href": "https://www.tiingo.com"
-    },
-    {
-      "text": "SEC EDGAR",
-      "href": "https://www.sec.gov/edgar"
-    },
-    {
-      "text": "TwiceOver AI synthesis",
-      "href": null
-    }
+    "prices",
+    "filings",
+    "ai"
   ]
 }

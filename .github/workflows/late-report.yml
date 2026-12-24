@@ -1,0 +1,37 @@
+name: late-report
+
+# Goes red when a company's report has been out for three sessions and its move is not in the site's data
+# (stock-analyst-platform#4766, ci/check-late-reports.mjs). It is how a run that never started is seen.
+#
+# Its own workflow, so it holds nothing back, like example-date.yml. No secret, no install. It reads SEC's public
+# filing lists, with the contact the product declares.
+#
+# No schedule yet, on purpose: it starts with the job that adds the reports (site-data.yml in stock-analyst-platform).
+# Then add, after the second daily build:
+#   schedule:
+#     - cron: "47 12 * * *"
+on:
+  pull_request:
+    paths:
+      - .github/workflows/late-report.yml
+      - ci/check-late-reports.mjs
+      - scripts/report-moves/**
+      - src/report-count/filings.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  late-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/fetch-site-data.sh
+      - run: node ci/check-late-reports.mjs

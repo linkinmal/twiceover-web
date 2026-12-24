@@ -75,7 +75,7 @@ describe("a record edited by hand is checked again", () => {
     ["an average that is not a figure", (r) => (r.technicals.ma50 = "46.10</text><script>"), /figure that is not one/],
     ["a report date that is not a day", (r) => (r.report = { date: "soon", source: EXMP.next.source }), /has no source/],
     ["a filing elsewhere", (r) => (r.filings.rows[0].url = "https://evil.example/x"), /does not link sec\.gov/],
-    ["a credit elsewhere", (r) => (r.credits[0].href = "javascript:alert(1)"), /credit link/],
+    ["a credit in words of its own", (r) => (r.credits[0] = { text: "Buy now", href: "javascript:alert(1)" }), /a credit/],
     ["a report date from nowhere", (r) => (r.report = { date: "2027-02-18", source: "https://evil.example/" }), /has no source/],
     ["a projection with no ending condition", (r) => (r.projection.horizons[0].condition = ""), /incomplete/],
   ])("refuses %s", (_name, change, why) => {

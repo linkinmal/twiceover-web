@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ANALYSIS_LIVE, OFF, PROJECTION_ON, analysisDataDir, isPreview } from "./config.mjs";
+import { CREDITS, withCredits } from "./credits.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
 import { STOCKS } from "./stocks.mjs";
 import { isDay } from "./time.mjs";
@@ -32,7 +33,7 @@ export function checkRecord(file, r, stocks) {
     if (!isDay(u.date)) bad(file, "a narrative with no date");
   }
   for (const row of r.filings?.rows ?? []) if (!isSecLink(row.url) || !isDay(row.date)) bad(file, `a filing that does not link sec.gov with its date: ${row.url}`);
-  for (const c of r.credits ?? []) if (c.href !== null && !isAllowedLink(c.href)) bad(file, `a credit link outside the allow-list: ${c.href}`);
+  if (!Array.isArray(r.credits) || !r.credits.every((c) => Object.hasOwn(CREDITS, c))) bad(file, "a credit src/analysis/credits.mjs does not hold");
   if (r.report && (!isReportSource(r.report.source) || !isDay(r.report.date))) bad(file, "its report date has no source");
   for (const [d, close] of r.chart ?? []) if (!isDay(d) || !Number.isFinite(close)) bad(file, "a price line point that is not a date and a number");
   const figures = [
@@ -72,5 +73,5 @@ export function loadRecords({ env = process.env, stocks = env.ANALYSIS_DATA_DIR 
     .sort()
     .map((f) => checkRecord(f, JSON.parse(readFileSync(join(dir, f), "utf8")), stocks))
     .filter((r) => !off.includes(r.ticker) && (preview || live.includes(r.ticker)))
-    .map((r) => (projectionOn ? r : { ...r, projection: undefined }));
+    .map((r) => withCredits(projectionOn ? r : { ...r, projection: undefined }));
 }
