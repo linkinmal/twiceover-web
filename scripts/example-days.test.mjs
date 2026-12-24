@@ -86,6 +86,20 @@ describe.each(DAYS)("the build of %s", (day) => {
     expect.soft(all(home, ".band__cell-name").filter((n) => n.startsWith("Projected prices")), "the section stays").toHaveLength(2);
   });
 
+  // A change to a template's shape can make Astro drop every space between a card's words ("on X:Apple"),
+  // and no figure or gate notices.
+  it("keeps the space between a band card's words", () => {
+    for (const p of ["index.html", "how-our-analysis-works/index.html"]) {
+      const doc = page(built[day], p);
+      const after = [...doc.querySelectorAll(".band-mini .narr strong")].map((e) => e.nextSibling?.textContent ?? "");
+      const before = [...doc.querySelectorAll(".band-mini .narr .src, .band-mini .narr--news .sub, .band-mini .chip-pair em")].map((e) => e.previousSibling?.textContent ?? "");
+      expect.soft(after.length, `${p}: something to read`).toBeGreaterThan(0);
+      expect.soft(before.length, `${p}: something to read`).toBeGreaterThan(0);
+      for (const text of after) expect.soft(text, `${p}: after the bold words`).toMatch(/^\s/);
+      for (const text of before) expect.soft(text, `${p}: before the source or median`).toMatch(/\s$/);
+    }
+  });
+
   it("leaves the explainer's made-up pictures as they are, TODAY included", () => {
     const body = (dir) => page(dir, "how-our-analysis-works/index.html").body.innerHTML;
     expect.soft(body(built[day])).toContain(">TODAY<");
