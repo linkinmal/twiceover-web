@@ -29,8 +29,8 @@ describe("the straddle page's words", () => {
   });
 
   it("says what the straddle costs for one contract under the straddle box", () => {
-    expect.soft(straddleNote(opening)).toBe("The call's price plus the put's price. A $9.00 straddle costs $900 for one contract.");
-    expect.soft(straddleNote(runStraddle(40, 4.4))).toBe("The call's price plus the put's price. A $4.40 straddle costs $440 for one contract.");
+    expect.soft(straddleNote(opening)).toBe("The call's price plus the put's price, at the same strike and expiration. A $9.00 straddle costs $900 for one contract.");
+    expect.soft(straddleNote(runStraddle(40, 4.4))).toBe("The call's price plus the put's price, at the same strike and expiration. A $4.40 straddle costs $440 for one contract.");
   });
 
   it("says the result at the slider's price: a gain, a loss or an exact breakeven, in words as well as colour", () => {

@@ -77,7 +77,7 @@ const preloads = [...new Set([...shellFaces, ...preload])];
         <header class="bar">
           <span class="brand"><a class="b-p" href="/"><BlogMark />TwiceOver</a><a class="b-b" href="/blog">Blog</a></span>
           <nav class="nav" aria-label="Blog"><a href="/blog">Posts</a>{hasHub && <a href={HUB_PATH} aria-current={onHub ? "page" : undefined}>Games and tools</a>}<a href="/blog#topics">Topics</a></nav>
-          <a class="door" href={BAR_DOOR_HREF}>Analyze a stock →</a>
+          <a class="door" href={BAR_DOOR_HREF}>Analyze a stock<span class="door-x">: first one free, no account</span> →</a>
           <SearchBox />
         </header>
         <slot name="meta" />

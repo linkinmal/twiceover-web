@@ -7,7 +7,7 @@
  */
 import { DEFAULT_EXAMPLE, DEFAULT_SIZE, EXAMPLES, fitSize, outcomes, runOdds, validateOdds } from "./position-size.mjs";
 import { readNumber } from "../_kit/number-input.mjs";
-import { answerHtml, barsHtml, chartParts, firstTradeText, payoffNote, sayText, sliderText, tickLeft, tickNote, tickSize, winNote, lessonText } from "./position-size-view.mjs";
+import { answerHtml, barsHtml, chartParts, firstTradeText, oddsText, payoffNote, sayText, sliderText, tickLeft, tickNote, tickSize, winNote, lessonText } from "./position-size-view.mjs";
 
 const REPLAY_MS = 1600;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,6 +73,7 @@ export function init(root, opts = {}) {
       svg.setAttribute("aria-label", c.label);
     }
     q("[data-tally]").textContent = c.tally;
+    q("[data-odds]").textContent = oddsText(r);
     q("[data-read]").textContent = `${size}%`;
     const tick = tickSize(r);
     const tickEl = q("[data-tick]");

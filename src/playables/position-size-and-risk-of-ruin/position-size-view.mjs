@@ -79,6 +79,10 @@ export function firstTradeText(r, size) {
   return `At ${size}%, the first trade risks ${dollars(risk)} of the ${START}. A win adds ${dollars(win)}, to ${dollars(START_CENTS + win)}. A loss takes ${dollars(risk)}, to ${dollars(START_CENTS - risk)}. Each later trade risks ${size}% of what the account holds then.`;
 }
 
+/** The odds every figure in step 1 rests on, printed above the first of them and rewritten with them. */
+export const oddsText = (r) =>
+  `You start with ${START} and make 100 trades in a row. That is one run. Each trade wins ${tenths(r.P)}% of the time, and a win pays ${r.B === 1000 ? "what the trade risked" : `${tenths(r.B)}% of what the trade risked`}.`;
+
 export function sayText(r, size, o = outcomes(r, size)) {
   const first = `Risking ${size}% on each trade, ${share(o.ahead)} of runs end above ${START} and ${share(o.floor)} fall to ${FLOOR} on the way.`;
   return r.positive ? first : `${first} With no positive edge, no size grows the account on average.`;

@@ -724,5 +724,19 @@
   #blog .srow,#blog .s-end{display:none}
   #blog .bar{padding-bottom:14px;border-bottom:1px solid var(--sline)}
 }
+/* ===== The tool-first frame (blog-handoff-playables.md sections 0 and 4): the title is a line, not a poster, and the
+   first control follows it. The kind, topic and date close the article. ===== */
+:where(#blog){
+  .post.tf{padding-top:12px}
+  .tf .h1{font-size:calc(clamp(26px,4.4vw,44px)*var(--fdsz));line-height:1.04}
+  .tf .col>div:first-of-type>.blk:first-child{margin-top:16px}
+  .tf .meta{margin-top:40px;color:var(--ink)}
+  .tf .sd-drag{margin-top:32px}
+  .tf [data-js]:has(>.plate)+.tsent{margin-top:26px}
+  .tf .pdesc+.tans{margin-top:16px}
+}
+/* the bar says the first analysis is free where it has the room; on a phone the end block says it */
+#blog .door-x{display:none}
+@media (min-width:1000px){#blog .door-x{display:inline}}
 /* the kit's page has no body margin: the browser's 8px drew a white frame around every dark-look post */
 body{margin:0}

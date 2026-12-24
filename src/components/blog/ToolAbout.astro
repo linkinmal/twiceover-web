@@ -1,0 +1,14 @@
+---
+// What a tool page says about itself, under the tool (the tool-first frame, blog-handoff-playables.md section 4): the
+// deck that a game prints under its title, then the page's terms in the slot. /blog/tools/[slug] hands the page its
+// `deck` from entry.mjs, so the hub, the page and the search index keep one text.
+interface Props {
+  deck: string;
+}
+const { deck } = Astro.props;
+---
+<section class="blk">
+  <h2 class="lab">What this calculator does</h2>
+  <p class="deck">{deck}</p>
+  <slot />
+</section>

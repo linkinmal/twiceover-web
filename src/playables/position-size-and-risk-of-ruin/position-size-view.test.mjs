@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { outcomes, runOdds } from "./position-size.mjs";
-import { lessonText, answerHtml, barsHtml, chartParts, dollars, edgeExplain, edgeText, edgeWords, firstTradeText, kellyText, payoffNote, sayText, share, sliderText, tallyText, tickLeft, tickNote, tickSize, winNote, winThenLoss } from "./position-size-view.mjs";
+import { lessonText, answerHtml, barsHtml, chartParts, dollars, edgeExplain, edgeText, edgeWords, firstTradeText, kellyText, oddsText, payoffNote, sayText, share, sliderText, tallyText, tickLeft, tickNote, tickSize, winNote, winThenLoss } from "./position-size-view.mjs";
 
 const o = (p, can = true, all = false) => ({ p, can, all });
 
@@ -103,6 +103,13 @@ describe("the page's words", () => {
 
   it("gives the slider a value and a spoken value", () => {
     expect(sliderText(12)).toEqual({ value: "12", valuetext: "12% of the account on each trade" });
+  });
+});
+
+describe("the odds line above the first result", () => {
+  it("states the win chance and the payoff the figures rest on", () => {
+    expect.soft(oddsText(runOdds(60, 100))).toBe("You start with $10,000 and make 100 trades in a row. That is one run. Each trade wins 60% of the time, and a win pays what the trade risked.");
+    expect.soft(oddsText(runOdds(45.5, 150))).toMatch(/Each trade wins 45\.5% of the time, and a win pays 150% of what the trade risked\.$/);
   });
 });
 
