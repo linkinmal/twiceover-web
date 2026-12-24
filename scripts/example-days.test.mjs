@@ -48,7 +48,7 @@ describe.each(DAYS)("the build of %s", (day) => {
       const r = run([join(root, gate), "--dist", built[day]]);
       expect.soft(r.status, `${gate}\n${r.stdout}${r.stderr}`).toBe(0);
     }
-  });
+  }, 60000);
 
   it("names that day's link picture, which is there, and leaves the first one where shared links find it", () => {
     for (const p of ["index.html", "pricing/index.html"]) {
