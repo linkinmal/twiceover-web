@@ -113,6 +113,12 @@ describe("a stock page's record", () => {
     expect(failures()).toEqual([]);
   });
 
+  it("passes accented names, dashes, curly quotes and signs, however the accents are stored", () => {
+    const say = "Nestlé, Türkiye’s Erdoğan and Škoda — “higher for longer” at ≈4.25% ± 5 µg, €1 → $1.08™.";
+    expect.soft(failures((r) => (r.macro[0].text = say))).toEqual([]);
+    expect.soft(failures((r) => (r.macro[0].text = say.normalize("NFD")))).toEqual([]);
+  });
+
   // Security ran this on the gate as it was: three failures without the list, none with it.
   it("cannot clear its own sentences: \"Buy now\" is refused with its own list of cleared sentences and without", () => {
     const say = "Buy now and sell your calls today.";
@@ -139,6 +145,11 @@ describe("a stock page's record", () => {
     ["a barred index's value", (r) => (r.macro[0].text = "The VIX closed at 14.62 on the day."), /states a value/],
     ["a banned term in a peer group's name", (r) => (r.peers.sector = "Strong buy"), /banned term/],
     ["a banned term split by an invisible letter", (r) => (r.macro[0].text = "Bu\u200by now."), /not text/],
+    ["one split by a variation selector", (r) => (r.macro[0].text = "Bu\uFE0Fy now."), /not text/],
+    ["one split by a filler that is not drawn", (r) => (r.macro[0].text = "Bu\u3164y now."), /not text/],
+    ["one with a Cyrillic letter in it", (r) => (r.macro[0].text = "B\u0443y now."), /not text/],
+    ["one in full-width letters", (r) => (r.macro[0].text = "\uFF22\uFF55\uFF59 now."), /not text/],
+    ["one with a loose accent in it", (r) => (r.macro[0].text = "Bu\u0332y now."), /not text/],
     ["words in place of a figure", (r) => (r.price.value = "buy now"), /not a figure/],
     ["words in place of a time", (r) => (r.asOfDisplay = "Buy now"), /not the time it holds/],
     ["words in place of a label", (r) => (r.projection.horizons[0].label = "BUY NOW"), /another one's label/],

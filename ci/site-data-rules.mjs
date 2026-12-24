@@ -58,6 +58,7 @@ const link = (what, allowed) => (v, at) => (address(v, at).length || !allowed(v)
 // ── The reports and their moves ──
 const weekday = (v) => isDay(v) && ![0, 6].includes(new Date(`${v}T00:00:00Z`).getUTCDay());
 const announced = shape({ announced: yes, date: is("a weekday", weekday), timing, source: address });
+// `source` is any https address because nothing draws it. Hold it to a list of hosts before anything does.
 const notAnnounced = shape({ announced: oneOf(false), "checkedOn?": day, source: address });
 const nextReport = (v, at) => (v?.announced === true ? announced : notAnnounced)(v, at);
 
@@ -119,7 +120,12 @@ const figure = matches("a figure", /^[$]?[+−-]?[$]?[\d,]+(?:\.\d+)?[%KMBT]?$/,
 const maybe = orNull(figure);
 const symbol = matches("a symbol", /^[A-Z][A-Z0-9.-]{0,9}$/);
 const digest = matches("a digest", /^sha256:[0-9a-z]+$/, 80);
-const text = (max) => is(`text of at most ${max} characters`, (v) => typeof v === "string" && v.trim() !== "" && v.length <= max && !/[\p{Cc}\p{Cf}]/u.test(v.replace(/[\n\t]/g, " ")));
+/**
+ * What would let a banned word past the scan and still read as that word: a character that is not drawn, and a letter
+ * or a loose accent past the accented Latin ones (Cyrillic, Greek, full-width, mathematical). The records are English.
+ */
+const DISGUISE = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]|(?![\u0000-\u017F])[\p{L}\p{M}]/u;
+const text = (max) => is(`text of at most ${max} characters`, (v) => typeof v === "string" && v.trim() !== "" && v.length <= max && !DISGUISE.test(v.replace(/[\n\t]/g, " ").normalize("NFC")));
 const PROSE = text(3000);
 const NAME = text(160);
 const median = orNull(shape({ median: maybe, n: count }));

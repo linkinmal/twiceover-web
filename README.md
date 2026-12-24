@@ -56,8 +56,11 @@ repository's `main`, and there is no falling back: if it cannot be read, nothing
   stock-analyst-platform runs it, asks for the move and pushes.
 - `.github/workflows/late-report.yml` goes red when a report is three sessions late.
 
-To correct a figure, change it where the data lives. To add a report the job could not place, see the header of
-`src/analysis/report-moves.mjs`.
+To correct a move, put the right figure in `answer.json`, where the data lives. To withdraw one, mark its report
+`"noClose": true` in `reports.json` and take its line out of `answer.json`, in one commit. A plain revert withdraws
+nothing: the next run finds the filing and adds the same move again. While a stock has a `noClose` report among its
+four, the job adds no new report for it and ends red with its name; a person adds that one. How to add a report by
+hand is in the header of `src/analysis/report-moves.mjs`.
 
 ## The home page's example
 
