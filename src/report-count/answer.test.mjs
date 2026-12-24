@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { HELD } from "../../test-fixtures/report-count/held.mjs";
 import { PAST_REPORTS_ADDRESS_ON, PAST_REPORTS_FIGURES_ON } from "../config.mjs";
 import { answerFor } from "./answer.mjs";
 import { KINDS } from "./count.mjs";
 import { countStocks } from "./stocks.mjs";
 
+/** The sentences below state moves and dates, so they read a fixed copy: the files on main take new reports. */
+const STOCKS = countStocks(HELD);
 const LINK = "https://twiceover.io/blog/tools/x";
 const CONDOR = { stock: "JPM", price: 300, trade: "condor", breakevens: [288.5, 311.5], expiration: "2027-01-15" };
-const answer = (more = {}, opts = {}) => answerFor({ ...CONDOR, ...more }, { today: "2026-12-24", link: LINK, ...opts });
+const answer = (more = {}, opts = {}) => answerFor({ ...CONDOR, ...more }, { today: "2026-12-24", link: LINK, stocks: STOCKS, ...opts });
 const on = (more, opts) => answer(more, { ...opts, figures: true }).text;
 const off = (more, opts) => answer(more, { ...opts, figures: false }).text;
 
@@ -93,7 +96,7 @@ describe("without the figures, once a report may be out", () => {
   });
 
   it("a report still waiting for its move is not listed among the last ones, and the number says how many are", () => {
-    const stocks = countStocks().map((s) => (s.symbol === "JPM" ? { ...s, next: { announced: true, date: "2027-04-13", timing: "before the open" }, reports: [{ date: "2027-01-14", move: null, pending: true }, ...s.reports.slice(0, 3)] } : s));
+    const stocks = STOCKS.map((s) => (s.symbol === "JPM" ? { ...s, next: { announced: true, date: "2027-04-13", timing: "before the open" }, reports: [{ date: "2027-01-14", move: null, pending: true }, ...s.reports.slice(0, 3)] } : s));
     expect(off({ expiration: "2027-05-21" }, { today: "2027-01-15", stocks }).split("\n")[1]).toBe(
       "JPM reports on 13 April, before the open. The last three JPM reports we have were on 13 Oct, 14 Jul and 14 Apr 2026. The 14 January report is not one of them yet.",
     );
@@ -148,7 +151,7 @@ describe("what it refuses, without repeating any of it back", () => {
     ["an impossible date", { ...CONDOR, expiration: "2027-02-30" }],
     ["a date in words", { ...CONDOR, expiration: SENT }],
   ])("%s", (_name, input) => {
-    const got = answerFor(input, { today: "2026-12-24", link: LINK, figures: true });
+    const got = answerFor(input, { today: "2026-12-24", link: LINK, stocks: STOCKS, figures: true });
     expect.soft(got.ok).toBe(false);
     expect.soft(got.text).not.toContain(SENT);
     expect.soft(got.text).not.toMatch(/__proto__|2027-02-30|2000000/);

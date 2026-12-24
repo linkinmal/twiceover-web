@@ -1,4 +1,10 @@
+/**
+ * The committed list takes a new report as each company files one, with nobody present (stock-analyst-platform#4766).
+ * So what is read from it here is only what stays true whatever it holds; a real date or name is stated on the fixed
+ * copy in test-fixtures/report-count/.
+ */
 import { describe, expect, it } from "vitest";
+import { HELD } from "../../test-fixtures/report-count/held.mjs";
 import answer from "../data/report-moves/answer.json" with { type: "json" };
 import reports from "../data/report-moves/reports.json" with { type: "json" };
 import { stockMoves } from "../analysis/report-moves.mjs";
@@ -38,10 +44,11 @@ describe("the stocks a count can be asked about", () => {
     }
   });
 
-  it("each have a next report that is announced, with a day after its last one, or is not announced", () => {
+  it("each have a next report that is announced, with a day no earlier than its last one, or is not announced", () => {
     for (const s of all) {
       if (s.next.announced) {
-        expect.soft(isDay(s.next.date) && weekday(s.next.date) && s.next.date > s.reports[0].date, s.symbol).toBe(true);
+        // The same day: the report is in, and the next one is not announced yet.
+        expect.soft(isDay(s.next.date) && weekday(s.next.date) && s.next.date >= s.reports[0].date, s.symbol).toBe(true);
         expect.soft(["before the open", "after the close", null], s.symbol).toContain(s.next.timing);
       } else {
         expect.soft(s.next.date, s.symbol).toBeUndefined();
@@ -59,9 +66,16 @@ describe("the stocks a count can be asked about", () => {
     }
   });
 
-  it("claim nothing about an announcement where the company's page was not read", () => {
-    const claimless = all.filter((s) => !s.next.announced && !s.next.checkedOn).map((s) => s.symbol);
-    expect(claimless).toEqual(["GS", "ISRG"]);
+  it("say when an unannounced date was looked for, and claim nothing where the company's page was not read", () => {
+    const next = Object.fromEntries(countStocks(HELD).map((s) => [s.symbol, s.next]));
+    expect(next).toEqual({
+      BLK: { announced: false, checkedOn: "2026-12-24" },
+      DAL: { announced: false, checkedOn: "2026-12-22" },
+      GS: { announced: false },
+      ISRG: { announced: false },
+      JPM: { announced: true, date: "2027-01-14", timing: "before the open" },
+      MS: { announced: true, date: "2027-01-14", timing: "before the open" },
+    });
   });
 
   it("uses a short name only where it names one company", () => {
@@ -71,8 +85,8 @@ describe("the stocks a count can be asked about", () => {
 
   it("each answer a plain trade at any of them", () => {
     for (const stock of all) {
-      const r = countPastMoves({ stock, price: 100, trade: { kind: "long-call", strikes: [101], net: 1 }, expiration: "2027-03-19", today: "2026-12-24" });
-      expect.soft([r.state, r.measured], stock.symbol).toEqual(["count", 4]);
+      const r = countPastMoves({ stock, price: 100, trade: { kind: "long-call", strikes: [101], net: 1 }, expiration: "2099-01-16", today: "2026-12-24" });
+      expect.soft([r.state, r.measured], stock.symbol).toEqual(["count", stock.reports.filter((x) => x.move !== null).length]);
     }
   });
 
