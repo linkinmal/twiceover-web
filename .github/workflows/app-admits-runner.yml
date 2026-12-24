@@ -1,0 +1,34 @@
+name: app-admits-runner
+
+# Does the live app let in a browser that runs on a GitHub machine? (stock-analyst-platform#4594, ADR 1201
+# Amendment 2.) The stock pages are to be captured from one, so this is asked first, for nothing.
+#
+# Started by hand, five times or more: each run gets a machine and an address of its own. Green means both
+# answers were yes in that run. It holds no secret, installs nothing, takes no input, and cannot start an
+# analysis: the first step answers every /api/ call inside the browser, and the second lets one fixed
+# request out, for a stock with no name (scripts/analysis/admitted.mjs).
+#
+# Delete this file, and admitted.mjs with it, once the first real capture has run from a GitHub machine.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The app's page loads and draws
+        run: node scripts/analysis/rehearse.mjs --live --chrome "$(command -v google-chrome)"
+      # Asked even if the page failed: the two answers together say what was refused.
+      - name: The app's server answers
+        if: ${{ !cancelled() }}
+        run: node scripts/analysis/admitted.mjs --chrome "$(command -v google-chrome)"
