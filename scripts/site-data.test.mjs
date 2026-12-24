@@ -180,10 +180,10 @@ describe("a report through the whole path, with a made-up move", () => {
     push(GOOD);
     fetchData({ args: [bare] });
     const next = { t: "WFC", date: "2027-01-14", timing: "before the open", when: "bmo", url: "https://www.sec.gov/Archives/edgar/data/72971/000007297127000009/wfc-20270114.htm" };
-    const files = Object.fromEntries(["found", "answers", "message"].map((f) => [f, join(tmp, `${f}-${n}`)]));
+    const files = Object.fromEntries(["found", "answers", "message", "look"].map((f) => [f, join(tmp, `${f}-${n}`)]));
     writeFileSync(files.found, JSON.stringify({ rows: [next], look: [] }));
     writeFileSync(files.answers, JSON.stringify([{ ok: true, kind: "past-moves", source: "Tiingo", rows: [{ t: "WFC", date: "2027-01-14", when: "bmo", pct: 2.1 }], rehearsal: false }]));
-    add(["--found", files.found, "--answers", files.answers, "--data", join(site, "src/data"), "--message", files.message], { log: () => {} });
+    add(["--found", files.found, "--answers", files.answers, "--data", join(site, "src/data"), "--message", files.message, "--look", files.look], { log: () => {} });
     expect.soft(readFileSync(files.message, "utf8")).toBe("Report moves: WFC 2027-01-14\n");
     expect.soft(judge(join(site, "src/data"), NOW).failures).toEqual([]);
     const written = JSON.parse(readFileSync(at("report-moves/reports.json"), "utf8"));

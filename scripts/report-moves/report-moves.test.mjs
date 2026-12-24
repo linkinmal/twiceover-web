@@ -2,7 +2,7 @@
  * The job's own steps, with SEC and the price job stood in for (stock-analyst-platform#4766): what it finds on each
  * morning of the first results week, what it adds, and what it leaves with a word for a person.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -126,16 +126,20 @@ describe("the two commands, one after the other", () => {
     writeFileSync(join(data, "report-moves/answer.json"), formatAnswer(ANSWER));
   };
   const now = new Date("2027-01-15T10:17:00Z");
+  const run = (found, answers, log = () => {}) => {
+    writeFileSync(at("found.json"), JSON.stringify(found));
+    writeFileSync(at("answers.json"), JSON.stringify(answers));
+    rmSync(at("message.txt"), { force: true });
+    add(["--found", at("found.json"), "--answers", at("answers.json"), "--data", data, "--message", at("message.txt"), "--look", at("look.txt")], { log });
+    return { message: existsSync(at("message.txt")) ? readFileSync(at("message.txt"), "utf8") : null, look: readFileSync(at("look.txt"), "utf8") };
+  };
 
   it("take a week's reports from SEC's list to data the judge passes, with only our words printed", async () => {
     write();
     const lines = [];
     await findMain(["--out", at("found.json"), "--data", data], { now, read: async () => seen(now.toISOString()), log: (l) => lines.push(l) });
-    const { rows, look } = JSON.parse(readFileSync(at("found.json"), "utf8"));
-    expect.soft(look).toEqual([]);
-    writeFileSync(at("answers.json"), JSON.stringify(rows.map((r) => price(r))));
-    add(["--found", at("found.json"), "--answers", at("answers.json"), "--data", data, "--message", at("message.txt")], { log: (l) => lines.push(l) });
-    expect.soft(readFileSync(at("message.txt"), "utf8")).toBe("Report moves: WFC 2027-01-14, C 2027-01-14, GS 2027-01-14\n");
+    const found = JSON.parse(readFileSync(at("found.json"), "utf8"));
+    expect.soft(run(found, found.rows.map((r) => price(r)), (l) => lines.push(l))).toEqual({ message: "Report moves: WFC 2027-01-14, C 2027-01-14, GS 2027-01-14\n", look: "" });
     expect.soft(judge(data, now).failures).toEqual([]);
     expect.soft(lines.join("\n")).not.toMatch(/tiingo|1\.2/i);
     // Run again, it finds nothing more: the reports are in.
@@ -143,18 +147,30 @@ describe("the two commands, one after the other", () => {
     expect.soft(JSON.parse(readFileSync(at("again.json"), "utf8"))).toEqual({ rows: [], look: [] });
   });
 
-  it("change nothing when there is nothing to add", () => {
+  it("change nothing when there is nothing to add, and ask for no commit", () => {
     write();
-    writeFileSync(at("none.json"), JSON.stringify({ rows: [], look: [] }));
-    writeFileSync(at("noanswers.json"), "[]");
-    add(["--found", at("none.json"), "--answers", at("noanswers.json"), "--data", data, "--message", at("no-message.txt")], { log: () => {} });
+    expect.soft(run({ rows: [], look: [] }, [])).toEqual({ message: null, look: "" });
     expect.soft(readFileSync(join(data, "report-moves/reports.json"), "utf8")).toBe(formatReports(REPORTS));
-    expect.soft(() => readFileSync(at("no-message.txt"))).toThrow();
+  });
+
+  it("put a person's edit back in the files' one form, and call it spacing", () => {
+    write();
+    writeFileSync(join(data, "report-moves/answer.json"), JSON.stringify(ANSWER));
+    expect.soft(run({ rows: [], look: [] }, []).message).toBe("Spacing only\n");
+    expect.soft(readFileSync(join(data, "report-moves/answer.json"), "utf8")).toBe(formatAnswer(ANSWER));
+  });
+
+  it("add what was answered, and leave the rest and every odd filing for a person", () => {
+    write();
+    const row = (t) => ({ t, date: "2027-01-14", timing: BEFORE, when: "bmo", url: url(t) });
+    expect(run({ rows: [row("WFC"), row("C")], look: ["GS: look here"] }, [{ ok: false, why: ["x"] }, price(row("C"))])).toEqual({
+      message: "Report moves: C 2027-01-14\n",
+      look: "GS: look here\nWFC: the price job gave no move for its report of 2027-01-14\n",
+    });
   });
 
   it("refuse found reports that are not in the form find writes", () => {
-    writeFileSync(at("bad.json"), JSON.stringify({ rows: [{ t: "$(x)", date: "2027-01-14" }] }));
-    expect(() => add(["--found", at("bad.json"), "--answers", at("noanswers.json"), "--data", data])).toThrow(/not in the form/);
+    expect(() => run({ rows: [{ t: "$(x)", date: "2027-01-14" }], look: [] }, [])).toThrow(/not in the form/);
   });
 });
 

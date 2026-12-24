@@ -13,9 +13,15 @@ export function readData(dir) {
   return { reports, answer };
 }
 
+/** Writes both in their one form. @returns {boolean} whether either came out different, spacing included */
 export function writeData(dir, { reports, answer }) {
-  writeFileSync(file(dir, "reports.json"), formatReports(reports));
-  writeFileSync(file(dir, "answer.json"), formatAnswer(answer));
+  let changed = false;
+  for (const [name, text] of [["reports.json", formatReports(reports)], ["answer.json", formatAnswer(answer)]]) {
+    if (readFileSync(file(dir, name), "utf8") === text) continue;
+    writeFileSync(file(dir, name), text);
+    changed = true;
+  }
+  return changed;
 }
 
 /** A stock with a page has its next report in src/analysis/stocks.mjs, every other beside its reports. */

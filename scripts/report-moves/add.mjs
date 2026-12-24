@@ -3,10 +3,13 @@
  * Puts the found reports and their moves into the data (stock-analyst-platform#4766). No key and no network. Run by
  * site-data.yml in stock-analyst-platform; ci/check-site-data.mjs judges the result before anything is pushed.
  *
- *   node scripts/report-moves/add.mjs --found found.json --answers answers.json [--data <dir>] [--message message.txt]
+ *   node scripts/report-moves/add.mjs --found found.json --answers answers.json --message message.txt --look look.txt
+ *                                     [--data <dir>]
  *
  * answers.json is a list of the price job's answers, one report each. A report without a usable one is left out and
- * named; the others go in. It writes the commit message only when a report went in, from our own tickers and dates.
+ * the others go in. message.txt, the commit's, is written only when a file changed: a report went in, or a person's
+ * edit was put back in the form the files are written in. look.txt holds a line for each thing left for a person, and
+ * is empty when there is none. Both hold only our own words, tickers and dates.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -19,20 +22,17 @@ import { readData, writeData } from "./data.mjs";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 export function main(argv, { log = console.log } = {}) {
-  const { values: a } = parseArgs({ args: argv, options: { found: { type: "string" }, answers: { type: "string" }, data: { type: "string" }, message: { type: "string" } } });
-  const { rows } = json(a.found);
+  const { values: a } = parseArgs({ args: argv, options: Object.fromEntries(["found", "answers", "message", "look", "data"].map((k) => [k, { type: "string" }])) });
+  const { rows, look } = json(a.found);
   const answers = json(a.answers);
-  if (!Array.isArray(rows) || !Array.isArray(answers) || !rows.every((r) => Object.hasOwn(COVERED, r?.t) && isDay(r.date))) throw new Error("the found reports or their answers are not in the form this job writes");
+  const known = Array.isArray(rows) && rows.every((r) => Object.hasOwn(COVERED, r?.t) && isDay(r.date)) && Array.isArray(look) && look.every((l) => typeof l === "string");
+  if (!known || !Array.isArray(answers)) throw new Error("the found reports or their answers are not in the form this job writes");
   const { added, unanswered, ...data } = addReports(readData(a.data), rows, answers);
-  for (const { t, date } of unanswered) log(`Left out, no move for it: ${t} ${date}`);
-  if (!added.length) {
-    log("Nothing to add.");
-    return;
-  }
-  writeData(a.data, data);
+  const changed = writeData(a.data, data);
   const names = added.map(({ t, date }) => `${t} ${date}`).join(", ");
-  if (a.message) writeFileSync(a.message, `Report moves: ${names}\n`);
-  log(`Added: ${names}`);
+  if (changed) writeFileSync(a.message, added.length ? `Report moves: ${names}\n` : "Spacing only\n");
+  writeFileSync(a.look, [...look, ...unanswered.map(({ t, date }) => `${t}: the price job gave no move for its report of ${date}`)].map((l) => `${l}\n`).join(""));
+  log(added.length ? `Added: ${names}` : changed ? "No report to add. The files are put back in their form." : "Nothing to change.");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

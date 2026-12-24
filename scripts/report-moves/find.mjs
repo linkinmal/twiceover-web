@@ -7,9 +7,10 @@
  *
  * found.json: `rows`, each placed report whose move can be asked for now, `{ t, date, timing, when, url }`; and `look`,
  * a line for each thing a person has to look at, in our words only. A placed report whose closing price is not final
- * yet waits for the next run. It exits 0 with either list empty: what to do about `look` is the workflow's last step.
+ * yet waits for the next run. It exits 0 whatever it found: what to do about `look` is the workflow's last step. In a
+ * workflow it also sets the step's output `found`, true when there is a move to ask for.
  */
-import { writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { addDays, nyDate } from "../../src/analysis/time.mjs";
@@ -52,6 +53,7 @@ export async function main(argv, { now = new Date(), read = readFilings, log = c
   for (const n of notes) log(`Left: ${n}`);
   for (const l of look) log(`LOOK: ${l}`);
   if (!rows.length) log("No report to add.");
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `found=${rows.length > 0}\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
