@@ -13,7 +13,7 @@ const f = (n) => String(Math.round(n * 10) / 10);
 export const STOCK_NOTE = "What one share costs.";
 
 export function straddleNote(r) {
-  return `The call's price plus the put's price, same strike and expiration. A ${money(r.straddleC)} straddle costs $${r.contractDollars} for one contract.`;
+  return `The call's price plus the put's price, at the same strike and expiration. A ${money(r.straddleC)} straddle costs $${r.contractDollars} for one contract.`;
 }
 
 export function answerHtml(r) {

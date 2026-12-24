@@ -14,28 +14,30 @@ const end = r.stockC;
 const sl = sliderText(r, end);
 ---
 <div data-straddle>
-  <section class="blk calc" aria-labelledby="sd-h2" data-js hidden>
-    <h2 class="lab" id="sd-h2">Step 1 · Type your two numbers</h2>
-    <div class="plate">
-      <div class="sd-fields">
-        <div class="sd-field" data-field="stock">
-          <label for="sd-stock">Stock price</label>
-          <div class="in"><span aria-hidden="true">$</span><input id="sd-stock" type="text" inputmode="decimal" autocomplete="off" value={ex.stock.toFixed(2)} aria-describedby="sd-stock-n" aria-invalid="false" /></div>
-          <small id="sd-stock-n">{STOCK_NOTE}</small>
-        </div>
-        <div class="sd-field" data-field="straddle">
-          <label for="sd-strad">Straddle price, per share</label>
-          <div class="in"><span aria-hidden="true">$</span><input id="sd-strad" type="text" inputmode="decimal" autocomplete="off" value={ex.straddle.toFixed(2)} aria-describedby="sd-strad-n" aria-invalid="false" /></div>
-          <small id="sd-strad-n">{straddleNote(r)}</small>
+  <section class="blk calc" aria-labelledby="sd-h1">
+    <h2 class="lab" id="sd-h1" data-js hidden>Step 1 · Type your two numbers</h2>
+    <p class="lab" data-nojs>The example: a {money(r.straddleC)} straddle on a {money(r.stockC)} stock</p>
+    <div data-js hidden>
+      <div class="plate">
+        <div class="sd-fields">
+          <div class="sd-field" data-field="stock">
+            <label for="sd-stock">Stock price</label>
+            <div class="in"><span aria-hidden="true">$</span><input id="sd-stock" type="text" inputmode="decimal" autocomplete="off" value={ex.stock.toFixed(2)} aria-describedby="sd-stock-n" aria-invalid="false" /></div>
+            <small id="sd-stock-n">{STOCK_NOTE}</small>
+          </div>
+          <div class="sd-field" data-field="straddle">
+            <label for="sd-strad">Straddle price, per share</label>
+            <div class="in"><span aria-hidden="true">$</span><input id="sd-strad" type="text" inputmode="decimal" autocomplete="off" value={ex.straddle.toFixed(2)} aria-describedby="sd-strad-n" aria-invalid="false" /></div>
+            <small id="sd-strad-n">{straddleNote(r)}</small>
+          </div>
         </div>
       </div>
     </div>
-  </section>
-  <section class="blk calc" aria-labelledby="sd-h1">
-    <h2 class="lab" id="sd-h1" data-js hidden>Step 2 · Drag the stock price</h2>
-    <p class="lab" data-nojs>The example: a {money(r.straddleC)} straddle on a {money(r.stockC)} stock</p>
     <p class="tsent" data-say aria-live="polite">{sayText(r)}</p>
     <div class="sd-ans" data-ans aria-live="polite" set:html={answerHtml(r)}></div>
+  </section>
+  <section class="blk calc sd-drag" aria-labelledby="sd-h2">
+    <h2 class="lab" id="sd-h2" data-js hidden>Step 2 · Drag the ending price</h2>
     <svg class="ch" data-chart viewBox="0 0 640 250" role="img" aria-label={chartLabel(r)} set:html={chartSvg(r, end)}></svg>
     <div data-js hidden>
       <input type="range" class="rng" id="sd-end" aria-label="Stock price on the straddle's last day" min={sl.min} max={sl.max} step={sl.step} value={sl.value} aria-valuetext={sl.valuetext} />

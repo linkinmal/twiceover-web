@@ -730,7 +730,9 @@
   .post.tf{padding-top:12px}
   .tf .h1{font-size:calc(clamp(26px,4.4vw,44px)*var(--fdsz));line-height:1.04}
   .tf .col>div:first-of-type>.blk:first-child{margin-top:16px}
-  .tf .meta{margin-top:40px;color:var(--ink2)}
+  .tf .meta{margin-top:40px;color:var(--ink)}
+  .tf .sd-drag{margin-top:32px}
+  .tf [data-js]:has(>.plate)+.tsent{margin-top:26px}
   .tf .pdesc+.tans{margin-top:16px}
 }
 /* the bar says the first analysis is free where it has the room; on a phone the end block says it */

@@ -461,7 +461,7 @@ describe("the implied move from a straddle page", () => {
     expect.soft(d.querySelector("h1").textContent).toBe("Implied move calculator (from a straddle price)");
     expect.soft(d.querySelector("article").getAttribute("data-look")).toBe("riso");
     expect.soft(d.querySelectorAll("details"), "nothing is folded").toHaveLength(0);
-    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Step"))).toEqual(["Step 1 · Type your two numbers", "Step 2 · Drag the stock price"]);
+    expect.soft([...d.querySelectorAll("h2.lab")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Step"))).toEqual(["Step 1 · Type your two numbers", "Step 2 · Drag the ending price"]);
     expect.soft(d.querySelector("[data-say]").textContent).toBe("The straddle costs $9.00 for a $100.00 stock, so the market is pricing a move of about 9.0%. The stock has to end below $91.00 or above $109.00 for the straddle to make money.");
     expect.soft([...d.querySelectorAll("[data-ans] b")].map((b) => b.textContent)).toEqual(["9.0%", "$91.00 to $109.00", "$9.00"]);
     expect.soft(d.querySelector("[data-res]").textContent).toBe("Stock ends at $100.00: loss $9.00 a share, $900 a contract.");
