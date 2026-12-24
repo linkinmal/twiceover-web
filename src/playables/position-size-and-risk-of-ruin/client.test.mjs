@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { init } from "./client.mjs";
 import { EXAMPLES, PAYOFF_MESSAGE, WIN_MESSAGE, runOdds } from "./position-size.mjs";
-import { answerHtml, barsHtml, chartParts, firstTradeText, lessonText, payoffNote, sayText, tallyText, winNote } from "./position-size-view.mjs";
+import { answerHtml, barsHtml, chartParts, firstTradeText, lessonText, oddsText, payoffNote, sayText, tallyText, winNote } from "./position-size-view.mjs";
 
 // The served markup the page carries, reduced to what the script touches: the opening example printed by the build.
 function served() {
@@ -10,6 +10,7 @@ function served() {
   const c = chartParts(r, 10);
   document.body.innerHTML = `<div data-ruin>
     <p data-nojs>The example</p>
+    <p data-odds>${oddsText(r)}</p>
     <p data-say>${sayText(r, 10)}</p>
     <div data-chart>
       <svg class="rc-wide" viewBox="0 0 752 300" data-view="wide" aria-label="${c.label}">${c.wide}</svg>
@@ -45,6 +46,13 @@ describe("the position size block script", () => {
   beforeEach(() => {
     root = served();
     api = init(root, { random: () => 0.5 });
+  });
+
+  it("keeps the odds above the first result true to the boxes and to another example", () => {
+    type(q("#pr-win"), "40");
+    expect.soft(q("[data-odds]").textContent).toBe(oddsText(runOdds(40, 100)));
+    click(q("[data-another]"));
+    expect.soft(q("[data-odds]").textContent).toBe(oddsText(runOdds(Number(q("#pr-win").value), Number(q("#pr-pay").value))));
   });
 
   it("shows the controls, hides the no-script line, and leaves the printed example as it was served", () => {

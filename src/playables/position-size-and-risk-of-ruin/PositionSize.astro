@@ -8,7 +8,7 @@
 // opening example, its paths and tally, its bars and the lesson read as a page of their own.
 import ToolAbout from "../../components/blog/ToolAbout.astro";
 import { DEFAULT_EXAMPLE, DEFAULT_SIZE, EXAMPLES, SIZE_MAX, SIZE_MIN, outcomes, runOdds } from "./position-size.mjs";
-import { FLOOR, START, answerHtml, barsHtml, chartParts, edgeExplain, firstTradeText, kellyText, payoffNote, sayText, share, sliderText, lessonText, winNote, winThenLoss } from "./position-size-view.mjs";
+import { FLOOR, START, answerHtml, barsHtml, chartParts, edgeExplain, firstTradeText, kellyText, payoffNote, sayText, share, sliderText, lessonText, oddsText, winNote, winThenLoss } from "./position-size-view.mjs";
 
 const ex = EXAMPLES[DEFAULT_EXAMPLE];
 const r = runOdds(ex.win, ex.payoff);
@@ -20,7 +20,7 @@ const chart = chartParts(r, DEFAULT_SIZE);
   <section class="blk calc" aria-labelledby="pr-h1">
     <h2 class="lab" id="pr-h1" data-js hidden>Step 1 · Choose how much each trade risks</h2>
     <p class="lab" data-nojs>The example: a {ex.win}% win chance, even money, {DEFAULT_SIZE}% of the account on each trade</p>
-    <p class="tsent">You start with {START} and make 100 trades in a row. That is one run.</p>
+    <p class="tsent" data-odds>{oddsText(r)}</p>
     <p class="tsent" data-say aria-live="polite">{sayText(r, DEFAULT_SIZE)}</p>
     <div class="rc" data-chart>
       <svg class="rc-svg rc-wide" viewBox="0 0 752 300" role="img" aria-label={chart.label} data-view="wide" set:html={chart.wide}></svg>
@@ -80,7 +80,7 @@ const chart = chartParts(r, DEFAULT_SIZE);
     <p>Traders call this question position sizing.</p>
   </section>
   <ToolAbout deck={Astro.props.deck}>
-    <p class="words"><b>How it works.</b> You start with {START}. You make 100 trades in a row. Each trade wins or loses at fixed odds: in the opening example each trade has a {ex.win}% chance to win, so about {ex.win} trades in 100 win, and a win pays what the trade risked. Step 2 lets you change both.</p>
+    <p class="words"><b>How it works.</b> Each trade wins or loses at fixed odds: in the opening example each trade has a {ex.win}% chance to win, so about {ex.win} trades in 100 win, and a win pays what the trade risked. Step 2 lets you change both.</p>
     <p class="words">You choose one number: the share of the account each trade risks. That is your <b>size</b>. The trade's dollar amount changes as the account grows or shrinks; the share stays the same. Everything else is luck.</p>
     <p class="words">One set of 100 trades is a <b>run</b>. The page works out every possible run and how likely each one is. Then it counts two things: the runs that end above {START}, and the runs that fall to {FLOOR}, half the start, at some point. A run that falls to {FLOOR} stops there. That is what this page calls <b>ruin</b>.</p>
     <p class="words">The <b>edge</b> is what a trade earns on average for each $1 it risks. {edgeExplain(r)}</p>
