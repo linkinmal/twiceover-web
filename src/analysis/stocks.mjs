@@ -17,8 +17,12 @@
  * src/data/report-moves/reports.json in the same pull request (`pending: true` until its next close is final;
  * report-moves.mjs says the rest), or the tests stop it.
  *
- * Dates read at their sources on 22 December 2026.
+ * `DATES_READ` is the day the dates below were last read at their sources: move it when you read them again. A
+ * count prints it beside "had not announced" (src/report-count/), and `unread: true` keeps that claim off a stock
+ * whose company page nobody has opened.
  */
+export const DATES_READ = "2026-12-22";
+
 const sec = (path) => `https://www.sec.gov/Archives/edgar/data/${path}`;
 
 export const STOCKS = Object.freeze([
@@ -76,7 +80,7 @@ export const STOCKS = Object.freeze([
     company: "Intuitive Surgical",
     // The company's 27 January event page was seen only through a search index, so it counts as not announced
     // until someone opens it. Last year: 22 January.
-    next: { announced: false, cutDate: "2027-01-15", source: sec("1035267/000103526726000006/q425ex-991earningsrelease.htm") },
+    next: { announced: false, unread: true, cutDate: "2027-01-15", source: sec("1035267/000103526726000006/q425ex-991earningsrelease.htm") },
     last: { date: "2026-10-20", source: sec("1035267/000103526726000067/q326ex-991earningsrelease.htm") },
   },
   {

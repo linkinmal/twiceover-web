@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import { PAST_REPORTS_ADDRESS_ON, PAST_REPORTS_FIGURES_ON } from "../config.mjs";
+import { answerFor } from "./answer.mjs";
+import { KINDS } from "./count.mjs";
+import { countStocks } from "./stocks.mjs";
+
+const LINK = "https://twiceover.io/blog/tools/x";
+const CONDOR = { stock: "JPM", price: 300, trade: "condor", breakevens: [288.5, 311.5], expiration: "2027-01-15" };
+const answer = (more = {}, opts = {}) => answerFor({ ...CONDOR, ...more }, { today: "2026-12-24", link: LINK, ...opts });
+const on = (more, opts) => answer(more, { ...opts, figures: true }).text;
+const off = (more, opts) => answer(more, { ...opts, figures: false }).text;
+
+describe("both switches", () => {
+  it("are off", () => {
+    expect([PAST_REPORTS_ADDRESS_ON, PAST_REPORTS_FIGURES_ON]).toEqual([false, false]);
+  });
+
+  it("the figures stay out unless asked for", () => {
+    expect(answer().text).toBe(off());
+  });
+});
+
+describe("with the figures", () => {
+  it("the count's sentence with the breakevens in it, the dated moves, the line under it and the link", () => {
+    expect(on()).toBe(
+      [
+        "After 1 of its last 4 reports, JPM moved further than one of your breakevens ($288.50 and $311.50) is from today's price: 0 up, 1 down. Past either one, this trade loses at expiration.",
+        "13 Oct 2026: -0.9%. 14 Jul 2026: +2.5%. 14 Apr 2026: -0.8%. 13 Jan 2026: -4.2%.",
+        "Each past move is laid on today's price. Options were priced differently before those reports, so this does not say how this trade would have done then. Breakevens apply at expiration.",
+        LINK,
+      ].join("\n"),
+    );
+  });
+
+  it("one breakeven, printed back", () => {
+    expect(on({ trade: "long-call", breakevens: [307] }).split("\n")[0]).toBe(
+      "After 1 of its last 4 reports, JPM rose further than your breakeven ($307.00) is from today's price. Above it, this trade makes money at expiration.",
+    );
+  });
+
+  it("none past: the same, printed back", () => {
+    expect(on({ breakevens: [200, 400] }).split("\n")[0]).toBe(
+      "After none of its last 4 reports did JPM move further than either of your breakevens ($200.00 and $400.00) is from today's price. Past either one, this trade loses at expiration.",
+    );
+  });
+
+  it("carries the page's note about a date not announced", () => {
+    expect(on({ stock: "DAL", price: 50, trade: "long-call", breakevens: [51] })).toContain("\nDelta had not announced its report date on 22 December. Check that your options expire after it.\n");
+  });
+});
+
+describe("without the figures", () => {
+  it("the breakevens and how far they are, which side loses, the report days and the link", () => {
+    expect(off()).toBe(
+      [
+        "Your breakevens are $288.50, 3.8% below today's price, and $311.50, 3.8% above it. Past either one, this trade loses at expiration.",
+        "JPM reports on 14 January, before the open. Its last four reports were on 13 Oct, 14 Jul, 14 Apr and 13 Jan 2026.",
+        `See how far it moved after each one: ${LINK}`,
+      ].join("\n"),
+    );
+  });
+
+  it("one breakeven", () => {
+    expect(off({ trade: "long-call", breakevens: [307] }).split("\n")[0]).toBe("Your breakeven is $307.00, 2.3% above today's price. Above it, this trade makes money at expiration.");
+  });
+
+  it("a date not announced, with no date", () => {
+    expect(off({ stock: "DAL", price: 50, trade: "long-put", breakevens: [48] }).split("\n")[1]).toBe(
+      "Delta had not announced its report date on 22 December. Check that your options expire after it. Its last four reports were on 9 Oct, 10 Jul, 8 Apr and 13 Jan 2026.",
+    );
+  });
+
+  it("is the same whatever the moves were, so no move and no count is in it, for any stock or kind", () => {
+    const stocks = countStocks();
+    const other = stocks.map((s) => ({ ...s, reports: s.reports.map((r) => ({ ...r, move: null })) }));
+    for (const s of stocks) {
+      for (const [trade, kind] of Object.entries(KINDS)) {
+        const input = { stock: s.symbol, price: 100, trade, breakevens: kind.two ? [97, 103] : [103], expiration: "2027-03-19" };
+        const real = answerFor(input, { today: "2026-12-24", link: LINK, stocks });
+        expect.soft(real, `${s.symbol} ${trade}`).toEqual(answerFor(input, { today: "2026-12-24", link: LINK, stocks: other }));
+        expect.soft(real.ok, `${s.symbol} ${trade}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("no count to give, with or without the figures", () => {
+  it.each([
+    ["too early", { expiration: "2027-01-08" }, "Your options expire on 8 January, before the move after JPM's 14 January report. There is nothing to count."],
+    ["outside both", { price: 320 }, "At $320.00, JPM is already above both of your breakevens. There is nothing to count."],
+    ["on one", { price: 311.5 }, "At $311.50, JPM is exactly on your breakeven. There is nothing to count."],
+    ["expired", { expiration: "2026-12-01" }, "That expiration date has passed. There is nothing to count."],
+  ])("%s", (_name, more, sentence) => {
+    expect.soft(on(more)).toBe(`${sentence}\n${LINK}`);
+    expect.soft(off(more)).toBe(`${sentence}\n${LINK}`);
+  });
+});
+
+describe("what it refuses, without repeating any of it back", () => {
+  const SENT = "zzzNOPEzzz";
+  it.each([
+    ["nothing", undefined],
+    ["a list", [CONDOR]],
+    ["a field too many", { ...CONDOR, [SENT]: SENT }],
+    ["a field missing", { stock: "JPM", price: 300 }],
+    ["a stock not covered", { ...CONDOR, stock: SENT }],
+    ["a stock named like a property of every object", { ...CONDOR, stock: "__proto__" }],
+    ["a kind it does not know", { ...CONDOR, trade: SENT }],
+    ["a price of zero", { ...CONDOR, price: 0 }],
+    ["a price as text", { ...CONDOR, price: SENT }],
+    ["a price over the limit", { ...CONDOR, price: 2_000_000 }],
+    ["one breakeven for a condor", { ...CONDOR, breakevens: [300] }],
+    ["two breakevens for a call", { ...CONDOR, trade: "long-call" }],
+    ["a breakeven as text", { ...CONDOR, breakevens: [SENT, 310] }],
+    ["an impossible date", { ...CONDOR, expiration: "2027-02-30" }],
+    ["a date in words", { ...CONDOR, expiration: SENT }],
+  ])("%s", (_name, input) => {
+    const got = answerFor(input, { today: "2026-12-24", link: LINK, figures: true });
+    expect.soft(got.ok).toBe(false);
+    expect.soft(got.text).not.toContain(SENT);
+    expect.soft(got.text).not.toMatch(/__proto__|2027-02-30|2000000/);
+    expect.soft(got.text.length).toBeGreaterThan(20);
+  });
+});
+
+describe("what no answer holds", () => {
+  it("names no price supplier and gives no instruction", () => {
+    for (const s of countStocks()) {
+      for (const figures of [true, false]) {
+        const { text } = answerFor({ ...CONDOR, stock: s.symbol, price: 100, breakevens: [95, 105], expiration: "2027-03-19" }, { today: "2026-12-24", link: LINK, figures });
+        expect.soft(text, s.symbol).not.toMatch(/tiingo|\bbuy\b|\bsell\b|\bhold\b|\bclose your\b|\bsafe\b|probab|average|would have made/i);
+      }
+    }
+  });
+});
