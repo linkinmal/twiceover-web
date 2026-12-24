@@ -595,10 +595,13 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
      ("FAR · 6 MONTHS") is wider than this whole row gets on the hero deck's card at a phone
      viewport — the exact cause of a real horizontal-overflow regression the Designer's PR #89
      review measured (scrollWidth 392 vs clientWidth 375 at 375px). */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Equal columns for however many the row holds: the start and the projections still on the page. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-150);
   margin-top: var(--space-150);
 }
+.proof__hz--start .proof__hz-k { color: var(--accent-surface-on-surface-muted); }
 .proof__hz {
   border-top: 1px solid color-mix(in srgb, var(--accent-surface-border) 45%, transparent);
   padding-top: var(--space-050);
@@ -1166,7 +1169,7 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 .phone__name { font-size: var(--font-size-100); color: var(--color-text-muted); }
 .phone__price { margin-left: auto; font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); font-size: var(--font-size-200); }
 .phone__stamp { margin: 0 0 var(--space-100); letter-spacing: 0.04em; }
-.phone__horizons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: var(--space-100); }
+.phone__horizons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: var(--space-100); }
 .phone__horizon { background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-small); padding: 8px 6px; }
 .phone__horizon-label { margin: 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 8px; letter-spacing: 0.06em; color: var(--color-text-secondary); }
 .phone__horizon-price { margin: 4px 0 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 19px; }
@@ -1848,6 +1851,8 @@ main { padding-block-end: var(--space-800); }
 .k-hzk { fill: var(--accent-surface-marker); font-family: var(--font-family-sans); font-weight: var(--font-weight-semibold); }
 .k-hzv { fill: var(--accent-surface-on-surface); font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-variant-numeric: lining-nums tabular-nums; }
 .k-now { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-sans); font-variant-numeric: tabular-nums; }
+/* The starting price's own label, where it stands in the row of projected prices. */
+.k-start { font-weight: var(--font-weight-semibold); }
 .dcard--outlook .proof__band-ttl { font-size: var(--font-size-500); }
 .dcard--outlook .k-fill { align-items: flex-start; }
 .dcard--outlook .k-fill > .k-chart { margin-top: var(--space-150); }
@@ -2074,3 +2079,6 @@ main { padding-block-end: var(--space-800); }
 }
 .closing-band__app { margin: var(--space-200) 0 0; }
 .closing-band__app a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-link); }
+
+/* /app: the example's own line under the analysis block's words. */
+.app-block__copy .app-block__example { margin-top: var(--space-200); font-size: var(--font-size-200); color: var(--color-text-muted); }

@@ -31,10 +31,11 @@ function n(v) {
 /**
  * @param {ReturnType<import("./outlook-chart.mjs").projectionChartModel>} m
  * @param {{ compact: boolean, horizons: ReadonlyArray<{horizon: string, price: number|null}>,
- *           labels: Record<string, string> }} opts
+ *           labels: Record<string, string>, dated?: boolean }} opts `dated` marks the start with its date
+ *   alone, never TODAY (the home page's example once a projection has left it).
  * @returns {string} the SVG body — the caller supplies the `<svg>` element and its viewBox.
  */
-export function outlookPathSvgBody(m, { compact, horizons, labels }) {
+export function outlookPathSvgBody(m, { compact, horizons, labels, dated = false }) {
   const parts = [];
 
   // The price reference line — the LINE only. Its figure is the caption above the plot.
@@ -52,8 +53,12 @@ export function outlookPathSvgBody(m, { compact, horizons, labels }) {
   // Font comes from the class, never an SVG presentation attribute — a bare attribute loses to
   // ambient page CSS and renders in a font nobody specified.
   parts.push(
-    `<text class="k-tick" x="${n(m.origin.x)}" y="11" text-anchor="middle">${esc(m.origin.axisLabel.tick)}</text>`,
-    `<text class="k-sub" x="${n(m.origin.x)}" y="${compact ? 21 : 22}" text-anchor="middle">${esc(m.origin.axisLabel.sub)}</text>`,
+    ...(dated
+      ? [`<text class="k-tick" x="${n(m.origin.x)}" y="${compact ? 18 : 19}" text-anchor="middle">${esc(m.origin.axisLabel.sub)}</text>`]
+      : [
+          `<text class="k-tick" x="${n(m.origin.x)}" y="11" text-anchor="middle">${esc(m.origin.axisLabel.tick)}</text>`,
+          `<text class="k-sub" x="${n(m.origin.x)}" y="${compact ? 21 : 22}" text-anchor="middle">${esc(m.origin.axisLabel.sub)}</text>`,
+        ]),
   );
 
   // Recent price history (read-components-outlook.md v3.68, stock-analyst-platform#3959) — real

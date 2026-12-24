@@ -19,6 +19,7 @@ import {
   APP_CARD,
   CARD,
   HOME_CARD,
+  HOME_CARDS,
   LEGIBILITY_FLOOR_PX,
   PHONE_CARD_WIDTH_PX,
   REQUIRED_FACES,
@@ -61,9 +62,14 @@ describe("the site card is the home page's first screen", () => {
     expect.soft(svg).not.toContain("Depth, never a verdict.");
   });
 
-  it("is named by the read's day, so a new example has a new address", () => {
+  it("is named by the read's day and by the first projection still on it, so a changed picture has a new address", () => {
     expect.soft(SHARE_CARD_FILE).toBe(`og-card-analysis-${READ_DAY}.png`);
-    expect.soft(HOME_CARD.file).toBe(SHARE_CARD_FILE);
+    expect.soft(HOME_CARDS.map((c) => [c.file, c.svg])).toEqual([
+      [`og-card-analysis-${READ_DAY}.png`, "analysis.svg"],
+      [`og-card-analysis-${READ_DAY}-to-2027-03-23.png`, "analysis-to-2027-03-23.svg"],
+      [`og-card-analysis-${READ_DAY}-to-2027-06-23.png`, "analysis-to-2027-06-23.svg"],
+      [`og-card-analysis-${READ_DAY}-price-only.png`, "analysis-price-only.svg"],
+    ]);
   });
 
   it("keeps every label over consult 0752's floor at X's phone card width", () => {
@@ -102,9 +108,9 @@ describe("the site card is the home page's first screen", () => {
 
 describe("the committed artwork cannot drift from what the page draws", () => {
   it.each([
-    [HOME_CARD, homeCardSvg],
-    [APP_CARD, appCardSvg],
-  ])("$file: the committed SVG is what the generator draws today, and the PNG is 1200×630", (card, draw) => {
+    ...HOME_CARDS.map((card) => [card.file, card, () => homeCardSvg(undefined, card.example)]),
+    [APP_CARD.file, APP_CARD, appCardSvg],
+  ])("%s: the committed SVG is what the generator draws today, and the PNG is 1200×630", (_file, card, draw) => {
     // If this fails, the drawing, the fixture or a token moved: re-run `npm run gen:og-cards`, look at
     // the cards, and commit the new files.
     expect(draw()).toBe(read(join("scripts/og-cards", card.svg)));
@@ -128,7 +134,7 @@ describe("where the pages point", () => {
 
   it("keeps every address a link was already shared with", () => {
     // Meta: "Don't remove old images, as there maybe existing stories that reference the old image."
-    for (const file of ["og-image.png", "og-card-path.png", "og-card-levels.png", "og-card-spread.png"]) {
+    for (const file of ["og-image.png", "og-card-path.png", "og-card-levels.png", "og-card-spread.png", "og-card-analysis-2026-12-18.png"]) {
       expect.soft(existsSync(join(root, "public", file)), file).toBe(true);
     }
   });

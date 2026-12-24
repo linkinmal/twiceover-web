@@ -25,6 +25,13 @@ if [ -n "${BLOG_CONTENT_DIR:-}" ]; then
   exit 1
 fi
 
+# A set EXAMPLE_DAY builds the home page's example as another day would show it (stock-analyst-platform#4746): a
+# day behind puts a price back whose date has arrived. The same backstop.
+if [ -n "${EXAMPLE_DAY:-}" ]; then
+  echo "EXAMPLE_DAY is set (${EXAMPLE_DAY}); a deploy must use the real clock. Refusing." >&2
+  exit 1
+fi
+
 # The stock pages' two build switches (stock-analyst-platform#4594). ANALYSIS_PREVIEW builds pages that are not
 # released, so pull requests can check them; ANALYSIS_DATA_DIR builds them from made-up records. Neither ships.
 if [ -n "${ANALYSIS_PREVIEW:-}" ]; then

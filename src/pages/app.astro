@@ -8,7 +8,7 @@ import Phone from "../components/Phone.astro";
 import StoreBadges from "../components/StoreBadges.astro";
 import AppQr from "../components/AppQr.astro";
 import { APP_COPY, APP_STORES } from "../app-launch.mjs";
-import { PORTFOLIO, RULE_MARK, signedMoney } from "../charts/site-fixture.mjs";
+import { EXAMPLE, PORTFOLIO, READ_CAPTION, RULE_MARK, signedMoney } from "../charts/site-fixture.mjs";
 
 const CHEVRON = '<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 const FAQ = [...APP_COPY.faq.map(({ q, a }) => [q, a]), [APP_COPY.planQuestion, APP_COPY.planAnswer[APP_STORES]]];
@@ -29,6 +29,7 @@ const FAQ = [...APP_COPY.faq.map(({ q, a }) => [q, a]), [APP_COPY.planQuestion, 
       <div class="app-block__copy">
         <h2 id={block.id} class="type-heading-1">{block.heading}</h2>
         <p>{block.body}</p>
+        {block.screen === "analysis" && EXAMPLE.dated && <p class="app-block__example">{READ_CAPTION}</p>}
       </div>
       {block.screen === "account" ? (
         <div class="app-both" role="img" aria-label="The same Your Portfolio on a web browser and on a phone">

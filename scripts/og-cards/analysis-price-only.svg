@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<style>
+.word{font-family:"Source Serif 4", Georgia, Cambria, "Times New Roman", serif;font-weight:600;font-size:34px;fill:#211D17}
+.o{fill:#23436F}
+.headline{font-family:"Source Serif 4", Georgia, Cambria, "Times New Roman", serif;font-weight:600;font-size:57px;letter-spacing:-1.14px;fill:#211D17}
+.foot{font-family:"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;font-weight:600;font-size:28px;fill:#2F5C97}
+.ttl{font-family:"Source Serif 4", Georgia, Cambria, "Times New Roman", serif;font-weight:600;font-size:36px;fill:#211D17}
+text{font-family:"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif}
+.k-spotline{stroke:#60594F;stroke-width:1;stroke-dasharray:1 4;opacity:0.75}
+.k-today{stroke:#60594F;stroke-width:1;stroke-dasharray:2 3;opacity:0.85}
+.k-hist{fill:none;stroke:#211D17;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;opacity:0.9}
+.k-conn{stroke:#211D17;stroke-width:1.5;stroke-dasharray:2 2;opacity:0.9}
+.k-seg{stroke:#8A5A12;stroke-width:2}
+.k-origin{fill:#211D17;stroke:#F3E5C3;stroke-width:2}
+.k-point{fill:#8A5A12;stroke:#F3E5C3;stroke-width:2}
+.k-lead{stroke:#8A5A12;stroke-width:1.4;stroke-dasharray:2 4;opacity:0.8}
+.k-tile{fill:#FDF6E3;stroke:#8A5A12;stroke-width:1.2}
+.k-now{fill:#60594F;font-family:"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;font-variant-numeric:tabular-nums}
+.k-start{font-weight:600}
+.k-hzk{fill:#8A5A12;font-family:"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;font-weight:600}
+.k-hzv{fill:#211D17;font-family:"Source Serif 4", Georgia, Cambria, "Times New Roman", serif;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+</style>
+<rect width="1200" height="630" fill="#F7F3EA"/>
+<g transform="translate(60 60) scale(1.375)"><rect x="5" y="11" width="22" height="3.4" rx="1.7" fill="#23436F"/><rect x="10" y="18" width="17" height="3.4" rx="1.7" fill="#23436F" opacity="0.55"/></g>
+<text class="word" x="117" y="93">Twice<tspan class="o">O</tspan>ver</text>
+<text class="headline" x="60" y="252">A price and a date</text>
+<text class="headline" x="60" y="319">for where we think</text>
+<text class="headline" x="60" y="386">a stock goes next.</text>
+<text class="foot" x="60" y="562">twiceover.io</text>
+<g transform="translate(604 66) rotate(-1.5 274 244)">
+<rect width="548" height="488" rx="16" fill="#F3E5C3" stroke="#8A5A12" stroke-width="1.5"/>
+<text class="ttl" x="24" y="52">AAPL analysis</text>
+<svg x="24" y="92" width="500" height="372" class="k-chart k-share" viewBox="0 0 500 372" role="img" aria-label="Daily closes to Dec 17, price $328.73." xmlns="http://www.w3.org/2000/svg"><line class="k-spotline" x1="6" y1="319.94" x2="494" y2="319.94"/><line class="k-today" x1="93.19" y1="100" x2="93.19" y2="309.94"/><text class="k-now k-start" x="93.19" y="33" text-anchor="middle" style="font-size:25px">Price Dec 17</text><text class="k-hzv" x="93.19" y="82" text-anchor="middle" style="font-size:38px">$328.73</text><polyline class="k-hist" style="stroke-width:3" points="38,183.06 39.84,200.71 41.68,236 47.2,200.71 49.04,171.29 50.88,159.53 54.56,141.88 60.08,171.29 61.92,188.94 63.75,188.94 65.59,212.47 67.43,218.35 72.95,200.71 74.79,171.29 76.63,183.06 78.47,247.76 80.31,259.53 85.83,294.82 87.67,324.24 89.51,330.12 91.35,318.35"/><line class="k-conn" x1="91.35" y1="318.35" x2="93.19" y2="319.94"/><circle class="k-origin" cx="93.19" cy="319.94" r="8"/></svg>
+</g>
+</svg>
