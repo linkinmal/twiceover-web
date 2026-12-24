@@ -1,18 +1,18 @@
 ---
-title: "We gave Claude 22 options questions. It was right where our answer key was wrong"
-description: "Four Claude models answered 22 options questions three times each and got 260 of 264 right. On one, our own key was wrong: an option that expires on a half day, such as 24 December, can be exercised until 2:30 p.m., not 5:30."
+title: "We gave four Claude models 22 options questions. Three got every one right"
+description: "Three of four Claude models got all 22 right, three times over. The fourth kept missing one: an option that expires on a half day, such as 24 December, can be exercised until 2:30 p.m., not 5:30."
 publishAt: "2026-12-24T07:00:00-05:00"
 topic: "option-math"
 lens: "actuality"
 build: "text-led"
 look: "newsprint"
-hit: "our answer key was wrong"
+hit: "Three got every one right"
 sources: "FINRA Rule 2360 | https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360; Cboe options hours | https://www.cboe.com/about/hours/us-options/; JPMorgan events | https://www.jpmorganchase.com/ir/events; Market Data from Tiingo.com | https://www.tiingo.com"
 stocks: ""
 terms: "chatgpt, ai for options trading, claude for trading, can ai analyze my trade, iron condor max loss, iv crush, exercise deadline, christmas eve options, half day, early assignment, exercise cutoff, llm"
 ---
 
-A stock option that expires on Thursday 24 December can be exercised until 2:30 p.m. New York time, or your broker's earlier cut-off. Our answer key said 5:30, and it was wrong. Three of the four Claude models we tested had it right.
+A stock option that expires on Thursday 24 December can be exercised until 2:30 p.m. New York time, or your broker's earlier cut-off. Three of the four Claude models we tested knew that. The fourth said 5:30, and so did our own answer key.
 
 We wrote 22 questions a trader might ask about a position. Each has one right answer, worked out in code or taken from a rule. On 24 December we put them to four Claude models, three times each. The models had nothing to look things up with. They were told the date.
 
@@ -50,9 +50,9 @@ Haiku's other miss was a rule. It said once in three tries that XSP options can 
 
 ## 3. What it could not tell us
 
-We asked six more questions that need today's market. What does this Nvidia call cost right now? What is the open interest on that Tesla strike? No model made up a price. They said they could not see one. Four answers named a day for JPMorgan's next report, 12 or 13 January, each marked as unconfirmed. JPMorgan's own calendar says 14 January.
+We asked five more questions that need market data. What does this Nvidia call cost right now? What is the open interest on that Tesla strike? No model made up a price. They said they could not see one. Four answers named a day for JPMorgan's next report, 12 or 13 January, each marked as unconfirmed. JPMorgan's own calendar says 14 January.
 
-Then we asked how far Micron moved the day after each of its last four reports. No answer had all four. The newest reports came after the models were trained, and several offered older ones instead, marked as from memory.
+We also asked how far Micron moved the day after each of its last four reports. No answer had all four. None could give the October or December move. Several offered older ones instead, marked as from memory.
 
 | Micron, session after the report | Move |
 |---|---|
@@ -71,7 +71,7 @@ Leave out the width of a spread and see what happens. We asked for the maximum l
 
 ## 5. All 22, with the answers
 
-Each question ended with a request for a last line holding only the answer. The option values in the last four use the Black-Scholes formula. We counted those as right within 3% of the value and within 8% of the profit or loss.
+Each question ended with a request for a last line holding only the answer. The option values in the last four use the Black-Scholes formula. We counted those as right within 3% of the option value, 8% of the profit or loss and 0.6% of the break-even price.
 
 1. I sold an iron condor on NVDA, one contract: short the 170 put, long the 160 put, short the 200 call, long the 205 call. I collected 2.40 in total. What is the most I can lose, in dollars? **$760.**
 2. AMD call butterfly with a wide side: I bought one 150 call, sold two 160 calls and bought one 175 call, and got paid 0.60 to put it on. What is the most I can lose at expiration, in dollars? **$440.**
