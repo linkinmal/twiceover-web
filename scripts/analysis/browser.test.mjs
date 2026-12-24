@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,14 +60,29 @@ describe("closing the browser", () => {
 
   // The real one, on Linux in a pull request's own checks. Not where the site is published: no post waits on a browser.
   it.skipIf(!chrome || ["push", "schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME))("leaves nothing of the real Chrome, five times", { timeout: 120_000 }, async () => {
+    const closes = [];
     for (let i = 0; i < 5; i++) {
+      const opening = Date.now();
       const { cdp, close } = await openBrowser({ chromePath: chrome });
       expect(await evaluateIn(cdp, "1 + 1")).toBe(2);
       expect(processes().length).toBeGreaterThan(1);
+      const closing = Date.now();
       await close();
+      closes.push(Date.now() - closing);
+      console.log(`Chrome ${i + 1}: open for ${closing - opening} ms, closed in ${closes.at(-1)} ms`);
       expect(processes()).toEqual([]);
       expect(profiles()).toEqual([]);
     }
     expect(said).not.toHaveBeenCalled();
+    // Far under the 10 seconds `close` may take: it saw the browser stop, and did not just run out of time.
+    expect(Math.max(...closes)).toBeLessThan(5_000);
+  });
+
+  it.each(["SIGINT", "SIGTERM", "SIGHUP"])("leaves no browser running when the script is ended by %s", { timeout: 30_000 }, async (signal) => {
+    const script = `import { openBrowser } from ${JSON.stringify(new URL("./browser.mjs", import.meta.url).href)};
+      await openBrowser({ chromePath: ${JSON.stringify(fake)} });
+      process.kill(process.pid, ${JSON.stringify(signal)});`;
+    expect(spawnSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 20_000 }).signal).toBe(signal);
+    await expect.poll(processes, { timeout: 5_000 }).toEqual([]);
   });
 });
