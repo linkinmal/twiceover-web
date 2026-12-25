@@ -14,7 +14,7 @@ function served() {
     <p data-say>${sayText(r, 10)}</p>
     <div data-chart>
       <svg class="rc-wide" viewBox="0 0 752 300" data-view="wide" aria-label="${c.label}">${c.wide}</svg>
-      <svg class="rc-narrow" viewBox="0 0 358 230" data-view="narrow" aria-label="${c.label}">${c.narrow}</svg>
+      <svg class="rc-narrow" viewBox="0 0 320 206" data-view="narrow" aria-label="${c.label}">${c.narrow}</svg>
     </div>
     <div data-js hidden>
       <input type="range" id="pr-size" min="1" max="60" step="1" value="10"><i data-tick hidden></i>
@@ -147,7 +147,7 @@ describe("the position size block script", () => {
     expect.soft(q("#pr-win-n").textContent).toBe(WIN_MESSAGE);
     expect.soft(q("[data-field=payoff]").classList.contains("bad")).toBe(false);
     expect.soft(q("[data-say]").textContent).toBe(before);
-    for (const bad of ["", "abc", "-5", "1e2", "1,250"]) {
+    for (const bad of ["", "abc", "-5", "1e2", "1,250", "0,500"]) {
       type(q("#pr-pay"), bad);
       expect.soft(q("#pr-pay-n").textContent, bad).toBe(PAYOFF_MESSAGE);
       expect.soft(q("[data-say]").textContent, bad).toBe(before);
@@ -158,10 +158,9 @@ describe("the position size block script", () => {
     expect.soft(q("#pr-win-n").textContent).toBe(winNote(runOdds(60, 100)));
   });
 
-  it("refuses a payoff typed as 1,000 with a message that writes the limit as 1000%", () => {
+  it("takes a payoff typed as 1,000 or 1000, the limit (#4368)", () => {
     type(q("#pr-pay"), "1,000");
-    expect.soft(q("#pr-pay-n").textContent).toBe(PAYOFF_MESSAGE);
-    expect.soft(PAYOFF_MESSAGE).toContain("1000%");
+    expect.soft(api.state().odds.B).toBe(10000);
     type(q("#pr-pay"), "1000");
     expect.soft(q("[data-field=payoff]").classList.contains("bad")).toBe(false);
   });

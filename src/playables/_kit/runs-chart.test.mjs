@@ -130,7 +130,7 @@ describe("the drawing", () => {
   });
 
   it("prints 0, 25, 50, 75 and 100 trades at 1280, and only 0, 50 and 100 trades at 390 so the labels do not touch", () => {
-    const labels = (svg) => [...svg.matchAll(/class="rc-ax" x="[\d.]+" y="(?:292|222)" text-anchor="\w+">([^<]+)</g)].map((m) => m[1]);
+    const labels = (svg) => [...svg.matchAll(/class="rc-ax" x="[\d.]+" y="(?:292|198)" text-anchor="\w+">([^<]+)</g)].map((m) => m[1]);
     expect.soft(labels(chartSvg(runs, VIEWS.wide))).toEqual(["0", "25", "50", "75", "100 trades"]);
     expect.soft(labels(chartSvg(runs, VIEWS.narrow))).toEqual(["0", "50", "100 trades"]);
   });
@@ -139,11 +139,11 @@ describe("the drawing", () => {
     expect.soft(chartSvg(drawRuns(odds, 20), VIEWS.wide)).toContain('class="rc-ax rc-off"');
   });
 
-  it("holds both views to the artifact's sizes", () => {
+  it("holds both views to their sizes: the artifact's wide one, and the phone's as wide as its box at 360 (#4368)", () => {
     expect.soft(VIEWS.wide).toMatchObject({ w: 752, h: 300 });
-    expect.soft(VIEWS.narrow).toMatchObject({ w: 358, h: 230 });
+    expect.soft(VIEWS.narrow).toMatchObject({ w: 320, h: 206 });
     // The markup is the inside of the <svg>: its right edge and bottom row follow the view it was given.
-    expect.soft(chartSvg(runs, VIEWS.narrow)).toContain('x="346.0" y="222" text-anchor="end">100 trades<');
+    expect.soft(chartSvg(runs, VIEWS.narrow)).toContain('x="308.0" y="198" text-anchor="end">100 trades<');
     expect.soft(chartSvg(runs, VIEWS.wide)).toContain('x="740.0" y="292" text-anchor="end">100 trades<');
   });
 

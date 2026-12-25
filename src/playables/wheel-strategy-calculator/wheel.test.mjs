@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMA_MESSAGE, EXAMPLE, FIELDS_FOR, MESSAGES, PATHS, centsOf, readWheel, runWheel, validateWheel, whyKey } from "./wheel.mjs";
+import { EXAMPLE, FIELDS_FOR, MESSAGES, PATHS, centsOf, readWheel, runWheel, validateWheel, whyKey } from "./wheel.mjs";
 
 const base = { ...EXAMPLE };
 const run = (over) => runWheel({ ...base, ...over });
@@ -107,15 +107,15 @@ describe("readWheel, from typed text", () => {
   it("reads the shared way: a comma decimal, outer spaces, 3.0 as 3", () => {
     expect(readWheel("holding", { ...texts, callPremium: "0,75", puts: " 3.0 " })).toMatchObject({ ok: true, premium: 600, net: 100 });
   });
-  it("swaps in the comma message for a thousands separator", () => {
-    expect(readWheel("holding", { ...texts, putStrike: "1,250" }).errors).toEqual({ putStrike: COMMA_MESSAGE });
-    expect(readWheel("holding", { ...texts, stockEnd: " 1,000 " }).errors).toEqual({ stockEnd: COMMA_MESSAGE });
+  it("reads a thousands separator, and refuses a comma that could be either with the box's own message (#4368)", () => {
+    expect(readWheel("holding", { ...texts, putStrike: "1,250" })).toMatchObject({ ok: true, inputs: { putStrikeC: 125000 } });
+    expect(readWheel("holding", { ...texts, putStrike: "0,500" }).errors).toEqual({ putStrike: MESSAGES.strike });
   });
   it("refuses signs, exponents, inner spaces and a typed $ with the box's own message", () => {
     for (const bad of ["-50", "+50", "5e1", "5 0", "$50", "abc", ""]) expect(readWheel("holding", { ...texts, putStrike: bad }).errors).toEqual({ putStrike: MESSAGES.strike });
   });
   it("ignores junk in a box the path does not use", () => {
-    expect(readWheel("never", { ...texts, callStrike: "abc", calls: "1,000", stockEnd: "" })).toMatchObject({ ok: true, premium: 300 });
+    expect(readWheel("never", { ...texts, callStrike: "abc", calls: "0,500", stockEnd: "" })).toMatchObject({ ok: true, premium: 300 });
   });
 });
 

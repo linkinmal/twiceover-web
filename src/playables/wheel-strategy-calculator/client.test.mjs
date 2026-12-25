@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import { BAD_NUMBER_TOP, init } from "./client.mjs";
-import { COMMA_MESSAGE, EXAMPLE, MESSAGES, runWheel } from "./wheel.mjs";
+import { EXAMPLE, MESSAGES, runWheel } from "./wheel.mjs";
 import { headlineHtml, pathHtml, resultHtml, resultLine, waterfallSvg, whyHtml, cashHtml, breakEvenHtml } from "./wheel-view.mjs";
 import { BAD_NUMBER, rowHtml } from "../_kit/number-input.mjs";
 
@@ -112,9 +112,11 @@ describe("the wheel block script", () => {
     expect($("[data-note]").hidden).toBe(true);
   });
 
-  it("a thousands comma gets its own message", () => {
+  it("takes a strike typed with its comma, and the box keeps what was typed (#4368)", () => {
     type("wh-kp", "1,250");
-    expect($("#wh-kp-x").textContent).toBe(COMMA_MESSAGE);
+    expect($("#wh-kp").getAttribute("aria-invalid")).toBe("false");
+    expect($("#wh-kp").value).toBe("1,250");
+    expect($("[data-cash]").textContent).toContain("$125,000");
   });
 
   it("junk in a box the path does not use never blocks it", () => {

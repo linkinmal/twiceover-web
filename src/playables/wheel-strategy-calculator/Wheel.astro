@@ -27,6 +27,9 @@ const rows = ROWS.map(([id, key, label, value, unit]) =>
 ).join("");
 const be = breakEvenHtml(r);
 const note = callNoteHtml(r);
+// The drawing a phone gets with script off (blog-handoff.md section 10, "Chart text at phone width"). The script draws
+// the waterfall at the box's own width, so it hides this one.
+const NARROW = 300;
 ---
 <div data-wheel>
   <section class="blk calc" aria-labelledby="wh-h1">
@@ -40,7 +43,8 @@ const note = callNoteHtml(r);
     <div class="tans" aria-live="polite"><p class="thead" data-head set:html={headlineHtml(r)}></p><p class="tsent" data-res set:html={resultHtml(r)}></p></div>
     <div class="plate">
       <p class="lab">Where the net came from, on one contract</p>
-      <svg class="ch" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
+      <div class="ch-narrow" data-nojs><svg class="ch" viewBox={`0 0 ${NARROW} 270`} role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, NARROW)}></svg></div>
+      <svg class="ch ch-wide" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
     </div>
     <div class="why" aria-live="polite"><p data-why set:html={whyHtml(r)}></p><p data-cash set:html={cashHtml(r)}></p><p data-be hidden={!be} set:html={be}></p><p data-note hidden={!note} set:html={note}></p></div>
     <p class="stamp"><span><b>As of</b> your numbers</span><span><b>Source</b> computed on this page. Sample numbers, not a quote.</span></p>

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { init } from "./client.mjs";
 import { EXAMPLES, runStraddle } from "./straddle.mjs";
-import { answerHtml, chartSvg, resultHtml, sayText, straddleNote } from "./straddle-view.mjs";
+import { answerHtml, chartSvg, chartSvgNarrow, resultHtml, sayText, straddleNote } from "./straddle-view.mjs";
 
 // The served markup the page carries, reduced to what the script touches: the opening example printed by the build.
 function served() {
@@ -130,5 +130,29 @@ describe("the straddle block script", () => {
       reached.add(api.state().example);
     }
     expect([...reached].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("the phone's drawing (#4368)", () => {
+  it("is redrawn with the wide one, from the same numbers", () => {
+    const root = served();
+    const box = document.createElement("div");
+    box.innerHTML = '<svg data-chart-narrow viewBox="0 0 320 224"></svg>';
+    root.append(box);
+    init(root);
+    type(root.querySelector("#sd-stock"), "250");
+    type(root.querySelector("#sd-end"), "255");
+    const r = runStraddle(250, 9);
+    expect.soft(root.querySelector("[data-chart]").innerHTML).toBe(parsed(chartSvg(r, 25500)));
+    expect.soft(root.querySelector("[data-chart-narrow]").innerHTML).toBe(parsed(chartSvgNarrow(r, 25500)));
+    expect.soft(root.querySelector("[data-chart-narrow]").getAttribute("aria-label")).toBe(root.querySelector("[data-chart]").getAttribute("aria-label"));
+  });
+  it("may be missing, as on the page of the release before it: the calculator still works", () => {
+    const root = served();
+    expect(root.querySelector("[data-chart-narrow]")).toBeNull();
+    const api = init(root);
+    type(root.querySelector("#sd-strad"), "12");
+    expect.soft(api.state().result.straddleC).toBe(1200);
+    expect.soft(root.querySelector("[data-ans]").textContent).toContain("12.0%");
   });
 });
