@@ -3,27 +3,26 @@
  * date with nobody watching, and the same build publishes the blog: a day this cannot build, or a page a gate
  * refuses, would stop both. So each day the example changes is built and gated now.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { oneBuildAtATime } from "../ci/one-build.mjs";
+import { oneBuildAtATime, runNode } from "../ci/one-build.mjs";
 import { exampleOn } from "../src/charts/site-fixture.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const run = (args, env) => spawnSync(process.execPath, args, { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", timeout: 120000 });
+const run = (args, env) => runNode(args, { cwd: root, env: { ...process.env, ...env }, timeout: 120000 });
 
 function build(day) {
   const out = mkdtempSync(join(tmpdir(), "example-day-"));
-  return oneBuildAtATime(root, () => {
+  return oneBuildAtATime(root, async () => {
     for (const script of ["scripts/build-tokens.mjs", "scripts/build-blog-scripts.mjs"]) {
-      const r = run([script]);
+      const r = await run([script]);
       if (r.status !== 0) throw new Error(r.stderr);
     }
-    const r = run([join(root, "node_modules/astro/astro.js"), "build", "--outDir", out], { EXAMPLE_DAY: day });
+    const r = await run([join(root, "node_modules/astro/astro.js"), "build", "--outDir", out], { EXAMPLE_DAY: day });
     if (r.status !== 0) throw new Error(`astro build for ${day} failed:\n${r.stdout}\n${r.stderr}`);
     return out;
   });
@@ -36,16 +35,16 @@ const all = (doc, selector) => [...doc.querySelectorAll(selector)].map((e) => e.
 
 const DAYS = ["2027-01-04", "2027-03-23", "2027-06-22"];
 const built = {};
-beforeAll(() => {
-  for (const day of DAYS) built[day] = build(day);
+beforeAll(async () => {
+  for (const day of DAYS) built[day] = await build(day);
 }, 300000);
 
 describe.each(DAYS)("the build of %s", (day) => {
   const example = exampleOn(day);
 
-  it("passes the gates that read a built folder", () => {
+  it("passes the gates that read a built folder", async () => {
     for (const gate of ["ci/check-content.mjs", "ci/check-entry-box.mjs"]) {
-      const r = run([join(root, gate), "--dist", built[day]]);
+      const r = await run([join(root, gate), "--dist", built[day]]);
       expect.soft(r.status, `${gate}\n${r.stdout}${r.stderr}`).toBe(0);
     }
   }, 60000);
