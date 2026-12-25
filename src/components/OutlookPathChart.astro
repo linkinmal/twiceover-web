@@ -27,12 +27,14 @@ interface Props {
   outlook?: { spot: number; asOf: string; horizons: ReadonlyArray<{ horizon: string; price: number | null }> };
   cards?: ReadonlyArray<{ key: string; label: string }>;
   history?: ReadonlyArray<{ date: string; close: string }>;
+  /** The home page's example once a projection has left it: the start is marked with its date, never TODAY. */
+  dated?: boolean;
 }
-const { outlook = HERO_OUTLOOK, cards = HORIZON_CARDS, history } = Astro.props;
+const { outlook = HERO_OUTLOOK, cards = HORIZON_CARDS, history, dated = false } = Astro.props;
 // The history turned the picture into two things, so the label names both when it's present — the
 // tryout's own wording (assets/outlook-history-tryouts-3930.html), stock-analyst-platform#3959.
 const LABEL = history
-  ? "Recent daily closes leading into today, then the projection path across the three horizons. Shape only; every figure is stated in the cards below."
+  ? `Recent daily closes ${dated ? "up to the analysis, then the path through the projected prices" : "leading into today, then the projection path across the three horizons"}. Shape only; every figure is stated in the cards below.`
   : "Projection path across three horizons — shape only; every figure is stated in the rows below";
 const labels = Object.fromEntries(cards.map((c) => [c.key, c.label]));
 const horizons = outlook.horizons;
@@ -42,7 +44,7 @@ const states = [false, true].map((compact) => {
   return {
     compact,
     viewBox: `0 0 ${m.width} ${m.height}`,
-    body: outlookPathSvgBody(m, { compact, horizons, labels }),
+    body: outlookPathSvgBody(m, { compact, horizons, labels, dated }),
   };
 });
 const [desktop, phone] = states;

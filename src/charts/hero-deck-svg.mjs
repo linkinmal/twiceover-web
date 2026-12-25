@@ -23,9 +23,10 @@
  */
 import { projectionChartModel } from "./outlook-chart.mjs";
 import {
+  AS_OF,
   DECK_CLOSE_ISO,
   EARNINGS_HISTORY,
-  HERO_OUTLOOK,
+  EXAMPLE,
   INSIDERS,
   INSIDER_FIGURES,
   OPTIONS_CARD,
@@ -48,6 +49,8 @@ const days = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.pars
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const monthDay = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 const money = (usd) => `$${Math.abs(usd).toFixed(1)}M`;
+/** A horizon is named by its key, never by its place in a list that loses rows. */
+const HORIZON_WORDS = { near: "Near", mid: "Mid", far: "Far" };
 
 const svgOpen = (phone, label, w, h) =>
   `<svg class="hc ${phone ? "hc--phone" : "hc--desk"}" viewBox="0 0 ${w} ${h}" ${
@@ -97,18 +100,22 @@ const CONE = {
   },
 };
 
-/** Card 5's chart: a month of closes into today, then the range options price in to each horizon. */
-export function coneSvg({ phone = false } = {}) {
+/** Card 5's chart: a month of closes into the read, then the range options price in to each horizon still on
+ *  the page. */
+export function coneSvg({ phone = false, example = EXAMPLE } = {}) {
   const g = CONE[phone ? "phone" : "desk"];
-  const horizons = OPTIONS_CARD.horizons.map((h) => ({ ...h, days: days(DECK_CLOSE_ISO, h.landing) }));
-  const far = horizons[horizons.length - 1].days;
+  const horizons = example.cone.map((h) => ({ ...h, days: days(DECK_CLOSE_ISO, h.landing) }));
+  // With no horizon left the price line keeps its scale and nothing opens from the dot.
+  const far = horizons.length ? horizons[horizons.length - 1].days : 182;
   const pxPerDay = (g.xFar - g.x0) / far;
   const X = (d) => g.x0 + d * pxPerDay;
   const Y = (pct) => g.yc - pct * g.pxPerPct;
 
-  const label = `Price over the last month into today at $${SPOT.toFixed(2)}, then the range options price in to each horizon: ${horizons
-    .map((h, i) => `${["Near", "Mid", "Far"][i]}, plus or minus ${h.pct.toFixed(1)}% through ${monthDay(h.landing).replace(/^(\w)(\w+)/, (_, a, b) => a + b.toLowerCase())}`)
-    .join("; ")}.`;
+  const into = example.dated ? `the month to ${dayWords(DECK_CLOSE_ISO)},` : "the last month into today at";
+  const ranges = horizons
+    .map((h) => `${HORIZON_WORDS[h.key]}, plus or minus ${h.pct.toFixed(1)}% through ${monthDay(h.landing).replace(/^(\w)(\w+)/, (_, a, b) => a + b.toLowerCase())}`)
+    .join("; ");
+  const label = `Price over ${into} $${SPOT.toFixed(2)}${ranges ? `, then the range options price in to each horizon: ${ranges}` : ""}.`;
 
   // The cone: every 3 days out to the last whole step inside the far horizon, mirrored below.
   const upper = [[g.x0, g.yc]];
@@ -120,8 +127,11 @@ export function coneSvg({ phone = false } = {}) {
   }
   const pts = (arr) => arr.map(([x, y]) => `${f(x)},${f(y)}`).join(" ");
   const out = [svgOpen(phone, label, g.w, g.h)];
+  // With no range left there is no cone: a flat one would read as options pricing in no move.
+  if (horizons.length) {
+    out.push(`<polygon points="${pts(upper)} ${pts([...lower].reverse())}" fill="var(--bmark)" fill-opacity=".13" stroke="var(--bmark)" stroke-width="1.3" stroke-linejoin="round"/>`);
+  }
   out.push(
-    `<polygon points="${pts(upper)} ${pts([...lower].reverse())}" fill="var(--bmark)" fill-opacity=".13" stroke="var(--bmark)" stroke-width="1.3" stroke-linejoin="round"/>`,
     `<line x1="${g.left}" y1="${f(g.yc)}" x2="${g.right}" y2="${f(g.yc)}" stroke="var(--muted)" stroke-dasharray="1 4"/>`,
     `<line x1="${f(g.x0)}" y1="${g.vTop}" x2="${f(g.x0)}" y2="${g.vBottom}" stroke="var(--muted)" stroke-dasharray="2 3"/>`,
   );
@@ -154,7 +164,7 @@ export function coneSvg({ phone = false } = {}) {
   );
   if (g.today) {
     out.push(
-      text(g.x0 + 3, g.tickY, "end", g.tickSize, "var(--text)", "TODAY", { weight: 700 }),
+      ...(example.dated ? [] : [text(g.x0 + 3, g.tickY, "end", g.tickSize, "var(--text)", "TODAY", { weight: 700 })]),
       text(g.x0 + 3, g.dateY, "end", g.dateSize, "var(--muted)", monthDay(DECK_CLOSE_ISO)),
       text(g.histLeft, g.dateY, "start", g.dateSize, "var(--muted)", monthDay(OUTLOOK_HISTORY[0].date)),
     );
@@ -297,34 +307,50 @@ export function insidersSvg({ phone = false } = {}) {
  * by its row in ANALYSIS_SIZES. The scale math is `projectionChartModel`'s.
  */
 export const ANALYSIS_SIZES = {
-  desk: { cls: "k-dk", w: 496, h: 400, tile: { w: 136, h: 78, gap: 16, date: 16, price: 36 }, axis: 13, r: 6, line: [1.6, 2.5], inset: [14, 58] },
-  phone: { cls: "k-dp", w: 300, h: 405, tile: { w: 88, h: 56, gap: 9, date: 13, price: 24 }, axis: 12, r: 4.5, line: [1.5, 2.5], inset: [8, 34] },
-  share: { cls: "k-share", w: 500, h: 372, tile: { w: 152, h: 100, gap: 14, date: 25, price: 46 }, axis: 23, r: 8, line: [3, 4.5], inset: [32, 66] },
+  desk: { cls: "k-dk", w: 496, h: 400, start: { w: 116, price: 30 }, tile: { w: 136, h: 78, gap: 16, date: 16, price: 36 }, axis: 13, r: 6, line: [1.6, 2.5], inset: [14, 58] },
+  phone: { cls: "k-dp", w: 300, h: 405, start: { w: 84, price: 21 }, tile: { w: 88, h: 56, gap: 9, date: 13, price: 24 }, axis: 12, r: 4.5, line: [1.5, 2.5], inset: [8, 34] },
+  share: { cls: "k-share", w: 500, h: 372, start: { w: 152, price: 38 }, tile: { w: 152, h: 100, gap: 14, date: 25, price: 46 }, axis: 23, r: 8, line: [3, 4.5], inset: [32, 66] },
 };
 
 const dayWords = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 /** A projection is a whole-dollar figure; it never prints cents it does not have. */
 const wholeUsd = (v) => (Number.isInteger(v) ? `$${v.toLocaleString("en-US")}` : usd(v));
 
-export function analysisCardSvg(place) {
+/**
+ * The price of record sits under the dot it belongs to while every projection is still ahead. Once one has left
+ * (`example.dated`), it takes that place in the row across the top, with no box because it is not a projection.
+ */
+export function analysisCardSvg(place, example = EXAMPLE) {
   const g = ANALYSIS_SIZES[place];
+  const { dated } = example;
   const m = projectionChartModel({
-    ...HERO_OUTLOOK, history: OUTLOOK_HISTORY, compact: place === "phone",
-    frame: { width: g.w, height: g.h, padLeft: 6, padRight: 6, padTop: g.tile.h + 8, padBottom: g.axis + 8, insetLeft: g.inset[0], insetRight: g.inset[1] },
+    spot: SPOT, asOf: AS_OF, horizons: example.horizons, history: OUTLOOK_HISTORY, compact: place === "phone",
+    frame: { width: g.w, height: g.h, padLeft: 6, padRight: 6, padTop: g.tile.h + 8, padBottom: dated ? 8 : g.axis + 8, insetLeft: g.inset[0], insetRight: g.inset[1] },
   });
-  const horizonOf = (key) => HERO_OUTLOOK.horizons.find((h) => h.horizon === key);
+  const horizonOf = (key) => example.horizons.find((h) => h.horizon === key);
   const axisY = g.h - g.axis * 0.3;
   const plotBottom = g.h - g.axis - 4;
-  // The price of record and the close it is, under the dot it belongs to: the one figure the prices above are read against.
+  // The price of record and the close it is: the one figure the projected prices are read against.
   const closeDay = dayWords(OUTLOOK_HISTORY[OUTLOOK_HISTORY.length - 1].date);
   const now = `price $${SPOT.toLocaleString("en-US", { minimumFractionDigits: 2 })} · ${closeDay}`;
-  const words = m.points.map((p) => `${dayWords(horizonOf(p.key).ends)}, ${wholeUsd(horizonOf(p.key).price)}`);
-  const label = `Daily closes to ${closeDay}, then our projection for ${TICKER}: ${words.join("; ")}.`;
+  const words = m.points.map((p) => `${dayWords(horizonOf(p.key).ends)}, ${wholeUsd(horizonOf(p.key).price)}`).join("; ");
+  const label = dated
+    ? `Daily closes to ${closeDay}, price ${usd(SPOT)}${words ? `, then our projection for ${TICKER}: ${words}` : ""}.`
+    : `Daily closes to ${closeDay}, then our projection for ${TICKER}: ${words}.`;
+  const startX = Math.max(m.origin.x, g.start.w / 2);
   const out = [
     `<svg class="k-chart ${g.cls}" viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">`,
     `<line class="k-spotline" x1="${m.padLeft}" y1="${f2(m.spotLine.y)}" x2="${m.width - m.padRight}" y2="${f2(m.spotLine.y)}"/>`,
-    `<line class="k-today" x1="${f2(m.origin.x)}" y1="${f2(m.origin.y)}" x2="${f2(m.origin.x)}" y2="${f2(plotBottom)}"/>`,
-    `<text class="k-now" x="${m.padLeft}" y="${f2(axisY)}" style="font-size:${g.axis}px">${esc(now)}</text>`,
+    ...(dated
+      ? [
+          `<line class="k-today" x1="${f2(m.origin.x)}" y1="${g.tile.h}" x2="${f2(m.origin.x)}" y2="${f2(m.origin.y - g.r - 2)}"/>`,
+          `<text class="k-now k-start" x="${f2(startX)}" y="${f2(g.tile.h * 0.33)}" text-anchor="middle" style="font-size:${g.tile.date}px">Price ${closeDay}</text>`,
+          `<text class="k-hzv" x="${f2(startX)}" y="${f2(g.tile.h * 0.82)}" text-anchor="middle" style="font-size:${g.start.price}px">${usd(SPOT)}</text>`,
+        ]
+      : [
+          `<line class="k-today" x1="${f2(m.origin.x)}" y1="${f2(m.origin.y)}" x2="${f2(m.origin.x)}" y2="${f2(plotBottom)}"/>`,
+          `<text class="k-now" x="${m.padLeft}" y="${f2(axisY)}" style="font-size:${g.axis}px">${esc(now)}</text>`,
+        ]),
     `<polyline class="k-hist" style="stroke-width:${g.line[0]}" points="${m.history.points.map((p) => `${f2(p.x)},${f2(p.y)}`).join(" ")}"/>`,
     `<line class="k-conn" x1="${f2(m.history.connector.from.x)}" y1="${f2(m.history.connector.from.y)}" x2="${f2(m.history.connector.to.x)}" y2="${f2(m.history.connector.to.y)}"/>`,
     ...m.segments.map((sg) => `<line class="k-seg" style="stroke-width:${g.line[1]}" x1="${f2(sg.from.x)}" y1="${f2(sg.from.y)}" x2="${f2(sg.to.x)}" y2="${f2(sg.to.y)}"/>`),

@@ -20,6 +20,9 @@ import { BAND_CARDS, FRED_NOTICE, READ_CAPTION, SOURCES_LINE } from "../charts/s
 // section stays in the list (pricing and the plans read it), so the cell numbers count what is shown.
 const shown = SECTIONS.filter((sec) => BAND_CARDS[sec.key]);
 const total = shown.length;
+// A card with nothing to draw has no box: the projected prices once every date has arrived (#4746). The card
+// itself is left unwrapped: a condition around its template makes Astro drop the spaces between its words.
+const drawn = (key) => !BAND_CARDS[key].every((b) => b.okh?.length === 0);
 ---
 <section class="band" aria-labelledby="band-heading">
   <div class="band__head">
@@ -36,7 +39,7 @@ const total = shown.length;
               <span class="band__cell-index">{i + 1}/{total}</span>
             </p>
             <p class="band__cell-tag">{sec.tagline}</p>
-            <AnalysisMini kind={sec.key} />
+            {drawn(sec.key) && <AnalysisMini kind={sec.key} />}
           </div>
         )),
       )}

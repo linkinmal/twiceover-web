@@ -169,12 +169,14 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
     axisLabel: { tick: "TODAY", sub: formatLandingDate(new Date(asOf)) },
   };
 
-  // A horizon MISSING from the input entirely (never even null-priced) is treated identically to a
-  // present-but-null one: both break the chain, both get a placeholder mark at their real calendar
-  // position.
+  // A horizon the input does not list is not part of the drawing: no mark, and the line joins its
+  // neighbours (the home page's example, once a projection's date has arrived: stock-analyst-platform#4746).
+  // One listed with a null price is withheld: it breaks the chain and gets a placeholder mark at its real
+  // calendar position.
+  const listed = HORIZON_ORDER.filter((h) => byHorizon.has(h));
   const points = [];
   const darkMarks = [];
-  for (const horizon of HORIZON_ORDER) {
+  for (const horizon of listed) {
     const price = byHorizon.get(horizon) ?? null;
     const days = daysOf(horizon);
     if (price === null) {
@@ -197,7 +199,7 @@ export function projectionChartModel({ spot, asOf, horizons, compact, history, f
   // through a projection the box just said it doesn't have.
   // A dark horizon leaves a HOLE in this chain rather than being skipped — `points` never contains
   // one, so the lookup yields `undefined` and the pair test below drops both segments that touch it.
-  const chain = [origin, ...HORIZON_ORDER.map((h) => points.find((p) => p.key === h))];
+  const chain = [origin, ...listed.map((h) => points.find((p) => p.key === h))];
   const segments = [];
   for (let i = 0; i < chain.length - 1; i++) {
     const from = chain[i];

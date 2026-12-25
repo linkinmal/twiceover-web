@@ -4,7 +4,7 @@
  * favicons.
  *
  *  - The site card (`HOME_CARD`, stock-analyst-platform#4746, ADR 1200): the home page's headline and the
- *    same Analysis card drawing its first screen shows. One per example, named by the read's day.
+ *    same Analysis card drawing its first screen shows. One per state the example goes through (`HOME_CARDS`).
  *  - The /app card (`APP_CARD`, stock-analyst-platform#4598), whose phone is drawn by `phoneSvg`.
  *
  * **A new example gets a new site card file; no site card is overwritten or deleted.** Every consumer caches on the URL
@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 
 import { APP_COPY } from "../src/app-launch.mjs";
 import { ANALYSIS_SIZES, analysisCardSvg } from "../src/charts/hero-deck-svg.mjs";
-import { ANALYSIS_TITLE, PORTFOLIO, RULE_MARK, SHARE_CARD_FILE, signedMoney } from "../src/charts/site-fixture.mjs";
+import { ANALYSIS_TITLE, EXAMPLE, EXAMPLE_DAYS, PORTFOLIO, READ_DAY, RULE_MARK, exampleOn, signedMoney } from "../src/charts/site-fixture.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -47,7 +47,7 @@ export const PHONE_CARD_WIDTH_PX = 350;
  *  `gen-og-cards.test.mjs` holds the other end: a class the drawing uses and `site.css` styles must
  *  be on the card too. */
 const DRAWING_SELECTORS = [
-  ".k-spotline", ".k-today", ".k-hist", ".k-conn", ".k-seg", ".k-origin", ".k-point", ".k-lead", ".k-tile", ".k-now", ".k-hzk", ".k-hzv",
+  ".k-spotline", ".k-today", ".k-hist", ".k-conn", ".k-seg", ".k-origin", ".k-point", ".k-lead", ".k-tile", ".k-now", ".k-start", ".k-hzk", ".k-hzv",
 ];
 
 /** Reads `src/styles/tokens.css` and `src/styles/site.css`, building tokens.css first if the
@@ -231,10 +231,10 @@ export function appCardSvg(sources = loadStyleSources()) {
 }
 
 /* ── The site's link preview (stock-analyst-platform#4746, ADR 1200) ─────────────────────────────────
-   The home page's first screen as a card: its headline, and the same Analysis card drawing. */
+   The home page's first screen as a card: its headline, and the same Analysis card drawing. The example
+   changes on known days (`example.mjs`), so a card for every one of them is drawn and committed ahead: the
+   build that drops a projection names a picture that is already there. */
 export const HOME_CARD = {
-  file: SHARE_CARD_FILE,
-  svg: "analysis.svg",
   mark: { x: 60, y: 60, size: 44 },
   wordmark: { x: 117, baseline: 93 },
   headline: { x: 60, baselines: [252, 319, 386], lines: ["A price and a date", "for where we think", "a stock goes next."] },
@@ -242,9 +242,16 @@ export const HOME_CARD = {
   card: { x: 604, y: 66, w: 548, h: 488, pad: 24, title: 52 },
 };
 
+/** One site card per state the example goes through: its PNG's name, its committed SVG's, and the state. */
+export const HOME_CARDS = EXAMPLE_DAYS.map((day) => {
+  const example = exampleOn(day);
+  const file = example.shareFile;
+  return { file, svg: file.replace(`og-card-analysis-${READ_DAY}`, "analysis").replace(/\.png$/, ".svg"), example };
+});
+
 /** The composed site card, as SVG — this, not the PNG, is what the drift test compares, because PNG
  *  bytes depend on the rasteriser's build. */
-export function homeCardSvg(sources = loadStyleSources()) {
+export function homeCardSvg(sources = loadStyleSources(), example = EXAMPLE) {
   const { tokens } = sources;
   const t = (name) => tokens.get(name);
   const c = HOME_CARD;
@@ -257,7 +264,7 @@ export function homeCardSvg(sources = loadStyleSources()) {
     `.ttl{font-family:${t("font-family-serif")};font-weight:600;font-size:36px;fill:${t("accent-surface-on-surface")}}`,
   ].join("\n");
   const { w, h } = ANALYSIS_SIZES.share;
-  const drawing = analysisCardSvg("share").replace("<svg ", `<svg x="${k.pad}" y="${k.h - k.pad - h}" width="${w}" height="${h}" `);
+  const drawing = analysisCardSvg("share", example).replace("<svg ", `<svg x="${k.pad}" y="${k.h - k.pad - h}" width="${w}" height="${h}" `);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD.w}" height="${CARD.h}" viewBox="0 0 ${CARD.w} ${CARD.h}">`,
     `<style>`,
@@ -321,8 +328,8 @@ async function main() {
   const sources = loadStyleSources();
   mkdirSync(join(root, "scripts/og-cards"), { recursive: true });
 
-  for (const [card, draw] of [[HOME_CARD, homeCardSvg], [APP_CARD, appCardSvg]]) {
-    const svg = draw(sources);
+  const cards = [...HOME_CARDS.map((card) => [card, homeCardSvg(sources, card.example)]), [APP_CARD, appCardSvg(sources)]];
+  for (const [card, svg] of cards) {
     writeFileSync(join(root, "scripts/og-cards", card.svg), svg);
     const png = await renderPng(svg);
     writeFileSync(join(root, "public", card.file), png);

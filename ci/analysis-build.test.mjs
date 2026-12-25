@@ -3,7 +3,6 @@
  * and runs the real gates over the output, then serves the built page past each expiry rule as the site's Worker
  * would. The build writes to a temp folder, never to dist/.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { analysisFailures } from "./analysis-rules.mjs";
 import { scanPages } from "./check-entry-box.mjs";
 import { scanPage } from "./content-rules.mjs";
-import { oneBuildAtATime } from "./one-build.mjs";
+import { oneBuildAtATime, runNode } from "./one-build.mjs";
 import * as W from "../src/analysis/words.mjs";
 import { applyClock } from "../worker/analysis.js";
 
@@ -25,13 +24,13 @@ const outs = [];
 function build(env) {
   const out = mkdtempSync(join(tmpdir(), "analysis-build-"));
   outs.push(out);
-  return oneBuildAtATime(root, () => {
+  return oneBuildAtATime(root, async () => {
     for (const script of ["scripts/build-tokens.mjs", "scripts/build-blog-scripts.mjs"]) {
-      const s = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
+      const s = await runNode([script], { cwd: root });
       if (s.status !== 0) throw new Error(s.stderr);
     }
     const clean = { ...process.env, ANALYSIS_PREVIEW: "", ANALYSIS_DATA_DIR: "" };
-    const r = spawnSync(process.execPath, [astro, "build", "--outDir", out], { cwd: root, env: { ...clean, ...env }, encoding: "utf8", timeout: 120000 });
+    const r = await runNode([astro, "build", "--outDir", out], { cwd: root, env: { ...clean, ...env }, timeout: 120000 });
     if (r.status !== 0) throw new Error(`astro build failed:\n${r.stdout}\n${r.stderr}`);
     return out;
   });
@@ -43,9 +42,9 @@ const PAGE = "analysis/exmp/index.html";
 let preview;
 let release;
 let html;
-beforeAll(() => {
-  preview = build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" });
-  release = build({ ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" });
+beforeAll(async () => {
+  preview = await build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" });
+  release = await build({ ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" });
   html = read(preview, PAGE);
 }, 300000);
 afterAll(() => outs.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -138,13 +137,13 @@ describe("the built page, served after a price is due off", () => {
 });
 
 describe("a company that lost money", () => {
-  it("prints the loss per share sign first", () => {
+  it("prints the loss per share sign first", async () => {
     const data = mkdtempSync(join(tmpdir(), "analysis-data-"));
     outs.push(data);
     const r = structuredClone(RECORD);
     r.fundamentals.eps = "-4.38";
     writeFileSync(join(data, "EXMP.json"), JSON.stringify(r));
-    const page = read(build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: data }), PAGE);
+    const page = read(await build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: data }), PAGE);
     expect.soft(page).toContain("−$4.38");
     expect.soft(page).not.toContain("$-");
   }, 150000);
@@ -196,7 +195,7 @@ describe("after its earnings reports", () => {
       SMALL: { reports: FOUR, moves: [-28.6, 0.1, -0.3, 0] },
     };
     const page = {};
-    beforeAll(() => {
+    beforeAll(async () => {
       const dir = mkdtempSync(join(tmpdir(), "analysis-moves-"));
       outs.push(dir);
       mkdirSync(join(dir, "records"));
@@ -209,7 +208,7 @@ describe("after its earnings reports", () => {
       }
       writeFileSync(join(dir, "report-moves/reports.json"), JSON.stringify(STATES));
       writeFileSync(join(dir, "report-moves/answer.json"), JSON.stringify({ ok: true, kind: "past-moves", source: "Tiingo", rows: answers, rehearsal: false }));
-      const out = build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: join(dir, "records") });
+      const out = await build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: join(dir, "records") });
       for (const ticker of Object.keys(STATES)) page[ticker] = read(out, `analysis/${ticker.toLowerCase()}/index.html`);
     }, 150000);
 

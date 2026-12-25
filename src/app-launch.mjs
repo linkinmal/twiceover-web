@@ -111,6 +111,8 @@ export const APP_COPY = Object.freeze({
     portfolio: "Your Portfolio, with reached rules first",
     position: "One position and the rule it is nearest",
     analysis: "Any US-listed stock's analysis, opening with its three projected prices",
+    // Once a projection has left the example the phone draws (stock-analyst-platform#4746), no count.
+    analysisExample: "Any US-listed stock's analysis, opening with its projected prices",
   }),
   homeQr: "Scan to get the app on your phone.",
   homeQrHint: "Opens twiceover.io/app",
