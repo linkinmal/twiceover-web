@@ -22,7 +22,7 @@ One entry for each stock: its symbol, its company name, a short name for sentenc
 | Second strike | iron condor only | a price, not below the first strike |
 | Price per share | always | a price below the stock price |
 
-**A price** is from $0.01 to $1,000,000, judged as typed. It is read by the reader every tool page shares (`_kit/number-input.mjs`): digits with at most one decimal mark, a dot or a comma; spaces at either end are ignored.
+**A price** is from $0.01 to $1,000,000, judged as typed. It is read by the reader every tool page shares (`_kit/number-input.mjs`): digits with at most one decimal mark, a dot or a comma ("104,5" is 104.5), or with thousands separators ("1,250" is 1250); spaces at either end are ignored.
 
 **Money prints** with a dollar sign, two decimals and a comma between thousands: "$50.00", "$1,250.00". A strike in the trade line prints without either sign or comma ("1100").
 
