@@ -113,6 +113,19 @@ export const GO_DESTINATIONS = {
 const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
 
 /**
+ * Addresses a viewer types from a video, where no link can be pressed (stock-analyst-platform#4776). Each
+ * spelling is listed whole, and matched in lower case with one trailing "/" taken off, so a phone's capitals
+ * still arrive. The destination is a literal on this site: nothing of the request is copied onto it, so tags
+ * a request carried are replaced by these.
+ *
+ * The redirect writes no row. The /book page it leads to is counted as any page view is, under these tags,
+ * and a row here as well would count the visit twice. A 302, so the address can get a page of its own later.
+ */
+const POTATO = "/book?utm_source=tiktok&utm_medium=typed&utm_campaign=potato";
+// Not exported: the runtime reads every export of this module as a handler.
+const TYPED_ADDRESSES = new Map(["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, POTATO]));
+
+/**
  * The site-wide Content-Security-Policy (stock-analyst-platform#2976, ADR 0810 build order
  * item 2, corrected by consult 0811 Amendment 1). Set here rather than in a static-assets
  * _headers file because the /go/* branch below never touches the asset pipeline at all —
@@ -400,6 +413,10 @@ export default {
     if (url.pathname === "/go/try" && isPreviewRobot(request)) {
       return withCsp(await previewPage(readTicker(url.searchParams), readShareTags(url.searchParams), env));
     }
+
+    // An address typed from a video (TYPED_ADDRESSES above): on to the tagged page, which does the counting.
+    const typed = TYPED_ADDRESSES.get(url.pathname.toLowerCase().replace(/\/$/, ""));
+    if (typed) return withCsp(new Response(null, { status: 302, headers: { location: typed } }));
 
     // MQ2 — a /go/* CTA click. Log, then 302 to the app forwarding only the named,
     // bounded keys `buildAppRedirect` enumerates — never the incoming query wholesale.

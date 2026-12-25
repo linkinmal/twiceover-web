@@ -976,3 +976,62 @@ describe("fetch — a blog address carrying a query", () => {
     expect(JSON.stringify(env.SITE_METRICS.writeDataPoint.mock.calls[0][0])).not.toContain("secret");
   });
 });
+
+// An address typed from a video, where no link can be pressed (stock-analyst-platform#4776).
+describe("fetch — an address typed from a video", () => {
+  const TAGGED = "/book?utm_source=tiktok&utm_medium=typed&utm_campaign=potato";
+  const html = () => new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
+  const fakeEnv = (status = 404) => ({
+    SITE_METRICS: { writeDataPoint: vi.fn() },
+    ASSETS: { fetch: vi.fn(async () => new Response("x", { status, headers: { "content-type": "text/html" } })) },
+  });
+
+  // As a phone types it: a capital first letter, caps lock, a trailing slash, the usual misspellings.
+  it.each(["/potato", "/Potato", "/POTATO", "/potato/", "/Potato/", "/potatoe", "/potatoes", "/Potatoes/", "/potatos"])(
+    "sends %s to the tagged book page, temporarily, with the site's policy, and counts nothing itself",
+    async (path) => {
+      const env = fakeEnv();
+      const response = await worker.fetch(new Request(`https://twiceover.io${path}`), env);
+
+      expect.soft(response.status).toBe(302);
+      expect.soft(response.headers.get("location")).toBe(TAGGED);
+      expect.soft(response.headers.get("content-security-policy")).toBe(EXPECTED_CSP);
+      expect.soft(env.ASSETS.fetch).not.toHaveBeenCalled();
+      expect.soft(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
+    },
+  );
+
+  it("copies nothing from the request: our tags replace the ones it arrived with", async () => {
+    const response = await worker.fetch(
+      new Request("https://twiceover.io/potato?utm_source=other&utm_campaign=x&next=https://evil.example/&ticker=NVDA"),
+      fakeEnv(),
+    );
+    expect(response.headers.get("location")).toBe(TAGGED);
+  });
+
+  it.each(["/potato/x", "/potat", "/potatoess", "/go/potato", "/book/potato"])(
+    "leaves %s to the assets, which answer 404, and counts nothing",
+    async (path) => {
+      const env = fakeEnv(404);
+      const response = await worker.fetch(new Request(`https://twiceover.io${path}`), env);
+
+      expect.soft(response.status).toBe(404);
+      expect.soft(env.ASSETS.fetch).toHaveBeenCalledTimes(1);
+      expect.soft(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
+    },
+  );
+
+  it("counts one visit for the two requests: a view of /book under the video's tags", async () => {
+    const env = fakeEnv();
+    env.ASSETS.fetch.mockImplementation(async () => html());
+
+    const first = await worker.fetch(new Request("https://twiceover.io/Potato"), env);
+    await worker.fetch(new Request(new URL(first.headers.get("location"), "https://twiceover.io/Potato")), env);
+
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
+    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({
+      blobs: ["/book", "", "tiktok", "typed", "potato", ""],
+      indexes: ["/book"],
+    });
+  });
+});
