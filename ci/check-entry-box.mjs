@@ -98,7 +98,7 @@ import { BLOG_SCRIPTS, BLOG_SCRIPT_PATTERN, SEARCH_DATA, SEARCH_SCRIPT, readSear
 // inline script reading a field stays barred below, and the Worker's `script-src 'self'`
 // admits no inline exception.
 // /book draws one of two pages (stock-analyst-platform#4707): static until the data file carries `sameDayFrom`,
-// and from then on the new page, whose stock box carries the home page's typeahead, one bundle. The data file says
+// and from then on the new page, whose stock box carries the home page's typeahead, one more bundle. The data file says
 // which, so a data-only pull request that turns the switch is checked against the page it builds.
 const bookSwitched = () => !!JSON.parse(readFileSync(new URL("../src/data/book.json", import.meta.url), "utf8")).sameDayFrom;
 
@@ -106,9 +106,10 @@ const EXPECTED_SCRIPTS = {
   "404.html": { inline: 0, external: 0 },
   // The mobile app page (stock-analyst-platform#4598): badges, phones and the QR are drawn at build.
   "app/index.html": { inline: 0, external: 0 },
-  // The book's public record (stock-analyst-platform#4707): every row drawn at build. The typeahead comes with the
+  // The book's public record (stock-analyst-platform#4707): every row drawn at build. One script on both versions of
+  // the page keeps the visitor's own campaign tags (src/entry-utm.js); the typeahead comes with the
   // switch (above).
-  "book/index.html": { inline: 0, external: bookSwitched() ? 1 : 0 },
+  "book/index.html": { inline: 0, external: bookSwitched() ? 2 : 1 },
   "cookies/index.html": { inline: 0, external: 0 },
   "delete-account/index.html": { inline: 0, external: 0 },
   // The explainer pages (stock-analyst-platform#3829) are static: every picture is drawn at build.
@@ -255,6 +256,27 @@ function scanBundleTree(src, readAsset, rel, seen, failures) {
     }
     scanBundleTree(resolved, readAsset, rel, seen, failures);
   }
+}
+
+/**
+ * The bodies of a page's scripts and of every chunk they import, joined: what the page ships. A module two
+ * pages share is built into its own chunk, so a page's own scripts alone can miss it.
+ */
+export function shippedBy(html, readAsset) {
+  const queue = parseScripts(html).external.map((e) => e.src);
+  const bodies = [];
+  const seen = new Set();
+  for (const src of queue) {
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const body = readAsset(src) ?? "";
+    bodies.push(body);
+    for (const specifier of importSpecifiers(body).specifiers) {
+      const resolved = resolveSpecifier(src, specifier);
+      if (resolved !== null && EXTERNAL_SRC_SHAPE.test(resolved)) queue.push(resolved);
+    }
+  }
+  return bodies.join("\n");
 }
 
 /**
@@ -486,9 +508,11 @@ export function scanEntryForm(html) {
  * no web storage, no cookie. The network side is already covered by the bundle scan above.
  *
  * @param utmSource   the text of src/entry-utm.js
- * @param homeBundles the concatenated bodies of the scripts dist/index.html loads
+ * @param homeBundles what dist/index.html ships (shippedBy)
+ * @param bookBundles the same for dist/book/index.html, which carries the visitor's own tags too (#4707)
  */
-export function scanEntryUtm(utmSource, homeBundles) {
+export function scanEntryUtm(utmSource, homeBundles, bookBundles = null) {
+  const carries = (bundles) => bundles.includes("{1,64}$/") && bundles.includes("utm_campaign");
   const failures = [];
   const keys = 'export const ENTRY_UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];';
   const bound = "export const UTM_VALUE_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;";
@@ -504,7 +528,10 @@ export function scanEntryUtm(utmSource, homeBundles) {
   if (/\b(?:localStorage|sessionStorage|indexedDB|cookie)\b/.test(utmSource)) {
     failures.push(`[security] src/entry-utm.js must store nothing (no web storage, no cookie) — the tags travel on the GET and nowhere else`);
   }
-  if (!homeBundles.includes("{1,64}$/") || !homeBundles.includes("utm_campaign")) {
+  if (bookBundles !== null && !carries(bookBundles)) {
+    failures.push(`[security] the built /book page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into book.astro`);
+  }
+  if (!carries(homeBundles)) {
     failures.push(`[security] the built home page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into index.astro`);
   }
   return failures;
@@ -512,7 +539,8 @@ export function scanEntryUtm(utmSource, homeBundles) {
 
 /**
  * /book's stock box, from the switch day (stock-analyst-platform#4707). The home page's GET to /go/try, with the
- * book's own campaign tags as fixed fields: one typed field, `ticker`, three literal hidden ones, nothing else.
+ * book's own campaign tags as fixed fields: one typed field, `ticker`, three literal hidden ones, and the button's
+ * `at=record` naming the press, nothing else. src/entry-utm.js may replace the three with the visitor's own at load.
  */
 export function scanBookForm(html) {
   const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
@@ -528,7 +556,10 @@ export function scanBookForm(html) {
     attr(tag, "type") === "hidden" ? `${attr(tag, "name")}=${attr(tag, "value")}` : attr(tag, "name"));
   const want = ["ticker", "utm_source=site", "utm_medium=book", "utm_campaign=record"];
   if (fields.join("&") !== want.join("&")) failures.push(`[security] book/index.html: the stock box may serialize ${want.join(", ")} and nothing else, got ${fields.join(", ")}`);
-  if (/<button\b[^>]*\s(?:formaction|formmethod|name)=/i.test(form)) failures.push("[security] book/index.html: the stock box's button may carry no name and may not override the form");
+  const buttons = form.match(/<button\b[^>]*>/gi) ?? [];
+  if (buttons.length !== 1 || attr(buttons[0], "name") !== "at" || attr(buttons[0], "value") !== "record" || /\sform(?:action|method)=/i.test(buttons[0])) {
+    failures.push('[security] book/index.html: the stock box has one button, carrying exactly name="at" value="record", and it may not override the form');
+  }
   return failures;
 }
 
@@ -768,8 +799,8 @@ function main() {
 
   try {
     const utmSource = readFileSync(join(root, "src", "entry-utm.js"), "utf8");
-    const homeBundles = indexPage ? parseScripts(indexPage.html).external.map((e) => readAsset(e.src) ?? "").join("\n") : "";
-    failures.push(...scanEntryUtm(utmSource, homeBundles));
+    const homeBundles = indexPage ? shippedBy(indexPage.html, readAsset) : "";
+    failures.push(...scanEntryUtm(utmSource, homeBundles, bookPage ? shippedBy(bookPage.html, readAsset) : null));
   } catch {
     failures.push(`[structure] src/entry-utm.js not found — the campaign-tag check cannot run`);
   }

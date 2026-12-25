@@ -42,10 +42,11 @@ describe("the stocks a count can be asked about", () => {
     }
   });
 
-  it("each have a next report that is announced, with a day after its last one, or is not announced", () => {
+  it("each have a next report that is announced, with a day no earlier than its last one, or is not announced", () => {
     for (const s of all) {
       if (s.next.announced) {
-        expect.soft(isDay(s.next.date) && weekday(s.next.date) && s.next.date > s.reports[0].date, s.symbol).toBe(true);
+        // The same day: the report is in, and the next one is not announced yet.
+        expect.soft(isDay(s.next.date) && weekday(s.next.date) && s.next.date >= s.reports[0].date, s.symbol).toBe(true);
         expect.soft(["before the open", "after the close", null], s.symbol).toContain(s.next.timing);
       } else {
         expect.soft(s.next.date, s.symbol).toBeUndefined();

@@ -454,6 +454,7 @@ describe("fetch — a home-page press is recorded by its control", () => {
 
   it.each([
     ["/go/try?ticker=NVDA&at=box", "/go/try@box", "https://app.twiceover.io/?ticker=NVDA"],
+    ["/go/try?ticker=NVDA&utm_campaign=c&at=record", "/go/try@record", "https://app.twiceover.io/?utm_campaign=c&ticker=NVDA"],
     ["/go/connect?at=book", "/go/connect@book", "https://app.twiceover.io/#connection"],
     ["/go/connect?at=band&utm_source=x", "/go/connect@band", "https://app.twiceover.io/?utm_source=x#connection"],
   ])("marks %s sent from our own page, and never forwards `at`", async (url, path, location) => {

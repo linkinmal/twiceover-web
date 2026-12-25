@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { scanPages, scanBlogScripts, scanEntryForm, scanBookForm, scanWorkerSource, scanEntryUtm } from "./check-entry-box.mjs";
+import { scanPages, scanBlogScripts, scanEntryForm, scanBookForm, scanWorkerSource, scanEntryUtm, shippedBy } from "./check-entry-box.mjs";
 
 // The gate's own mutation tests (Security consult 0811: "a gate whose only proof is 'the
 // current build passes' is unfalsifiable by the gate itself"). Every negative case below
@@ -234,7 +234,7 @@ describe("scanPages — inline handlers", () => {
 
 // stock-analyst-platform#4707: /book's stock box, from the switch day.
 describe("scanBookForm", () => {
-  const form = ({ open = 'action="/go/try" method="get"', extra = "", button = 'type="submit"' } = {}) =>
+  const form = ({ open = 'action="/go/try" method="get"', extra = "", button = 'type="submit" name="at" value="record"' } = {}) =>
     `<form class="entry-box" id="entry-form" ${open}><label for="entry-ticker">A stock</label><input id="entry-ticker" name="ticker" type="text" /><input type="hidden" name="utm_source" value="site" /><input type="hidden" name="utm_medium" value="book" /><input type="hidden" name="utm_campaign" value="record" />${extra}<button ${button}>Analyze</button></form>`;
 
   it("passes the box as drawn", () => {
@@ -247,7 +247,9 @@ describe("scanBookForm", () => {
     ["a second typed field", { extra: '<input name="email" />' }],
     ["a fourth hidden field", { extra: '<input type="hidden" name="uid" value="1" />' }],
     ["a select", { extra: '<select name="x"></select>' }],
-    ["a button that overrides the form", { button: 'type="submit" formaction="https://example.com"' }],
+    ["a button that overrides the form", { button: 'type="submit" name="at" value="record" formaction="https://example.com"' }],
+    ["a button that names no press", { button: 'type="submit"' }],
+    ["a button that names another", { button: 'type="submit" name="at" value="box"' }],
   ])("fails %s", (_name, over) => {
     expect(scanBookForm(form(over))).not.toEqual([]);
   });
@@ -560,6 +562,27 @@ describe("scanEntryUtm — the campaign tags the home page carries (#4715)", () 
   });
 
   it("fails when the home page's scripts do not carry the module", () => {
-    expect(scanEntryUtm(real, "console.log('inert');")).toEqual([expect.stringMatching(/not wired/)]);
+    expect(scanEntryUtm(real, "console.log('inert');")).toEqual([expect.stringMatching(/not wired into index\.astro/)]);
+  });
+
+  it("fails when /book's scripts do not carry it (#4707)", () => {
+    expect.soft(scanEntryUtm(real, bundle, bundle)).toEqual([]);
+    expect.soft(scanEntryUtm(real, bundle, "console.log('inert');")).toEqual([expect.stringMatching(/not wired into book\.astro/)]);
+  });
+});
+
+describe("shippedBy — what a page's scripts ship, shared chunks included (#4707)", () => {
+  const assets = {
+    "/_astro/page.js": 'import{a}from"./shared.js";a()',
+    "/_astro/shared.js": 'import"./leaf.js";const k="SHARED"',
+    "/_astro/leaf.js": 'const k="LEAF";import("./page.js")',
+  };
+  const read = (src) => assets[src] ?? null;
+
+  it("follows a page's imports, once each, and reads nothing for a page with no script", () => {
+    const out = shippedBy('<script type="module" src="/_astro/page.js"></script>', read);
+    expect.soft(out).toContain("SHARED");
+    expect.soft(out.match(/LEAF/g)).toHaveLength(1);
+    expect.soft(shippedBy("<p></p>", read)).toBe("");
   });
 });

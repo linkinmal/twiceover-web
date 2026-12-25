@@ -454,7 +454,7 @@ describe("every row the desk can write", () => {
       expect(() => book([{ ...SHAPES.sharesByHand, t }])).not.toThrow();
       expect(analysisHref(t)).toBeNull();
     }
-    expect(analysisHref("AAA")).toContain("ticker=AAA");
+    expect(analysisHref("AAA")).toBe("/go/try?ticker=AAA&utm_source=site&utm_medium=book&utm_campaign=record&at=record");
   });
 
   it("does not count an add or an adjustment as a trade waiting", () => {
