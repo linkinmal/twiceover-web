@@ -62,6 +62,7 @@ describe("scripts/deploy.sh and the stock pages' switches", () => {
   it.each([
     [{ ANALYSIS_PREVIEW: "1" }, "ANALYSIS_PREVIEW is set"],
     [{ ANALYSIS_DATA_DIR: "test-fixtures/analysis/records" }, "ANALYSIS_DATA_DIR is set"],
+    [{ EXAMPLE_DAY: "2026-12-24" }, "EXAMPLE_DAY is set"],
   ])("refuses to run with %o, before it starts anything", (env, why) => {
     const r = runGuarded(env);
     expect.soft(r.status).toBe(1);

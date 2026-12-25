@@ -4,7 +4,7 @@
 // app's own masthead and ends at its tab bar. The frame binds the `phone` token group (site.css), so
 // a change to the frame is a token change, never an override here. Every figure is the site fixture's
 // (`charts/phone-screens.mjs`).
-import { OPTION_TARGET_PCT, PORTFOLIO, RULE_MARK, TICKER, signedMoney } from "../charts/site-fixture.mjs";
+import { EXAMPLE, OPTION_TARGET_PCT, PORTFOLIO, RULE_MARK, TICKER, signedMoney } from "../charts/site-fixture.mjs";
 import { analysisScreen, positionScreen } from "../charts/phone-screens.mjs";
 
 interface Props {
@@ -16,7 +16,7 @@ const { screen, class: extra } = Astro.props;
 const LABELS = {
   portfolio: "TwiceOver on a phone, showing Your Portfolio with each position and the rule it is nearest",
   position: `TwiceOver on a phone, showing an ${TICKER} bull call spread against its ${OPTION_TARGET_PCT}% option target`,
-  analysis: `TwiceOver on a phone, showing the analysis of ${TICKER} with its three projected prices`,
+  analysis: `TwiceOver on a phone, showing the analysis of ${TICKER} with its ${EXAMPLE.dated ? "" : "three "}projected prices`,
 };
 const position = screen === "position" ? positionScreen() : null;
 const analysis = screen === "analysis" ? analysisScreen() : null;
@@ -75,7 +75,7 @@ const analysis = screen === "analysis" ? analysisScreen() : null;
             <line class="phone__plot-zero" x1="8" y1="104" x2="248" y2="104" />
             <polyline class="phone__plot-line" points={analysis.history} />
             <circle class="phone__plot-dot" cx={analysis.today.x} cy={analysis.today.y} r="3" />
-            <text class="phone__plot-today" x={analysis.today.x - 6} y={analysis.today.y - 10}>TODAY</text>
+            <text class="phone__plot-today" x={analysis.today.x - 6} y={analysis.today.y - 10}>{analysis.day}</text>
             <polyline class="phone__plot-projection" points={analysis.projection} />
             {analysis.projected.map((p) => <circle class="phone__plot-horizon" cx={p.x} cy={p.y} r="2.6" />)}
           </svg>

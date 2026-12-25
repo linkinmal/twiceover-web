@@ -5,7 +5,6 @@
  *
  * The build writes to a temp folder (`--outDir`), never to dist/, and only ever reads the fixture folder.
  */
-import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,31 +15,31 @@ import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
 import { TOPIC_LABELS } from "../src/blog/labels.mjs";
 import { PLAYABLES, otherPlayables, playablesNewestFirst } from "../src/blog/playables.mjs";
 import { LOOKS } from "../src/blog/vocabulary.mjs";
-import { oneBuildAtATime } from "./one-build.mjs";
+import { oneBuildAtATime, runNode } from "./one-build.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const astro = join(root, "node_modules/astro/astro.js");
 
 function build(env) {
   const out = mkdtempSync(join(tmpdir(), "blog-build-"));
-  return oneBuildAtATime(root, () => {
-    const tokens = spawnSync(process.execPath, ["scripts/build-tokens.mjs"], { cwd: root, encoding: "utf8" });
+  return oneBuildAtATime(root, async () => {
+    const tokens = await runNode(["scripts/build-tokens.mjs"], { cwd: root });
     if (tokens.status !== 0) throw new Error(tokens.stderr);
-    const scripts = spawnSync(process.execPath, ["scripts/build-blog-scripts.mjs"], { cwd: root, encoding: "utf8" });
+    const scripts = await runNode(["scripts/build-blog-scripts.mjs"], { cwd: root });
     if (scripts.status !== 0) throw new Error(scripts.stderr);
-    const r = spawnSync(process.execPath, [astro, "build", "--outDir", out], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", timeout: 120000 });
+    const r = await runNode([astro, "build", "--outDir", out], { cwd: root, env: { ...process.env, ...env }, timeout: 120000 });
     if (r.status !== 0) throw new Error(`astro build failed:\n${r.stdout}\n${r.stderr}`);
     return out;
   });
 }
 const read = (dir, p) => readFileSync(join(dir, p), "utf8");
 const dom = (dir, p) => new JSDOM(read(dir, p)).window.document;
-const node = (script, ...args) => spawnSync(process.execPath, [join(root, script), ...args], { cwd: root, encoding: "utf8" });
+const node = (script, ...args) => runNode([join(root, script), ...args], { cwd: root });
 
 const FIXTURE = { BLOG_CONTENT_DIR: "test-fixtures/blog", BLOG_NOW: "2026-10-10T12:00:00Z" };
 let dist;
-beforeAll(() => {
-  dist = build(FIXTURE);
+beforeAll(async () => {
+  dist = await build(FIXTURE);
 }, 150000);
 
 describe("the routes the date gate leaves", () => {
@@ -131,12 +130,12 @@ describe("a post page", () => {
     expect.soft(d.querySelector("figure.photo figcaption").textContent).toMatch(/Source TwiceOver · Licence Own work/);
     expect.soft(doc().querySelector("figure"), "a post with no image has no figure").toBeNull();
   });
-  it("prints a picture we made (licence Own chart) with its description and no credit line", () => {
+  it("prints a picture we made (licence Own chart) with its description and no credit line", async () => {
     const posts = mkdtempSync(join(tmpdir(), "blog-own-chart-"));
     const first = readFileSync(join(root, "test-fixtures/blog/first-fixture-post.md"), "utf8");
     const image = 'image:\n  src: "/blog-images/fixture-chart.png"\n  alt: "The Dow, 19 October 1987"\n  source: "TwiceOver’s Earnings history section"\n  licence: "Own chart"\n';
     writeFileSync(join(posts, "own-chart-post.md"), first.replace(/^(hit: .*\n)/m, `$1${image}`));
-    const out = build({ BLOG_CONTENT_DIR: posts, BLOG_NOW: FIXTURE.BLOG_NOW });
+    const out = await build({ BLOG_CONTENT_DIR: posts, BLOG_NOW: FIXTURE.BLOG_NOW });
     const cap = dom(out, "blog/own-chart-post/index.html").querySelector("figure.photo figcaption");
     expect.soft(cap, "the figure and its caption render").not.toBeNull();
     expect.soft(cap.textContent).toBe("The Dow, 19 October 1987.");
@@ -828,64 +827,64 @@ describe("the feed and the sitemap", () => {
 
 // Each test spawns a whole gate over the built site: 1-5s on a CI runner, so the 5s default flaked (twiceover-web PR 222).
 describe("the gates over the built fixture site", { timeout: 30_000 }, () => {
-  it("passes the content gate, which reads every page, the door and the markup rules", () => {
-    const r = node("ci/check-content.mjs", "--dist", dist, "--content", join(root, "test-fixtures/blog"));
+  it("passes the content gate, which reads every page, the door and the markup rules", async () => {
+    const r = await node("ci/check-content.mjs", "--dist", dist, "--content", join(root, "test-fixtures/blog"));
     expect(r.stderr + r.stdout).toMatch(/Content check passed/);
     expect(r.status).toBe(0);
   });
-  it("passes the entry-box security gate, which holds blog pages to the fixed script list with no per-page row", () => {
-    const r = node("ci/check-entry-box.mjs", "--dist", dist);
+  it("passes the entry-box security gate, which holds blog pages to the fixed script list with no per-page row", async () => {
+    const r = await node("ci/check-entry-box.mjs", "--dist", dist);
     expect(r.stdout + r.stderr).toMatch(/Entry box security check passed: \d+ built page/);
     expect(r.status).toBe(0);
   });
-  it("fails the entry-box gate on a bundle the client files do not derive, and on a page that loads another page's bundle (known positives)", () => {
+  it("fails the entry-box gate on a bundle the client files do not derive, and on a page that loads another page's bundle (known positives)", async () => {
     const copy = mkdtempSync(join(tmpdir(), "blog-bundles-"));
     cpSync(dist, copy, { recursive: true });
     writeFileSync(join(copy, "js/blog-stray.js"), "void 0;");
-    const stray = node("ci/check-entry-box.mjs", "--dist", copy);
+    const stray = await node("ci/check-entry-box.mjs", "--dist", copy);
     expect.soft(stray.status).toBe(1);
     expect.soft(stray.stderr).toContain("/js/blog-stray.js: built but not derived");
     rmSync(join(copy, "js/blog-stray.js"));
     writeFileSync(join(copy, "js/blog-stray.js.map"), "{}");
-    expect.soft(node("ci/check-entry-box.mjs", "--dist", copy).stderr, "any blog-* file in dist/js is held to the list").toContain("/js/blog-stray.js.map: built but not derived");
+    expect.soft((await node("ci/check-entry-box.mjs", "--dist", copy)).stderr, "any blog-* file in dist/js is held to the list").toContain("/js/blog-stray.js.map: built but not derived");
     rmSync(join(copy, "js/blog-stray.js.map"));
     const p = "blog/play/coin/index.html";
     writeFileSync(join(copy, p), read(copy, p).replace("/js/blog-coin.js", "/js/blog-overnight-call.js"));
-    const wrong = node("ci/check-entry-box.mjs", "--dist", copy);
+    const wrong = await node("ci/check-entry-box.mjs", "--dist", copy);
     expect.soft(wrong.status).toBe(1);
     expect.soft(wrong.stderr).toContain("loads /js/blog-overnight-call.js, which is not this page's own bundle");
   });
-  it("passes the isolation gate, with blog pages present so its blindness controls run", () => {
-    const r = node("ci/blog-isolation.mjs", "--dist", dist);
+  it("passes the isolation gate, with blog pages present so its blindness controls run", async () => {
+    const r = await node("ci/blog-isolation.mjs", "--dist", dist);
     // eleven blog pages are not playables (the fixture site, the two hubs among them); each playable adds one
     expect(r.stdout).toMatch(new RegExp(`Blog isolation check passed: \\d+ site page\\(s\\) carry no blog styles; ${11 + PLAYABLES.length} blog page\\(s\\)`));
     expect(r.status).toBe(0);
   });
-  it("fails the isolation gate when a site page is made to load the blog's stylesheet (known positive)", () => {
+  it("fails the isolation gate when a site page is made to load the blog's stylesheet (known positive)", async () => {
     const copy = mkdtempSync(join(tmpdir(), "blog-iso-"));
     cpSync(dist, copy, { recursive: true });
     const blogCss = /href="(\/_astro\/[^"]+\.css)"/.exec(read(copy, "blog/index.html"))[1];
     const terms = read(copy, "terms/index.html").replace("</head>", `<link rel="stylesheet" href="${blogCss}"></head>`);
     writeFileSync(join(copy, "terms/index.html"), terms);
-    const r = node("ci/blog-isolation.mjs", "--dist", copy);
+    const r = await node("ci/blog-isolation.mjs", "--dist", copy);
     expect.soft(r.status).toBe(1);
     expect.soft(r.stderr).toContain("terms/index.html: a page outside /blog loads the blog's styles");
   });
-  it("fails the content gate when a post page gains an inline script (known positive)", () => {
+  it("fails the content gate when a post page gains an inline script (known positive)", async () => {
     const copy = mkdtempSync(join(tmpdir(), "blog-content-"));
     cpSync(dist, copy, { recursive: true });
     const p = "blog/first-fixture-post/index.html";
     writeFileSync(join(copy, p), read(copy, p).replace("</body>", "<script>alert(1)</script></body>"));
-    const r = node("ci/check-content.mjs", "--dist", copy, "--content", join(root, "test-fixtures/blog"));
+    const r = await node("ci/check-content.mjs", "--dist", copy, "--content", join(root, "test-fixtures/blog"));
     expect.soft(r.status).toBe(1);
     expect.soft(r.stderr).toContain("inline script");
   });
-  it("fails the content gate when a page in a subfolder states a charge without the tax wording, not a price alone", () => {
+  it("fails the content gate when a page in a subfolder states a charge without the tax wording, not a price alone", async () => {
     const copy = mkdtempSync(join(tmpdir(), "blog-charge-"));
     cpSync(dist, copy, { recursive: true });
     const p = "in-app/terms/index.html";
     writeFileSync(join(copy, p), read(copy, p).replace("</main>", "<p>Core is $39 a month.</p><p>Your card is charged $39 on day 15.</p></main>"));
-    const r = node("ci/check-content.mjs", "--dist", copy, "--content", join(root, "test-fixtures/blog"));
+    const r = await node("ci/check-content.mjs", "--dist", copy, "--content", join(root, "test-fixtures/blog"));
     expect.soft(r.status).toBe(1);
     expect.soft(r.stderr).toContain('[CHARGE] in-app/terms/index.html: a charge without "plus any applicable sales tax" — "Your card is charged $39 on day 15."');
     expect.soft(r.stderr, "a price stated without a charge owes nothing").not.toContain("Core is $39 a month.");
@@ -893,13 +892,13 @@ describe("the gates over the built fixture site", { timeout: 30_000 }, () => {
 });
 
 describe("a build with no published post", () => {
-  it("has no /blog, no feed and no blog address in the sitemap, and still passes both gates", () => {
-    const empty = build({ BLOG_CONTENT_DIR: "test-fixtures/blog", BLOG_NOW: "2020-01-01T00:00:00Z" });
+  it("has no /blog, no feed and no blog address in the sitemap, and still passes both gates", async () => {
+    const empty = await build({ BLOG_CONTENT_DIR: "test-fixtures/blog", BLOG_NOW: "2020-01-01T00:00:00Z" });
     expect.soft(existsSync(join(empty, "blog")), "blog folder").toBe(false);
     expect.soft(read(empty, "sitemap-0.xml")).not.toContain("/blog");
-    expect.soft(node("ci/check-content.mjs", "--dist", empty, "--content", join(root, "test-fixtures/blog")).status).toBe(0);
-    expect.soft(node("ci/blog-isolation.mjs", "--dist", empty).status).toBe(0);
-    const entry = node("ci/check-entry-box.mjs", "--dist", empty);
+    expect.soft((await node("ci/check-content.mjs", "--dist", empty, "--content", join(root, "test-fixtures/blog"))).status).toBe(0);
+    expect.soft((await node("ci/blog-isolation.mjs", "--dist", empty)).status).toBe(0);
+    const entry = await node("ci/check-entry-box.mjs", "--dist", empty);
     expect.soft(entry.stderr + entry.stdout, "the bundles ship, no playable page does").toMatch(/Entry box security check passed/);
     expect.soft(entry.status).toBe(0);
   }, 150000);
