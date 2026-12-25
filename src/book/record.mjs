@@ -9,7 +9,8 @@
  * renders, and a row that is not due is not rendered, whatever the file says.
  *
  * `score` is the book's figure against the S&P 500, one point a day: two figures per $100 and counts of trades,
- * never a price, a size or an account figure. It, and `sameDayFrom`, are in the file only from the switch day.
+ * never a price, a size or an account figure. It is in the file whether or not the record is switched to same-day:
+ * /potato shows it (stock-analyst-platform#4776), and /book only from the switch. `sameDayFrom` is written from its day.
  *
  * The schema is strict. A key the contract does not name (a size, an order number, an account figure)
  * fails the build, so nothing private reaches the page by being copied along with a row.
@@ -164,8 +165,9 @@ function refuseSwitchDay({ sameDayFrom: from, rows }, today, shown) {
  * calendar and the same rule as the page, so a row that is not due never reaches the file, and so never reaches
  * this public repository.
  *
- * From the switch day the file also carries the switch and the score. A row filled today is then left out
- * altogether until 16:00: it is not "waiting". Before that day the file is what it always was.
+ * The file carries the score's points to the last close, on ten days too: a point names no trade, and Growth tells the
+ * same figure in public each week (stock-analyst-platform#4776). From the switch day it also carries the switch, and a
+ * row filled today is then left out altogether until 16:00: it is not "waiting".
  *
  * Switching releases every waiting row, and nothing published here can be taken back. So the first publish with a
  * switch takes a `sameDayFrom` of that New York day, or a later one, which releases nothing yet; an earlier one is
@@ -196,10 +198,10 @@ export function bookFile(ledger, at, score = [], published) {
   if (switched) {
     file.sameDayFrom = ledger.sameDayFrom;
     if (ledger.sameDayUntil != null) file.sameDayUntil = ledger.sameDayUntil;
-    // Copied whole, as rows are: a key the contract does not name stops the file.
-    const points = score.filter((p) => p.date < now.day || (p.date === now.day && now.afterClose));
-    if (points.length) file.score = points;
   }
+  // Copied whole, as rows are: a key the contract does not name stops the file.
+  const points = score.filter((p) => p.date < now.day || (p.date === now.day && now.afterClose));
+  if (points.length) file.score = points;
   const lost = (published?.score ?? []).map((p) => p.date).filter((d) => !file.score?.some((p) => p.date === d));
   if (lost.length) {
     throw new Error(`the published score has ${lost.join(", ")} and this one does not: a missing or stale score.json would take down days already shown`);

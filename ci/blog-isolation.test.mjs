@@ -68,3 +68,16 @@ describe("checkIsolation — the scan is not blind", () => {
     expect(f.join("\n")).toMatch(/control: the home page's CSS carries no site sentinel/);
   });
 });
+
+// stock-analyst-platform#4776: /potato is set in one blog face by design, and in nothing else of the blog's.
+describe("a page's own declared face", () => {
+  const face = `<style>@font-face{font-family:"Big Shoulders Display";src:url("/fonts/big-shoulders-display-latin-wght-normal.woff2")}</style>`;
+  const blog = { files: ["big-shoulders-display-latin-wght-normal", "fraunces-latin-opsz-normal"], families: ["Big Shoulders Display", "Fraunces"] };
+  const check = (rel, html) => checkIsolation({ pages: [{ rel, html }], readCss, blogOnly: blog });
+
+  it("is let through on that page alone, and lets nothing else through with it", () => {
+    expect.soft(check("potato/index.html", face)).toEqual([]);
+    expect.soft(check("pricing/index.html", face)).toHaveLength(1);
+    expect.soft(check("potato/index.html", face + link("/_astro/blog.css"))).toEqual([expect.stringContaining("Fraunces")]);
+  });
+});

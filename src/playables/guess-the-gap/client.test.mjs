@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { init } from "./client.mjs";
+import { init, startSet } from "./client.mjs";
+import { REPORT_SETS } from "./guess-gap-reports.mjs";
 import { QUESTION, answerHtml, endTitle, givenHtml, lessonBig, meterHtml, tallyHtml, whyText } from "./guess-gap-view.mjs";
 
 // Invented figures; the baked-in set is checked in guess-gap-reports.test.mjs.
@@ -126,5 +127,30 @@ describe("the Guess the gap block script", () => {
     play([1, 1, 1, 1, 1]);
     click(q("[data-again]"));
     expect.soft(api.state().setIdx).toBe(0);
+  });
+});
+
+// stock-analyst-platform#4776: the videos that end on twiceover.io/gap have just told Apple's and Oracle's answers.
+describe("a viewer from /gap", () => {
+  const GAP = "?utm_source=short-video&utm_medium=typed&utm_campaign=gap";
+
+  it("starts on five reports without the two the videos told, and still reaches all 25", () => {
+    const start = startSet(GAP);
+    expect.soft(REPORT_SETS[start].map((r) => r.company)).not.toEqual(expect.arrayContaining(["Apple"]));
+    expect.soft(REPORT_SETS[start].map((r) => r.company)).not.toEqual(expect.arrayContaining(["Oracle"]));
+    const root = served();
+    const api = init(root, { start });
+    expect.soft(root.querySelector("[data-given]").innerHTML).toBe(givenHtml(REPORT_SETS[start][0]));
+    const seen = new Set([start]);
+    for (let n = 1; n < REPORT_SETS.length; n++) {
+      click(root.querySelector("[data-again]"));
+      seen.add(api.state().setIdx);
+    }
+    expect.soft(seen.size).toBe(REPORT_SETS.length);
+  });
+
+  it("changes nothing for anybody else", () => {
+    for (const search of ["", "?utm_campaign=potato", "?utm_source=gap", "?utm_campaign=gap%20"]) expect.soft(startSet(search)).toBe(0);
+    expect.soft(startSet(GAP, [[{ company: "Apple" }]])).toBe(0);
   });
 });

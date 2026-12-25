@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { scanPages, scanBlogScripts, scanEntryForm, scanBookForm, scanWorkerSource, scanEntryUtm, shippedBy } from "./check-entry-box.mjs";
+import { scanPages, scanBlogScripts, scanEntryForm, BOOK_BOX, POTATO_BOX, scanTaggedForm, scanWorkerSource, scanEntryUtm, shippedBy } from "./check-entry-box.mjs";
 
 // The gate's own mutation tests (Security consult 0811: "a gate whose only proof is 'the
 // current build passes' is unfalsifiable by the gate itself"). Every negative case below
@@ -233,7 +233,8 @@ describe("scanPages — inline handlers", () => {
 });
 
 // stock-analyst-platform#4707: /book's stock box, from the switch day.
-describe("scanBookForm", () => {
+describe("scanTaggedForm, /book", () => {
+  const scanBookForm = (html) => scanTaggedForm(html, BOOK_BOX);
   const form = ({ open = 'action="/go/try" method="get"', extra = "", button = 'type="submit" name="at" value="record"' } = {}) =>
     `<form class="entry-box" id="entry-form" ${open}><label for="entry-ticker">A stock</label><input id="entry-ticker" name="ticker" type="text" /><input type="hidden" name="utm_source" value="site" /><input type="hidden" name="utm_medium" value="book" /><input type="hidden" name="utm_campaign" value="record" />${extra}<button ${button}>Analyze</button></form>`;
 
@@ -257,6 +258,14 @@ describe("scanBookForm", () => {
   it("fails a page with no box, or two", () => {
     expect(scanBookForm("<p></p>")).not.toEqual([]);
     expect(scanBookForm(form() + form())).not.toEqual([]);
+  });
+
+  // stock-analyst-platform#4776: the same box on /potato, held to its own words.
+  it("holds /potato's box to the video's tags and its own press", () => {
+    const potato = form({ button: 'type="submit" name="at" value="potato"' }).replace('"site"', '"short-video"').replace('"book"', '"typed"').replace('value="record"', 'value="potato"');
+    expect.soft(scanTaggedForm(potato, POTATO_BOX)).toEqual([]);
+    expect.soft(scanTaggedForm(potato.replace('"short-video"', '"site"'), POTATO_BOX)).toEqual([expect.stringMatching(/^\[security\] potato\/index\.html: the stock box may serialize/)]);
+    expect.soft(scanTaggedForm(form(), POTATO_BOX)).toHaveLength(2);
   });
 });
 
@@ -566,8 +575,8 @@ describe("scanEntryUtm — the campaign tags the home page carries (#4715)", () 
   });
 
   it("fails when /book's scripts do not carry it (#4707)", () => {
-    expect.soft(scanEntryUtm(real, bundle, bundle)).toEqual([]);
-    expect.soft(scanEntryUtm(real, bundle, "console.log('inert');")).toEqual([expect.stringMatching(/not wired into book\.astro/)]);
+    expect.soft(scanEntryUtm(real, bundle, { "book.astro": bundle })).toEqual([]);
+    expect.soft(scanEntryUtm(real, bundle, { "book.astro": "console.log('inert');", "potato.astro": bundle })).toEqual([expect.stringMatching(/not wired into book\.astro/)]);
   });
 });
 

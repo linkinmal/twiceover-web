@@ -120,6 +120,9 @@ const EXPECTED_SCRIPTS = {
   "in-app/cookies/index.html": { inline: 0, external: 0 },
   "in-app/privacy/index.html": { inline: 0, external: 0 },
   "in-app/terms/index.html": { inline: 0, external: 0 },
+  // The page after a video (stock-analyst-platform#4776): one bundle, holding the stock box's typeahead and guard
+  // (src/potato/box.js) and the visitor's own campaign tags (src/entry-utm.js).
+  "potato/index.html": { inline: 0, external: 1 },
   "pricing/index.html": { inline: 0, external: 0 },
   "privacy/index.html": { inline: 0, external: 0 },
   "refunds/index.html": { inline: 0, external: 0 },
@@ -509,9 +512,10 @@ export function scanEntryForm(html) {
  *
  * @param utmSource   the text of src/entry-utm.js
  * @param homeBundles what dist/index.html ships (shippedBy)
- * @param bookBundles the same for dist/book/index.html, which carries the visitor's own tags too (#4707)
+ * @param others the same for each other page that carries the visitor's own tags, by the file that wires it: /book
+ *   (#4707), /potato and the game /gap leads to (#4776)
  */
-export function scanEntryUtm(utmSource, homeBundles, bookBundles = null) {
+export function scanEntryUtm(utmSource, homeBundles, others = {}) {
   const carries = (bundles) => bundles.includes("{1,64}$/") && bundles.includes("utm_campaign");
   const failures = [];
   const keys = 'export const ENTRY_UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];';
@@ -528,8 +532,8 @@ export function scanEntryUtm(utmSource, homeBundles, bookBundles = null) {
   if (/\b(?:localStorage|sessionStorage|indexedDB|cookie)\b/.test(utmSource)) {
     failures.push(`[security] src/entry-utm.js must store nothing (no web storage, no cookie) — the tags travel on the GET and nowhere else`);
   }
-  if (bookBundles !== null && !carries(bookBundles)) {
-    failures.push(`[security] the built /book page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into book.astro`);
+  for (const [file, bundles] of Object.entries(others)) {
+    if (!carries(bundles)) failures.push(`[security] the scripts of the page ${file} builds do not carry the entry-utm bound — src/entry-utm.js is not wired into ${file}`);
   }
   if (!carries(homeBundles)) {
     failures.push(`[security] the built home page's scripts do not carry the entry-utm bound — src/entry-utm.js is not wired into index.astro`);
@@ -541,24 +545,28 @@ export function scanEntryUtm(utmSource, homeBundles, bookBundles = null) {
  * /book's stock box, from the switch day (stock-analyst-platform#4707). The home page's GET to /go/try, with the
  * book's own campaign tags as fixed fields: one typed field, `ticker`, three literal hidden ones, and the button's
  * `at=record` naming the press, nothing else. src/entry-utm.js may replace the three with the visitor's own at load.
+ * /potato's box is the same with its own words (stock-analyst-platform#4776).
  */
-export function scanBookForm(html) {
+export const BOOK_BOX = { rel: "book/index.html", tags: ["utm_source=site", "utm_medium=book", "utm_campaign=record"], at: "record" };
+export const POTATO_BOX = { rel: "potato/index.html", tags: ["utm_source=short-video", "utm_medium=typed", "utm_campaign=potato"], at: "potato" };
+
+export function scanTaggedForm(html, { rel, tags, at }) {
   const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) ?? [];
-  if (forms.length !== 1) return [`[structure] book/index.html: expected exactly 1 <form> from the switch day, found ${forms.length}`];
+  if (forms.length !== 1) return [`[structure] ${rel}: expected exactly 1 <form>, found ${forms.length}`];
   const [form] = forms;
   const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1] ?? null;
   const open = form.match(/<form\b[^>]*>/i)[0];
   const failures = [];
   if (attr(open, "action") !== "/go/try" || attr(open, "method") !== "get") {
-    failures.push(`[security] book/index.html: the stock box is a GET to "/go/try" and nothing else, got ${attr(open, "method")} ${attr(open, "action")}`);
+    failures.push(`[security] ${rel}: the stock box is a GET to "/go/try" and nothing else, got ${attr(open, "method")} ${attr(open, "action")}`);
   }
   const fields = (form.match(/<(?:input|select|textarea)\b[^>]*>/gi) ?? []).map((tag) =>
     attr(tag, "type") === "hidden" ? `${attr(tag, "name")}=${attr(tag, "value")}` : attr(tag, "name"));
-  const want = ["ticker", "utm_source=site", "utm_medium=book", "utm_campaign=record"];
-  if (fields.join("&") !== want.join("&")) failures.push(`[security] book/index.html: the stock box may serialize ${want.join(", ")} and nothing else, got ${fields.join(", ")}`);
+  const want = ["ticker", ...tags];
+  if (fields.join("&") !== want.join("&")) failures.push(`[security] ${rel}: the stock box may serialize ${want.join(", ")} and nothing else, got ${fields.join(", ")}`);
   const buttons = form.match(/<button\b[^>]*>/gi) ?? [];
-  if (buttons.length !== 1 || attr(buttons[0], "name") !== "at" || attr(buttons[0], "value") !== "record" || /\sform(?:action|method)=/i.test(buttons[0])) {
-    failures.push('[security] book/index.html: the stock box has one button, carrying exactly name="at" value="record", and it may not override the form');
+  if (buttons.length !== 1 || attr(buttons[0], "name") !== "at" || attr(buttons[0], "value") !== at || /\sform(?:action|method)=/i.test(buttons[0])) {
+    failures.push(`[security] ${rel}: the stock box has one button, carrying exactly name="at" value="${at}", and it may not override the form`);
   }
   return failures;
 }
@@ -795,12 +803,16 @@ function main() {
   else failures.push(...scanEntryForm(indexPage.html));
 
   const bookPage = pages.find((p) => p.rel === "book/index.html");
-  if (bookPage && bookSwitched()) failures.push(...scanBookForm(bookPage.html));
+  if (bookPage && bookSwitched()) failures.push(...scanTaggedForm(bookPage.html, BOOK_BOX));
+  const potatoPage = pages.find((p) => p.rel === POTATO_BOX.rel);
+  if (potatoPage) failures.push(...scanTaggedForm(potatoPage.html, POTATO_BOX)); // its absence fails scanPages
 
   try {
     const utmSource = readFileSync(join(root, "src", "entry-utm.js"), "utf8");
     const homeBundles = indexPage ? shippedBy(indexPage.html, readAsset) : "";
-    failures.push(...scanEntryUtm(utmSource, homeBundles, bookPage ? shippedBy(bookPage.html, readAsset) : null));
+    const gapPage = pages.find((p) => p.rel === "blog/play/guess-the-gap/index.html");
+    const others = { "book.astro": bookPage, "potato.astro": potatoPage, "guess-the-gap/client.mjs": gapPage };
+    failures.push(...scanEntryUtm(utmSource, homeBundles, Object.fromEntries(Object.entries(others).filter(([, p]) => p).map(([file, p]) => [file, shippedBy(p.html, readAsset)]))));
   } catch {
     failures.push(`[structure] src/entry-utm.js not found — the campaign-tag check cannot run`);
   }

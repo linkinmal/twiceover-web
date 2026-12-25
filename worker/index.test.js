@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   readUtm,
   refererOrigin,
@@ -979,41 +980,45 @@ describe("fetch — a blog address carrying a query", () => {
 
 // An address typed from a video, where no link can be pressed (stock-analyst-platform#4776).
 describe("fetch — an address typed from a video", () => {
-  const TAGGED = "/book?utm_source=short-video&utm_medium=typed&utm_campaign=potato";
+  const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap#gg-card";
   const html = () => new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
   const fakeEnv = (status = 404) => ({
     SITE_METRICS: { writeDataPoint: vi.fn() },
     ASSETS: { fetch: vi.fn(async () => new Response("x", { status, headers: { "content-type": "text/html" } })) },
   });
+  const get = (path, env, headers) => worker.fetch(new Request(`https://twiceover.io${path}`, { headers }), env);
 
   // As a phone types it: a capital first letter, caps lock, a trailing slash, the usual misspellings.
-  it.each(["/potato", "/Potato", "/POTATO", "/potato/", "/Potato/", "/potatoe", "/potatoes", "/Potatoes/", "/potatos"])(
-    "sends %s to the tagged book page, temporarily, with the site's policy, and counts nothing itself",
-    async (path) => {
-      const env = fakeEnv();
-      const response = await worker.fetch(new Request(`https://twiceover.io${path}`), env);
+  it.each([
+    ...["/Potato", "/POTATO", "/Potato/", "/potatoe", "/potatoes", "/Potatoes/", "/potatos"].map((path) => [path, "/potato"]),
+    ...["/gap", "/gap/", "/Gap", "/GAP", "/GAP/"].map((path) => [path, GAP]),
+  ])("sends %s to %s, temporarily, with the site's policy, and counts nothing itself", async (path, location) => {
+    const env = fakeEnv();
+    const response = await get(path, env);
 
-      expect.soft(response.status).toBe(302);
-      expect.soft(response.headers.get("location")).toBe(TAGGED);
-      expect.soft(response.headers.get("content-security-policy")).toBe(EXPECTED_CSP);
-      expect.soft(env.ASSETS.fetch).not.toHaveBeenCalled();
-      expect.soft(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
-    },
-  );
-
-  it("copies nothing from the request: our tags replace the ones it arrived with", async () => {
-    const response = await worker.fetch(
-      new Request("https://twiceover.io/potato?utm_source=other&utm_campaign=x&next=https://evil.example/&ticker=NVDA"),
-      fakeEnv(),
-    );
-    expect(response.headers.get("location")).toBe(TAGGED);
+    expect.soft(response.status).toBe(302);
+    expect.soft(response.headers.get("location")).toBe(location);
+    expect.soft(response.headers.get("content-security-policy")).toBe(EXPECTED_CSP);
+    expect.soft(env.ASSETS.fetch).not.toHaveBeenCalled();
+    expect.soft(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
   });
 
-  it.each(["/potato/x", "/potat", "/potatoess", "/go/potato", "/book/potato"])(
+  it("ends /gap on an id the game's card has", () => {
+    const card = readFileSync(new URL("../src/playables/guess-the-gap/GuessGap.astro", import.meta.url), "utf8");
+    expect(card).toContain(`<section class="blk play" id="${GAP.split("#")[1]}"`);
+  });
+
+  it("copies nothing from the request", async () => {
+    const query = "?utm_source=other&utm_campaign=x&next=https://evil.example/&ticker=NVDA";
+    expect.soft((await get(`/Potato${query}`, fakeEnv())).headers.get("location")).toBe("/potato");
+    expect.soft((await get(`/gap${query}`, fakeEnv())).headers.get("location")).toBe(GAP);
+  });
+
+  it.each(["/potato/x", "/potat", "/potatoess", "/go/potato", "/book/potato", "/gaps", "/gap/x"])(
     "leaves %s to the assets, which answer 404, and counts nothing",
     async (path) => {
       const env = fakeEnv(404);
-      const response = await worker.fetch(new Request(`https://twiceover.io${path}`), env);
+      const response = await get(path, env);
 
       expect.soft(response.status).toBe(404);
       expect.soft(env.ASSETS.fetch).toHaveBeenCalledTimes(1);
@@ -1021,17 +1026,29 @@ describe("fetch — an address typed from a video", () => {
     },
   );
 
-  it("counts one visit for the two requests: a view of /book under the video's tags", async () => {
+  it.each(["/potato", "/potato/"])("serves the page at %s, never a redirect to itself, and counts one view", async (path) => {
     const env = fakeEnv();
     env.ASSETS.fetch.mockImplementation(async () => html());
+    expect.soft((await get(path, env)).status).toBe(200);
+    expect.soft(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
+    expect.soft(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({ blobs: [path, "", "", "", "", ""], indexes: [path] });
+  });
 
-    const first = await worker.fetch(new Request("https://twiceover.io/Potato"), env);
-    await worker.fetch(new Request(new URL(first.headers.get("location"), "https://twiceover.io/Potato")), env);
+  it("counts one visit for the two requests of a misspelling, and of /gap under the video's tags", async () => {
+    for (const [typed, row] of [["/Potatoes", ["/potato", "", "", "", "", ""]], ["/Gap", ["/blog/play/guess-the-gap", "", "short-video", "typed", "gap", ""]]]) {
+      const env = fakeEnv();
+      env.ASSETS.fetch.mockImplementation(async () => html());
+      const first = await get(typed, env);
+      await get(first.headers.get("location"), env);
+      expect.soft(env.SITE_METRICS.writeDataPoint.mock.calls).toEqual([[{ blobs: row, indexes: [row[0]] }]]);
+    }
+  });
 
-    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
-    expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({
-      blobs: ["/book", "", "short-video", "typed", "potato", ""],
-      indexes: ["/book"],
-    });
+  it("names a press from the page, under its tags, and hands the app the stock and the tags alone", async () => {
+    const env = fakeEnv();
+    const press = "/go/try?ticker=nvda&utm_source=short-video&utm_medium=typed&utm_campaign=potato&at=potato";
+    const response = await get(press, env, { "sec-fetch-site": "same-origin" });
+    expect.soft(response.headers.get("location")).toBe("https://app.twiceover.io/?utm_source=short-video&utm_medium=typed&utm_campaign=potato&ticker=NVDA");
+    expect.soft(env.SITE_METRICS.writeDataPoint.mock.calls[0][0].blobs).toEqual(["/go/try@potato", "", "short-video", "typed", "potato", ""]);
   });
 });
