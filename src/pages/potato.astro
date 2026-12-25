@@ -1,0 +1,203 @@
+---
+// twiceover.io/potato (stock-analyst-platform#4776): the page a viewer reaches by typing the address a short video ends
+// on. A wall socket, the AI, stands on its score beside a potato that never trades, and holds up a stock box. The
+// approved design is ai-team/design/assets/potato-page-4776-2026-12-25 in stock-analyst-platform.
+//
+// Static, from src/data/book.json: src/potato/view.mjs decides what is true at the build's New York moment, and
+// src/potato/words.mjs says it. Only rows public now are drawn (src/book/rule.mjs). The daily scheduled build moves the
+// page on. No header, so no menu and no Sign up; noindex, out of the sitemap and linked from no page of ours, so its
+// visits are the videos' alone.
+import Base from "../layouts/Base.astro";
+import OutlookBand from "../components/OutlookBand.astro";
+import { READ_CAPTION } from "../charts/site-fixture.mjs";
+import data from "../data/book.json";
+import { newYorkMoment, parseBook } from "../book/record.mjs";
+import { scene } from "../potato/scene.mjs";
+import { view } from "../potato/view.mjs";
+import { figure, held, result, said, scoreLine, tally, threeHead, threeLead } from "../potato/words.mjs";
+
+const v = view(parseBook(data), newYorkMoment(new Date()));
+
+const TAGS = "utm_source=short-video&utm_medium=typed&utm_campaign=potato";
+const TRY = ["NVDA", "TSLA", "AAPL"];
+---
+<Base
+  title="An AI against a potato | TwiceOver"
+  description="TwiceOver’s AI puts real money on its own analysis. A potato does nothing. See who is ahead, and give it a stock."
+  image="/og-potato.png"
+  robots="noindex"
+  chrome="door"
+  preload={["big-shoulders-display-latin-wght-normal", "source-sans-3-latin-wght-normal"]}
+>
+  <div class="pt">
+    <section class="pt-wall">
+      <div class="pt-col">
+        <a class="pt-brand" href="/">TwiceOver</a>
+        <h1>{v.title}</h1>
+        <p class="pt-who">I’m TwiceOver’s AI. We put real money on what I say.</p>
+        <div class="pt-sign">
+          <h2>You know one stock better than I do.</h2>
+          <p>Type it in. I’ll say where I think it goes, with dates. <b>First one free. No account.</b></p>
+          {/* The home page's box, with the video's tags as fixed fields and `at=potato` naming the press
+              (ci/check-entry-box.mjs). A visitor's own tags replace the three at load. Its line sits between the box
+              and the list, so the open list never covers it. */}
+          <form class="pt-box symbol-combobox" id="entry-form" action="/go/try" method="get" novalidate>
+            <label class="visually-hidden" for="entry-ticker">A stock</label>
+            <input id="entry-ticker" name="ticker" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="A stock: NVDA" />
+            <input type="hidden" name="utm_source" value="short-video" />
+            <input type="hidden" name="utm_medium" value="typed" />
+            <input type="hidden" name="utm_campaign" value="potato" />
+            <button type="submit" name="at" value="potato">Analyze</button>
+            <p class="pt-say" role="status"></p>
+          </form>
+          <div class="pt-try"><span>Or try</span>{TRY.map((t) => <a href={`/go/try?ticker=${t}&${TAGS}&at=potato`}>{t}</a>)}</div>
+        </div>
+        <Fragment set:html={scene({ state: v.state, me: v.s && figure(v.s.per100) })} />
+      </div>
+      {v.s && <div class="pt-floor"><div class="pt-col"><p>{scoreLine(v.opened, v.s)}</p></div></div>}
+    </section>
+
+    <section class="pt-part">
+      <div class="pt-col">
+        <h2>This is what you get.</h2>
+        <p>Yours has three prices. It weighs the chart, the company, its sector and the economy, and each part opens to show why.</p>
+        <figure class="pt-shot">
+          <OutlookBand deck />
+          <figcaption>{READ_CAPTION}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    {v.three && (
+      <section class="pt-part">
+        <div class="pt-col">
+          <h2>{threeHead(v.three, v.delayed)}</h2>
+          {v.s && <p><b>{tally(v.opened, v.s)}</b></p>}
+          <ul class="pt-calls">
+            {v.three.map((c: any) => (
+              <li data-call={`${c.t}-${c.to}`}>
+                <div><b>{c.t}</b><span>{said(c)}</span><small>{held(c)}</small></div>
+                <div class="pt-res"><strong>{result(c)}</strong><small>per $100 at risk</small></div>
+              </li>
+            ))}
+          </ul>
+          <p class="pt-tally">{threeLead(v.opened, v.delayed)}</p>
+          <a class="pt-door" href={`/book?${TAGS}`}>See the whole record →</a>
+        </div>
+      </section>
+    )}
+
+    <section class="pt-part">
+      <div class="pt-col">
+        <h2>Tell me where I’m wrong.</h2>
+        <a class="pt-again" href="#entry-ticker">Type in your stock</a>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { carryVisitorUtm } from "../entry-utm.js";
+  import { mountPotatoBox } from "../potato/box.js";
+  // A visitor who arrived with campaign tags keeps theirs on every way on from here (bounded in src/entry-utm.js).
+  carryVisitorUtm(document);
+  mountPotatoBox();
+</script>
+
+<style is:global>
+  /* The one page outside the blog set in this face (ci/blog-isolation.mjs OWN_FACES). */
+  @font-face {
+    font-family: "Big Shoulders Display";
+    font-style: normal;
+    font-weight: 600 900;
+    font-display: swap;
+    src: url("/fonts/big-shoulders-display-latin-wght-normal.woff2") format("woff2-variations");
+  }
+  /* While the files are on their way: the phone's own face at each face's measured width, so every line breaks where
+     it will and the box does not move under a thumb. */
+  @font-face { font-family: "pt-show-wait"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 82%; }
+  @font-face { font-family: "pt-sans-wait"; font-weight: 400; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"); size-adjust: 92%; }
+  @font-face { font-family: "pt-sans-wait"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 89%; }
+
+  /* The character's colours belong to this page alone, never to the product's tokens. */
+  .pt { --pt-wall: #FF8FB8; --pt-ink: #1B1722; --pt-cord: #FF6A13; --pt-plate: #FFF7E4; --pt-show: "Big Shoulders Display", "pt-show-wait", "Arial Narrow", sans-serif; --font-family-sans: "Source Sans 3", "pt-sans-wait", -apple-system, sans-serif; font-family: var(--font-family-sans); line-height: 1.45; }
+  main:has(> .pt) { padding-block-end: 0; }
+  .pt-col { max-width: 528px; margin: 0 auto; padding: 0 16px; }
+  .pt-wall { background: var(--pt-wall); color: var(--pt-ink); border-bottom: 4px solid var(--pt-ink); }
+  .pt .pt-brand { display: inline-flex; align-items: center; min-height: 44px; font: 600 18px var(--font-family-serif); letter-spacing: -0.01em; color: var(--pt-ink); }
+  .pt h1 { margin: 0; text-align: center; text-wrap: balance; font: 900 clamp(36px, 11.6vw, 58px)/1 var(--pt-show); letter-spacing: 0.005em; color: #fff; -webkit-text-stroke: 8px var(--pt-ink); paint-order: stroke fill; }
+  .pt-who { margin: 8px auto 14px; text-align: center; text-wrap: balance; font-size: 16px; line-height: 1.35; font-weight: 600; }
+  .pt-sign { position: relative; z-index: 2; background: #fff; border: 4px solid var(--pt-ink); border-radius: 12px 17px 11px 16px/15px 11px 17px 12px; padding: 12px 12px 2px; }
+  .pt-sign h2 { margin: 0; text-wrap: balance; font: 900 clamp(20px, 6.4vw, 26px)/1.05 var(--pt-show); }
+  .pt-sign p { margin: 4px 0 0; font-size: 16px; line-height: 1.35; }
+  .pt-sign p b { white-space: nowrap; }
+  .pt-box { display: flex; flex-wrap: wrap; column-gap: 8px; margin-top: 10px; }
+  .pt-box input { flex: 1 1 0; min-width: 0; height: 54px; padding: 0 12px; border: 3px solid var(--pt-ink); border-radius: 10px; background: #fff; color: var(--pt-ink); font: 600 18px var(--font-family-mono); text-transform: uppercase; }
+  .pt-box input::placeholder { font: 400 18px var(--font-family-sans); text-transform: none; color: var(--color-text-muted); opacity: 1; }
+  .pt-box button { height: 54px; padding: 0 18px; border: 3px solid var(--pt-ink); border-radius: 10px; background: var(--pt-cord); color: var(--pt-ink); font: 700 18px var(--font-family-sans); cursor: pointer; }
+  .pt-box button:hover, .pt-again:hover { background: #FF8238; }
+  .pt-box button:active, .pt-again:active { transform: translateY(2px); }
+  .pt :focus-visible { outline: 3px solid var(--color-accent-default); outline-offset: 2px; }
+  /* Empty it has no height, and stays in the page so a screen reader hears it change. */
+  .pt-sign .pt-say { flex: 1 0 100%; margin: 0; font-weight: 700; }
+  .pt-sign .pt-say:not(:empty) { margin-top: 6px; }
+  .pt-try { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; margin-top: 2px; font-size: 15px; }
+  .pt .pt-try a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font: 700 16px var(--font-family-mono); color: var(--pt-ink); text-decoration: underline; text-underline-offset: 2px; }
+  .pt-box .symbol-combobox__listbox { top: calc(100% + 6px); max-width: none; padding: 6px; background: #fff; border: 3px solid var(--pt-ink); border-radius: 10px; box-shadow: none; }
+  .pt-box .symbol-combobox__option { gap: 12px; padding: 10px 8px; }
+  .pt-box .symbol-combobox__option-symbol { font-size: 16px; font-weight: 700; }
+  .pt-box .symbol-combobox__option-name { font-size: 16px; color: var(--pt-ink); }
+  /* The plinths run on under the floor. Cut there and not at the wall, so a long list is not cut with them. */
+  .pt-scene { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; clip-path: inset(-40px -40px 0); font-family: var(--font-family-sans); }
+  .pt-fig { font: 900 36px var(--pt-show); font-variant-numeric: tabular-nums; }
+  .pt-floor { background: var(--pt-plate); border-top: 4px solid var(--pt-ink); }
+  .pt-floor p { margin: 0; padding: 8px 0 10px; text-align: center; text-wrap: balance; font-size: 14px; line-height: 1.35; }
+
+  .pt-part { padding-top: 32px; }
+  .pt-part:last-child { padding-bottom: 40px; }
+  .pt-part h2 { margin: 0; font: 900 32px/1.05 var(--pt-show); text-wrap: balance; }
+  .pt-part p { margin: 6px 0 0; }
+  .pt-shot { margin: 14px 0 0; }
+  .pt-shot figcaption { margin-top: 8px; font-size: 14px; color: var(--color-text-muted); }
+  .pt-shot .proof__band { transform: none; box-shadow: none; }
+  .pt-shot .proof__band-hd { gap: 4px 16px; }
+  .pt-shot .proof__band-ttl { font-size: 20px; }
+  .pt-shot .k-chart { margin-top: 12px; }
+  .pt-shot .k-seg { stroke-width: 2.5; }
+  .pt-shot .k-dp { display: none; }
+  @container (max-width: 360px) {
+    .pt-shot .k-dk { display: none; }
+    .pt-shot .k-dp { display: block; }
+  }
+  .pt-calls { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  .pt-calls li { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 16px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong); border-radius: 12px; }
+  .pt-calls b { font: 700 18px var(--font-family-mono); display: block; }
+  .pt-calls span { display: block; line-height: 1.3; }
+  .pt-calls small { font-size: 14px; color: var(--color-text-muted); }
+  .pt-res { text-align: center; min-width: 112px; padding: 4px 8px 7px; border: 3px solid var(--pt-ink); border-radius: 9px 12px 8px 11px; background: #fff; }
+  .pt-res strong { display: block; font: 900 32px/1 var(--pt-show); }
+  .pt-calls .pt-res small { display: block; color: var(--pt-ink); line-height: 1; }
+  .pt-part .pt-tally { margin-top: 14px; }
+  .pt .pt-door { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .pt .pt-again { display: flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 14px; border: 3px solid var(--pt-ink); border-radius: 10px; background: var(--pt-cord); color: var(--pt-ink); font: 700 18px var(--font-family-sans); text-decoration: none; }
+  .pt .pt-again:hover { background: #FF8238; }
+
+  @media (max-width: 359px) {
+    .pt-box button { padding: 0 12px; }
+    .pt-part h2 { font-size: 28px; }
+  }
+  @media (min-width: 640px) {
+    .pt h1 { font-size: 64px; }
+    .pt-who { font-size: 18px; margin-bottom: 16px; }
+    .pt-sign { padding: 14px 18px 4px; }
+    .pt-sign h2 { font-size: 29px; }
+    .pt-floor p { font-size: 15px; }
+    .pt-part { padding-top: 48px; }
+    .pt-part:last-child { padding-bottom: 56px; }
+    .pt-part h2 { font-size: 40px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pt-face { animation: pt-look 4s 1.2s 1 both; }
+    @keyframes pt-look { 0%, 18%, 60%, 100% { transform: none; } 24%, 54% { transform: rotate(-3deg); } }
+  }
+</style>

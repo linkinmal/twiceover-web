@@ -115,15 +115,22 @@ const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
 /**
  * Addresses a viewer types from a video, where no link can be pressed (stock-analyst-platform#4776). Each
  * spelling is listed whole, and matched in lower case with one trailing "/" taken off, so a phone's capitals
- * still arrive. The destination is a literal on this site: nothing of the request is copied onto it, so tags
- * a request carried are replaced by these.
+ * still arrive. The destination is a literal on this site: nothing of the request is copied onto it.
  *
- * The redirect writes no row. The /book page it leads to is counted as any page view is, under these tags,
- * and a row here as well would count the visit twice. A 302, so the address can get a page of its own later.
+ * /potato is a page of its own (src/pages/potato.astro), counted under its own path; it puts the video's tags on its
+ * ways into the app itself. The other spellings lead to it. /gap leads to the guessing game, whose view is counted
+ * under the tags written here. A redirect writes no row, since the page it leads to is counted and a row here as well
+ * would count the visit twice. Each is a 302, so an address can lead somewhere else later.
  */
-const POTATO = "/book?utm_source=short-video&utm_medium=typed&utm_campaign=potato";
-// Not exported: the runtime reads every export of this module as a handler.
-const TYPED_ADDRESSES = new Map(["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, POTATO]));
+const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap";
+const TYPED_ADDRESSES = new Map([...["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, "/potato"]), ["/gap", GAP]]);
+
+/** Where a typed address leads, or undefined. Not exported: the runtime reads every export of this module as a handler. */
+function typedAddress(pathname) {
+  // The page itself; the assets answer both, and take the "/" off keeping any tags the visitor came with.
+  if (pathname === "/potato" || pathname === "/potato/") return undefined;
+  return TYPED_ADDRESSES.get(pathname.toLowerCase().replace(/\/$/, ""));
+}
 
 /**
  * The site-wide Content-Security-Policy (stock-analyst-platform#2976, ADR 0810 build order
@@ -374,10 +381,10 @@ export function campaignMayCross(searchParams) {
  * name. The entry box's button sends `at=box` on its GET; block 2's and the closing band's Connect links
  * carry `?at=book` and `?at=band`; a stock page's "Run it now" carries `at=analysis`; /book's analysis links
  * and stock box carry `at=record`, which still says the press came from there when the tags are the
- * visitor's own (#4707). `at` changes the metric's `path` and nothing else: buildAppRedirect copies named keys
+ * visitor's own (#4707); /potato's carry `at=potato` for the same reason (#4776). `at` changes the metric's `path` and nothing else: buildAppRedirect copies named keys
  * only, so it never reaches the app.
  */
-const OWN_PRESSES = { "/go/try": ["box", "analysis", "record"], "/go/connect": ["book", "band"] };
+const OWN_PRESSES = { "/go/try": ["box", "analysis", "record", "potato"], "/go/connect": ["book", "band"] };
 
 /**
  * The `path` a /go/* click is recorded under: `/go/connect@book` for a known control's press sent from
@@ -414,8 +421,8 @@ export default {
       return withCsp(await previewPage(readTicker(url.searchParams), readShareTags(url.searchParams), env));
     }
 
-    // An address typed from a video (TYPED_ADDRESSES above): on to the tagged page, which does the counting.
-    const typed = TYPED_ADDRESSES.get(url.pathname.toLowerCase().replace(/\/$/, ""));
+    // An address typed from a video (TYPED_ADDRESSES above): on to its page, which does the counting.
+    const typed = typedAddress(url.pathname);
     if (typed) return withCsp(new Response(null, { status: 302, headers: { location: typed } }));
 
     // MQ2 — a /go/* CTA click. Log, then 302 to the app forwarding only the named,

@@ -122,7 +122,7 @@ describe("the switch to a same-day record", () => {
   const SCORE = [point("2026-12-18", -7), point("2026-12-29", -6), point("2026-12-30", -4)];
   const tickers = (rows) => rows.map((r) => r.t);
 
-  it("leaves the file exactly as it was with no switch, and before the switch day, score and all", () => {
+  it("holds the same rows with no switch and before the switch day, and no word of the switch", () => {
     // The ledger as it stands the day before: it holds nothing filled later.
     const eve = ledger({ rows: ledger().rows.filter((r) => r.date <= "2026-12-29") });
     const { sameDayFrom, ...unset } = eve;
@@ -130,8 +130,23 @@ describe("the switch to a same-day record", () => {
     const plain = bookFile(unset, day);
     expect(plain.rows).toEqual([]);
     expect(Object.keys(plain)).toEqual(["opened", "asOf", "waiting", "rows"]);
-    expect(bookFile(unset, day, SCORE)).toEqual(plain);
-    expect(bookFile(eve, day, SCORE)).toEqual(plain);
+    expect(bookFile(eve, day)).toEqual(plain);
+    // The score comes with both (stock-analyst-platform#4776), and changes nothing else in the file.
+    const { score, ...rest } = bookFile(unset, day, SCORE);
+    expect(rest).toEqual(plain);
+    expect(bookFile(eve, day, SCORE)).toEqual({ ...rest, score });
+  });
+
+  it("writes the score to the last close before the switch, and nothing of a trade still waiting but its day", () => {
+    const eve = ledger({ sameDayFrom: undefined, rows: [fill("2026-12-28", "ZZWAIT")] });
+    const morning = bookFile(eve, at("2026-12-29T15:20:00Z"), SCORE);
+    expect(morning.score.map((p) => p.date)).toEqual(["2026-12-18"]); // that day's own point only after its close
+    expect(bookFile(eve, at("2026-12-29T21:00:00Z"), SCORE).score.map((p) => p.date)).toEqual(["2026-12-18", "2026-12-29"]);
+    expect(morning.rows).toEqual([]);
+    expect(morning.waiting).toEqual(["2026-12-28"]);
+    expect(JSON.stringify(morning)).not.toContain("ZZWAIT");
+    // A score that names a trade is refused, not copied.
+    expect(() => bookFile(eve, at("2026-12-29T15:20:00Z"), [{ ...SCORE[0], t: "ZZWAIT" }])).toThrow(/Unrecognized key/);
   });
 
   it("on the switch day copies every waiting row at once, and that day's own only from 16:00", () => {

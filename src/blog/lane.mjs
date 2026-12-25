@@ -84,7 +84,7 @@ export const BOOK_DATA = "src/data/book.json";
 export const BOOK_LIMITS = Object.freeze({ bytes: 500_000 });
 /** The file's top-level keys (src/book/record.mjs BookSchema; the build checks every field). */
 export const BOOK_KEYS = Object.freeze(["asOf", "opened", "rows", "sameDayFrom", "sameDayUntil", "score", "waiting"]);
-/** The keys that are there only from the switch day. Every other key is always there. */
+/** The keys that are not always there: the switch's two from its day, and the score once it has a point. */
 export const BOOK_SWITCH_KEYS = Object.freeze(["sameDayFrom", "sameDayUntil", "score"]);
 
 /** Whether a path is in a lane directory at all (allowed or not). */
@@ -312,7 +312,7 @@ export function bookDataProblems(bytes, now) {
   const keys = Object.keys(data).sort();
   const required = BOOK_KEYS.filter((k) => !BOOK_SWITCH_KEYS.includes(k));
   if (keys.some((k) => !BOOK_KEYS.includes(k)) || required.some((k) => !keys.includes(k))) {
-    return [`${show(BOOK_DATA)} has the keys ${show(keys.join(","))}; the contract's are ${required.join(",")}, and from the switch day ${BOOK_SWITCH_KEYS.join(",")}`];
+    return [`${show(BOOK_DATA)} has the keys ${show(keys.join(","))}; the contract's are ${required.join(",")}, and as they apply ${BOOK_SWITCH_KEYS.join(",")}`];
   }
   if (!Array.isArray(data.rows) || !Array.isArray(data.waiting)) return [`${show(BOOK_DATA)}: rows and waiting must be lists`];
   const at = newYorkMoment(now);

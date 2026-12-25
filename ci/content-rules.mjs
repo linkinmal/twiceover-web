@@ -731,6 +731,22 @@ export function sitemapLocs(xml) {
   return [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
 }
 
+/**
+ * TYPED — the page a viewer types from a video (stock-analyst-platform#4776) is counted as the videos' visits, so no
+ * other reader may be led to it: noindex, in no sitemap, and linked from no built page.
+ * @param {{rel: string, html: string}[]} pages
+ * @param {string[]} sitemaps  the built sitemap files' text
+ */
+export function typedPageFailures(pages, sitemaps) {
+  const page = pages.find((p) => p.rel === "potato/index.html");
+  if (!page) return ["[TYPED] potato/index.html is not built"];
+  const failures = [];
+  if (!/<meta name="robots" content="noindex"/.test(page.html)) failures.push("[TYPED] potato/index.html is not noindex");
+  for (const { rel, html } of pages) if (/\shref="(?:https:\/\/twiceover\.io)?\/potato["/?#]/i.test(html.replace(/<link rel="canonical"[^>]*>/, ""))) failures.push(`[TYPED] ${rel}: links to /potato, which only a viewer of the videos should reach`);
+  if (sitemaps.some((xml) => /\/potato\b/.test(xml))) failures.push("[TYPED] a sitemap lists /potato");
+  return failures;
+}
+
 /** Blog addresses that were live and are no longer: a published address never changes (Decision 1). */
 export function removedAddresses(previous, current) {
   const now = new Set(current);
