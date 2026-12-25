@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * The request for the price route, from the committed list of reports (stock-analyst-platform#4594):
+ * The request for the price route, from the list of reports in the site's data (stock-analyst-platform#4594):
  *
  *   node scripts/analysis/report-list.mjs JPM WFC > reports-asked.json
  *
  * then, in stock-analyst-platform, `node tools/market-data/ask.mjs past-moves --reports reports-asked.json`, and
- * its answer's lines put into src/data/report-moves/answer.json in place of those stocks'. The route takes at most
+ * its answer's lines put into answer.json on the `site-data` branch in place of those stocks'. The route takes at most
  * 40 reports a request, which is ten stocks, so name them; with no name the whole list is printed.
  */
 import { readFileSync } from "node:fs";

@@ -5,39 +5,17 @@
  * built `dist/` from a fresh checkout, and `deploy` ships that same artifact. Neither of those two may run the build's
  * toolchain, and only the deploy step may hold the token. These tests pin that shape and that import graph.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { commandsOf, jobsOf, stepsOf } from "./workflow-text.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const ci = read(".github/workflows/ci.yml");
 const pkg = JSON.parse(read("package.json"));
-
-/** The workflow's jobs, by name, each as its raw text. */
-export function jobsOf(yml) {
-  const body = yml.slice(yml.indexOf("\njobs:\n") + "\njobs:\n".length);
-  const parts = body.split(/^  ([\w-]+):\n/m);
-  const jobs = {};
-  for (let i = 1; i < parts.length; i += 2) jobs[parts[i]] = parts[i + 1];
-  return jobs;
-}
-
-/** A job's steps, each as its raw text. */
-const stepsOf = (job = "") => job.split(/\n      - /).slice(1);
-/** Every command a job's `run:` steps execute, one line each. */
-function commandsOf(job) {
-  const out = [];
-  for (const s of stepsOf(job)) {
-    const m = /(?:^|\n\s*)run: ?(\|)?([^\n]*)((?:\n {10,}[^\n]*)*)/.exec(s);
-    if (!m) continue;
-    if (m[1]) out.push(...m[3].split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")));
-    else out.push(m[2].trim());
-  }
-  return out;
-}
 
 const jobs = jobsOf(ci);
 const GATES = Object.entries(pkg.scripts).filter(([k]) => k.startsWith("check:") && k !== "check:post").map(([, v]) => v);
@@ -133,15 +111,31 @@ describe("ci.yml has three jobs, and only the deploy step holds the token", () =
     expect.soft(ci).not.toMatch(/\binputs\./);
   });
 
-  // The Worker is bundled in the deploy job. Once it reads the data, that job needs the data verify judged, and until
-  // the data has a repository of its own the checkout has it.
-  it("fetches the data in deploy as well, once the Worker reads it and it comes from outside this repository", async () => {
-    const worker = await reach({ files: ["worker/index.js"], packages: [] });
-    const readsData = worker.files.some((f) => /(^|\/)src\/data\/(report-moves|analysis)\//.test(f));
-    const outside = !/^SITE_DATA_REMOTE=""$/m.test(read("scripts/site-data-remote.sh"));
-    if (readsData && outside) expect(commandsOf(jobs.deploy)).toContain("bash scripts/fetch-site-data.sh");
-    else expect(commandsOf(jobs.deploy)).not.toContain("bash scripts/fetch-site-data.sh");
+  // The Worker is bundled in the deploy job. Once it reads the data, that job needs the data verify judged.
+  it("fetches the data in deploy as well, once the Worker reads it", async () => {
+    const fetches = commandsOf(jobs.deploy).includes("bash scripts/fetch-site-data.sh");
+    expect(fetches).toBe(readsData(await reach({ files: ["worker/index.js"], packages: [] })));
   });
+
+  // The data is not on `main`, so a job that forgets this stops at an import. ci.yml's own order is pinned above.
+  it("fetches the data before the first command that reads it, in every workflow", async () => {
+    const readers = [];
+    const early = [];
+    for (const file of readdirSync(join(root, ".github/workflows"))) {
+      for (const [name, job] of Object.entries(jobsOf(read(`.github/workflows/${file}`)))) {
+        const commands = commandsOf(job);
+        const fetched = commands.indexOf("bash scripts/fetch-site-data.sh");
+        for (const [i, c] of commands.entries()) {
+          const { files } = entriesOf([c]);
+          if (!files.length || !readsData(await reach({ files, packages: [] }))) continue;
+          readers.push(`${file} ${name}`);
+          if (fetched < 0 || i < fetched) early.push(`${file} ${name}: ${c}`);
+        }
+      }
+    }
+    expect.soft(readers).toEqual(expect.arrayContaining(["app-admits-runner.yml ask", "ci.yml verify", "late-report.yml late-report", "site-data.yml find", "site-data.yml publish"]));
+    expect.soft(early).toEqual([]);
+  }, 30000);
 
   it("deploys only after both, checks it is the head of main and that the artifact's digest is verify's, then deploys", () => {
     expect.soft(jobs.deploy).toMatch(/^    needs: \[build-and-check, verify\]$/m);
@@ -227,6 +221,11 @@ export async function reach({ files, packages }) {
   };
   for (const p of pkgs) visit(p, root);
   return { files: [...inputs], direct: [...pkgs], packages: [...all], spawns: [...spawns] };
+}
+
+/** Whether a walk came to the site's data: by an import, or through one of the two files that open it by its path. */
+function readsData({ files }) {
+  return files.some((f) => /(^|\/)src\/data\/(report-moves|analysis)\//.test(f) || ["scripts/report-moves/data.mjs", "ci/check-site-data.mjs"].includes(f));
 }
 
 const violations = ({ files, packages }) => [...files.filter((f) => FORBIDDEN_FILES.test(f)), ...packages.filter(FORBIDDEN_PACKAGES)];

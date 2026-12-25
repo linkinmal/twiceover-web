@@ -31,14 +31,14 @@ const RECORD = {
   company: JPM.company,
 };
 
-// The job that writes the data installs nothing and holds a key in a later step (Security's S2), so what it runs from
-// here may reach no package, no playable and no other process.
+// The jobs of site-data.yml install nothing, and two of them hold a key or a token on one step (Security's K1 and W1),
+// so what they run may reach no package, no playable and no other process.
 describe("the judge and the scripts beside it stand alone", () => {
-  it.each(["ci/check-site-data.mjs", "ci/check-late-reports.mjs", "scripts/report-moves/find.mjs", "scripts/report-moves/add.mjs"])("%s", async (file) => {
+  it.each(["ci/check-site-data.mjs", "ci/check-late-reports.mjs", "scripts/report-moves/find.mjs", "scripts/report-moves/moves.mjs", "scripts/report-moves/add.mjs"])("%s", async (file) => {
     const r = await build({ entryPoints: [join(root, file)], bundle: true, platform: "node", format: "esm", packages: "external", metafile: true, write: false, logLevel: "silent", absWorkingDir: root });
     const inputs = Object.entries(r.metafile.inputs);
     const outside = inputs.flatMap(([, i]) => i.imports).filter((i) => i.external).map((i) => i.path);
-    expect.soft(inputs.map(([f]) => f)).toContain("src/analysis/stocks.mjs");
+    expect.soft(inputs.map(([f]) => f)).toContain("src/report-count/covered.mjs");
     expect.soft(outside.filter((p) => !["node:fs", "node:path", "node:url", "node:util"].includes(p))).toEqual([]);
     expect.soft(inputs.map(([f]) => f).filter((f) => /src\/(playables|blog-tools)\//.test(f))).toEqual([]);
   });
@@ -150,6 +150,10 @@ describe("a stock page's record", () => {
     ["one with a Cyrillic letter in it", (r) => (r.macro[0].text = "B\u0443y now."), /not text/],
     ["one in full-width letters", (r) => (r.macro[0].text = "\uFF22\uFF55\uFF59 now."), /not text/],
     ["one with a loose accent in it", (r) => (r.macro[0].text = "Bu\u0332y now."), /not text/],
+    ["one in circled letters", (r) => (r.macro[0].text = "\u24B7\u24E4\u24E8 now."), /banned term/],
+    ["one with a unit's sign for two of its letters", (r) => (r.macro[0].text = "We reco\u339Cend it."), /banned term/],
+    ["one in bracketed letters", (r) => (r.macro[0].text = "\u249D\u24B0\u24B4 now."), /not text/],
+    ["one in boxed letters", (r) => (r.macro[0].text = "\u{1F171}\u{1F184}\u{1F188} now."), /not text/],
     ["words in place of a figure", (r) => (r.price.value = "buy now"), /not a figure/],
     ["words in place of a time", (r) => (r.asOfDisplay = "Buy now"), /not the time it holds/],
     ["words in place of a label", (r) => (r.projection.horizons[0].label = "BUY NOW"), /another one's label/],

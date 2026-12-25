@@ -15,8 +15,8 @@ name: ci
 # deploys. The schedule runs on the default branch by GitHub's own rule, and the deploy job additionally
 # requires `refs/heads/main` for all three and that this run's commit is the head of main (below).
 #
-# A build has two inputs: this commit, and one commit of the site's data (scripts/site-data-remote.sh, ADR 1211).
-# Build and verify each read the head of the data for themselves and must agree on it; verify judges it; and deploy
+# A build has two inputs: this commit, and one commit of the `site-data` branch (scripts/fetch-site-data.sh, ADR 1211).
+# Build and verify each read the head of that branch for themselves and must agree on it; verify judges it; and deploy
 # ships only if it is still the head. No job needs a key to read it.
 #
 # The two crons are an hour apart so one of them lands just after 07:00 New York in both clock states:

@@ -13,7 +13,7 @@ import { readFilings } from "../scripts/report-moves/sec.mjs";
 import { lateReason, placeReport } from "../src/report-count/filings.mjs";
 
 export const WHAT_TO_DO =
-  "First look at the last runs of site-data.yml in stock-analyst-platform. If it could not place the report, add its row " +
+  "First look at the last runs of site-data.yml. If it could not place the report, add its row on the site-data branch " +
   "as `pending` (the header of src/analysis/report-moves.mjs says how) from any device, and the next run fills in the move.";
 
 export function lateReports({ reports, filings, now }) {

@@ -8,6 +8,10 @@ src/styles/tokens.css
 # Generated from src/playables/<slug>/client.mjs at build (ADR 1090 Decision 8, ADR 1127 Decision 4)
 public/js/blog-*.js
 
+# The site's data: kept on the `site-data` branch, put here by scripts/fetch-site-data.sh (stock-analyst-platform ADR 1211)
+src/data/report-moves/
+src/data/analysis/
+
 # Dependencies
 node_modules/
 

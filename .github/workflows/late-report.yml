@@ -6,7 +6,7 @@ name: late-report
 # Its own workflow, so it holds nothing back, like example-date.yml. No secret, no install. It reads SEC's public
 # filing lists, with the contact the product declares.
 #
-# No schedule yet, on purpose: it starts with the job that adds the reports (site-data.yml in stock-analyst-platform).
+# No schedule yet, on purpose: it starts with the job that adds the reports (site-data.yml).
 # Then add, after the second daily build:
 #   schedule:
 #     - cron: "47 12 * * *"

@@ -1,5 +1,5 @@
 /**
- * The committed records the pages are built from (stock-analyst-platform#4594). The one door to them: a page,
+ * The records the pages are built from (stock-analyst-platform#4594). The one door to them: a page,
  * the index or a share image reads records here and nowhere else, so the release list, the per-stock off switch
  * and the projection switch each act in one place.
  *
@@ -58,7 +58,7 @@ export function checkRecord(file, r, stocks) {
 
 /**
  * A release publishes the records of the tickers in ANALYSIS_LIVE. A preview (a pull request, or a local look)
- * builds every committed record, so a page can be read as rendered before it is released. A fixture build names
+ * builds every record in the data, so a page can be read as rendered before it is released. A fixture build names
  * made-up records with ANALYSIS_DATA_DIR (deploy.sh refuses it); their stocks are not in the list.
  *
  * @returns {object[]} the records this build publishes, by ticker
