@@ -6,7 +6,7 @@
  * Pure, and on Node alone: the verify job runs it as a gate, and the job that writes the data runs it first, where
  * nothing is installed. `ci/site-data-rules.test.mjs` pins that.
  */
-import { barredReason, contactReason } from "../src/analysis/barred.mjs";
+import { FOLDINGS, barredReason, contactReason } from "../src/analysis/barred.mjs";
 import { CREDITS } from "../src/analysis/credits.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "../src/analysis/links.mjs";
 import { checkRecord } from "../src/analysis/records.mjs";
@@ -123,7 +123,8 @@ const digest = matches("a digest", /^sha256:[0-9a-z]+$/, 80);
 /**
  * What would let a banned word past the scan and still read as that word: a character that is not drawn, a letter or a
  * loose accent past the accented Latin ones (Cyrillic, Greek, full-width, mathematical), and a letter in brackets or a
- * box that Unicode does not fold to a plain one. The scan folds the others (foldings, below). The records are English.
+ * box that Unicode does not fold to a plain one. The scan folds the others (FOLDINGS, src/analysis/barred.mjs). The
+ * records are English.
  */
 const DISGUISE = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u249C-\u24B5\u{1F150}-\u{1F1FF}]|(?![\u0000-\u017F])[\p{L}\p{M}]/u;
 const text = (max) => is(`text of at most ${max} characters`, (v) => typeof v === "string" && v.trim() !== "" && v.length <= max && !DISGUISE.test(v.replace(/[\n\t]/g, " ").normalize("NFC")));
@@ -174,9 +175,6 @@ const proseOf = (r) => [
   ...(r.projection?.horizons ?? []).flatMap((h) => [h.thesis, h.condition].map((t) => [`projection ${h.horizon}`, t])),
 ];
 
-/** The scan reads a sentence as it stands, and with its symbols folded to the letters they show (a circled B, "㎜"). */
-const foldings = [(s) => s, (s) => s.normalize("NFKC")];
-
 /**
  * @param {string} file its name, `<TICKER>.json`
  * @param {unknown} record
@@ -193,7 +191,7 @@ export function recordFailures(file, record, stocks = STOCKS) {
   if (record.asOfDisplay !== etStamp(record.asOf)) out.push(`${file}: the time it prints is not the time it holds`);
   for (const h of record.projection?.horizons ?? []) if (h.label !== HORIZONS[h.horizon]) out.push(`${file}: a projection under another one's label`);
   for (const [at, sentence] of proseOf(record)) {
-    const banned = foldings.some((fold) => {
+    const banned = FOLDINGS.some((fold) => {
       const read = (s) => normalize(fold(s)).toLowerCase();
       const plain = (stock.cleared ?? []).reduce((s, c) => s.replaceAll(read(c), " "), read(sentence));
       return BANNED.some((re) => new RegExp(re.source).test(plain));

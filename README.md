@@ -55,9 +55,10 @@ nothing deploys and the live site stays.
 - `ci/check-site-data.mjs` judges the files in `verify`: known files, fields and shapes only.
 - `scripts/assert-head-of-site-data.sh` stops a deploy whose data has been changed or withdrawn since.
 - `.github/workflows/site-data.yml` finds a company's new report in SEC's lists, asks how far the stock moved, and
-  pushes both to the branch (`scripts/report-moves/`, `scripts/push-site-data.sh`). It is started by hand for now.
+  pushes both to the branch (`scripts/report-moves/`, `scripts/push-site-data.sh`). It runs Tuesday to Saturday at
+  10:17 UTC, before the daily build, and can be started by hand.
   With `recheck` ticked it only asks for the newest held moves again, and goes red if one differs.
-- `.github/workflows/late-report.yml` goes red when a report is three sessions late.
+- `.github/workflows/late-report.yml` goes red when a report is three sessions late. It runs daily at 12:47 UTC.
 
 A person changes the data with a commit on `site-data`, from any device: GitHub's own editor will do. The next build
 publishes it; to publish now, start the `ci` workflow on `main`. While a bad file is on the branch no pull request

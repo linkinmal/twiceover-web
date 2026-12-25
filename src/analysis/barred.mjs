@@ -78,6 +78,11 @@ export function barredValues(rows) {
   return [...out];
 }
 
+/** A text is read as it stands, and with its symbols folded to the letters they show (a circled B, "㎜"). */
+export const FOLDINGS = Object.freeze([(s) => s, (s) => s.normalize("NFKC")]);
+/** The first thing `read` finds in either reading, or null. */
+const inEither = (text, read) => FOLDINGS.reduce((found, fold) => found ?? read(fold(text)), null);
+
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A whole figure in a text: not the inside of a longer number. */
@@ -87,12 +92,14 @@ export const figureRe = (figure) => new RegExp(`(?<![\\d]|\\d[.,])${escape(figur
 export function barredReason(text, values = [], citations = []) {
   const role = citations.find((c) => BARRED_ROLE.test(c?.role ?? ""));
   if (role) return `cites a barred reading (${role.role})`;
-  for (const s of sentences(text)) {
-    const name = BARRED_NAMES.find((re) => re.test(s));
-    if (name && /\d/.test(s.replace(NOT_A_VALUE, " "))) return `states a value beside "${name.exec(s)[0]}"`;
-  }
-  const value = values.find((v) => figureRe(v).test(text));
-  return value ? `repeats a barred reading (${value})` : null;
+  return inEither(text, (shown) => {
+    for (const s of sentences(shown)) {
+      const name = BARRED_NAMES.find((re) => re.test(s));
+      if (name && /\d/.test(s.replace(NOT_A_VALUE, " "))) return `states a value beside "${name.exec(s)[0]}"`;
+    }
+    const value = values.find((v) => figureRe(v).test(shown));
+    return value ? `repeats a barred reading (${value})` : null;
+  });
 }
 
 const CONTACT = [
@@ -104,6 +111,8 @@ const CONTACT = [
 
 /** Security P-3: no web address, email or phone number inside prose. */
 export function contactReason(text) {
-  const hit = CONTACT.find(([re]) => re.test(text));
-  return hit ? `carries ${hit[1]}` : null;
+  return inEither(text, (shown) => {
+    const hit = CONTACT.find(([re]) => re.test(shown));
+    return hit ? `carries ${hit[1]}` : null;
+  });
 }

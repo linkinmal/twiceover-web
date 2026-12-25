@@ -17,6 +17,9 @@ const yml = ALL["site-data.yml"];
 const jobs = jobsOf(yml);
 const holding = (re) => Object.keys(ALL).filter((f) => re.test(ALL[f]));
 const nameOf = (step) => /^(?:name|uses): (.*)/.exec(step)[1];
+const crons = (text) => [...text.matchAll(/^ {4}- cron: "([^"]+)"$/gm)].map((m) => m[1]);
+/** The minute of the day a cron line names. */
+const minutes = (cron) => Number(cron.split(" ")[1]) * 60 + Number(cron.split(" ")[0]);
 const TOP = (text) => /\non:\n((?: {2}.*\n|\n)+)/.exec(text)[1].match(/^ {2}[\w]+/gm).map((l) => l.trim());
 
 describe("across every workflow", () => {
@@ -45,8 +48,10 @@ describe("across every workflow", () => {
 });
 
 describe("site-data.yml", () => {
-  it("starts by hand alone, with one yes or no to answer; its schedule comes in a pull request of its own", () => {
-    expect.soft(TOP(yml)).toEqual(["workflow_dispatch"]);
+  it("starts on its schedule, before the daily build, or by hand with one yes or no to answer, and in no other way", () => {
+    expect.soft(TOP(yml)).toEqual(["schedule", "workflow_dispatch"]);
+    expect.soft(crons(yml)).toEqual(["17 10 * * 2-6"]);
+    expect.soft(minutes(crons(ALL["ci.yml"])[0])).toBeGreaterThan(minutes(crons(yml)[0]));
     expect.soft(yml).toMatch(/\n    inputs:\n      recheck:\n        description: [^\n]+\n        type: boolean\n        default: false\n\npermissions:/);
     expect.soft(yml).toMatch(/\nconcurrency:\n  group: site-data\n  cancel-in-progress: false\n/);
   });
@@ -105,6 +110,14 @@ describe("site-data.yml", () => {
     expect.soft(step("Push")).not.toMatch(/\n {8}if:/);
     expect.soft(step("Left for a person"), "a refused or failed push does not hide the names").toContain("\n        if: ${{ !cancelled() }}\n");
   });
+});
+
+it("late-report.yml looks every day, after both daily builds, and holds no secret", () => {
+  const late = ALL["late-report.yml"];
+  expect.soft(TOP(late)).toEqual(["pull_request", "schedule", "workflow_dispatch"]);
+  expect.soft(crons(late)).toEqual(["47 12 * * *"]);
+  expect.soft(minutes(crons(late)[0])).toBeGreaterThan(minutes(crons(ALL["ci.yml"]).at(-1)));
+  expect.soft(late).not.toMatch(/secrets|environment:/);
 });
 
 describe("its two short scripts, run", () => {
