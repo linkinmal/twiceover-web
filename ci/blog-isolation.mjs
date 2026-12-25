@@ -16,6 +16,11 @@ import { join, dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFontFaces } from "./blog-fonts.mjs";
 
+/**
+ * A face of the blog's that one page outside it is set in by design, declared in that page: the video character's
+ * lettering on /potato (stock-analyst-platform#4776). The page still may not load the blog's stylesheet.
+ */
+export const OWN_FACES = { "potato/index.html": ["Big Shoulders Display", "big-shoulders-display-latin-wght-normal"] };
 /** The blog stylesheet's own marks: its wrapper, its theme attribute, its texture file. */
 export const BLOG_MARKS = ["#blog", "[data-look", "/blog-textures/"];
 /** The site stylesheet's own marks: a class and a custom property only site.css / tokens.css define. */
@@ -77,7 +82,8 @@ export function checkIsolation({ pages, readCss, blogOnly }) {
       const site = SITE_MARKS.filter((m) => text.includes(m));
       if (site.length) failures.push(`[ISOLATION] ${page.rel}: a blog page loads the site's stylesheet (${site.join(", ")})`);
     } else {
-      const hits = blogHits(text);
+      const own = OWN_FACES[page.rel] ?? [];
+      const hits = blogHits(text).filter((h) => !own.includes(h));
       if (hits.length) failures.push(`[ISOLATION] ${page.rel}: a page outside /blog loads the blog's styles (${[...new Set(hits)].join(", ")})`);
       if (page.rel === "index.html") homeCarriesSite = SITE_MARKS.some((m) => text.includes(m));
     }

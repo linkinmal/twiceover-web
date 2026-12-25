@@ -16,6 +16,7 @@ import {
   PLAYABLE_SLUG,
   PHRASE_FLOOR,
   badgeCreditFailures,
+  typedPageFailures,
   chargeFailures,
   planPrices,
   contentSlugFailures,
@@ -690,5 +691,25 @@ describe("a tool page's door (lab line 25; Security on stock-analyst-platform#30
     for (const bad of ["fetch(u)", "location.href=1", "document.forms[0].action='x'", "f.requestSubmit()", "q('[name=ticker]')", "'utm_source'", "import('./x.js')", "localStorage.x", "navigator.sendBeacon(u)"]) {
       expect.soft(toolBundleFailures([{ url: "/js/blog-x.js", js: bad }]).length, bad).toBeGreaterThan(0);
     }
+  });
+});
+
+// stock-analyst-platform#4776: only a viewer of the videos may reach /potato, or other readers count as viewers.
+describe("typedPageFailures", () => {
+  const potato = { rel: "potato/index.html", html: '<link rel="canonical" href="https://twiceover.io/potato"><meta name="robots" content="noindex">' };
+  const other = (html) => ({ rel: "index.html", html });
+
+  it("passes the page alone, and one that only names a longer address", () => {
+    expect(typedPageFailures([potato, other('<a href="/potatoes-and-options">x</a>')], ["<loc>https://twiceover.io/book</loc>"])).toEqual([]);
+  });
+
+  it.each([
+    ["the page missing", [other("")], []],
+    ["the page indexed", [{ ...potato, html: "" }], []],
+    ["a link to it", [potato, other('<a href="/potato">x</a>')], []],
+    ["a full link to it", [potato, other('<a class="a" href="https://twiceover.io/potato?x=1">x</a>')], []],
+    ["a sitemap that lists it", [potato], ["<loc>https://twiceover.io/potato</loc>"]],
+  ])("fails %s", (_name, pages, sitemaps) => {
+    expect(typedPageFailures(pages, sitemaps)).toHaveLength(1);
   });
 });

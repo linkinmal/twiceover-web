@@ -15,10 +15,11 @@ export default defineConfig({
   markdown: { remarkPlugins: [remarkNoHtml, remarkEmailLink] },
   // /in-app/* are the iOS app's chromeless legal copies (stock-analyst-platform#4033) —
   // noindex, and the full /terms, /privacy and /cookies stay the pages search finds.
+  // /potato is typed from a video: noindex, so that its visits are the videos' alone (stock-analyst-platform#4776).
   // A post's <lastmod> is its true last-changed date (updatedAt, else publishAt) — ADR 1090 Decision 7.
   integrations: [
     sitemap({
-      filter: (page) => !new URL(page).pathname.startsWith("/in-app/"),
+      filter: (page) => !/^\/(?:in-app\/|potato\/?$)/.test(new URL(page).pathname),
       serialize: sitemapSerialize(readPostTimes(blogContentDir(process.env))),
     }),
     // Last: it rewrites the built pages so each carries its own styles (stock-analyst-platform#4368).

@@ -32,9 +32,11 @@ let instanceSeq = 0;
 /**
  * Wire one input as a combobox. Returns the control, or `null` when there is nothing to wire.
  *
- * @param {{ input: HTMLInputElement | null, loadIndex?: () => Promise<ReadonlyArray<[string,string]>> }} options
+ * `suggest` is the matching rule, for a page that knows more names than the index holds (src/potato/box.js).
+ *
+ * @param {{ input: HTMLInputElement | null, loadIndex?: () => Promise<ReadonlyArray<[string,string]>>, suggest?: typeof matchSymbols }} options
  */
-export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex }) {
+export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex, suggest = matchSymbols }) {
   if (!input) return null;
 
   // The listbox anchors to this, so the wrapper carries `position: relative` in site.css. If the
@@ -56,6 +58,8 @@ export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex }) {
   let requestedIndex = false;
   let listboxEl = null;
   let suggestions = [];
+  /** The symbol last taken from the list: it is what the visitor meant, whatever else it matches. */
+  let chosen = null;
 
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-expanded', 'false');
@@ -80,7 +84,7 @@ export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex }) {
    *  not a count. The element is created when there is something to show and removed when there
    *  is not, rather than hidden. */
   function render() {
-    const result = matchSymbols(input.value, index);
+    const result = suggest(input.value, index);
     suggestions = result.entries;
 
     if (dismissed || suggestions.length === 0) {
@@ -167,6 +171,7 @@ export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex }) {
    *  It does NOT submit, for any reason: the press stays the one and only assent act. */
   function choose(symbol) {
     input.value = symbol;
+    chosen = symbol;
     activeOption = -1;
     dismissed = true;
     closeList();
@@ -250,7 +255,27 @@ export function createSymbolCombobox({ input, loadIndex = loadSymbolIndex }) {
     if (isOpen()) closeList();
   });
 
-  return { render, close: closeList };
+  /**
+   * What a press would send, for a page that holds back a company's name (stock-analyst-platform#4776). `empty`:
+   * nothing is typed. `choose`: the text is no symbol and the list has stocks for it, so sending it would send a
+   * name as a symbol. `send`: a symbol, one taken from the list, or text the index has nothing for (not loaded yet
+   * included). A symbol typed whole is always the list's first row: the index is sorted, and it starts itself.
+   */
+  function pressed() {
+    const typed = input.value.trim().toUpperCase();
+    if (typed === '') return 'empty';
+    if (typed === chosen) return 'send';
+    const first = suggest(input.value, index).entries[0];
+    return first && first[0] !== typed ? 'choose' : 'send';
+  }
+
+  /** Show the list again for what is typed, after the press closed it. */
+  function open() {
+    dismissed = false;
+    render();
+  }
+
+  return { render, close: closeList, open, pressed };
 }
 
 /** The page's one mount point. Kept separate from the factory so the control is constructible in a

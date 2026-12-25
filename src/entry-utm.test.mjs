@@ -125,4 +125,11 @@ describe("/book keeps the visitor's own campaign tags (stock-analyst-platform#47
     expect.soft(href("row")).toBe("/go/try?ticker=NVDA&at=record&utm_source=x");
     expect.soft(box()).toBe("ticker=NVDA&at=record&utm_source=x");
   });
+
+  it("carries them through /potato's link to the record, or /book would put its own on the next press (#4776)", () => {
+    document.body.innerHTML = `<a id="rec" href="/book?utm_source=short-video&utm_medium=typed&utm_campaign=potato">r</a><a id="plain" href="/book">b</a>`;
+    carryVisitorUtm(document, "?utm_source=instagram&utm_medium=profile&utm_campaign=bio");
+    expect.soft(document.getElementById("rec").getAttribute("href")).toBe("/book?utm_source=instagram&utm_medium=profile&utm_campaign=bio");
+    expect.soft(document.getElementById("plain").getAttribute("href")).toBe("/book");
+  });
 });

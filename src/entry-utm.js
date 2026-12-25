@@ -57,16 +57,18 @@ export function tagConnectLinks(root, search = window.location.search) {
 }
 
 /**
- * /book's ways into the app. The page writes its own three tags on its analysis links and its stock box. A
+ * /book's ways into the app, and /potato's. The page writes its own three tags on its analysis links and its stock box. A
  * visitor who arrived with tags keeps theirs: the page's three come off and the visitor's go on, as one set,
  * so two campaigns are never mixed. The sign-in links carry none of the page's own and gain the visitor's.
+ * /potato's box, stock links and link to /book work the same way, and so does the top bar's link on the guessing game a
+ * video sends people to (stock-analyst-platform#4776).
  * Arriving without a tag that passes the bound, nothing is touched. `at`, which says the press came from
- * /book, is written in the page and stays either way. Returns how many tags were carried.
+ * that page, is written in the page and stays either way. Returns how many tags were carried.
  */
 export function carryVisitorUtm(root, search = window.location.search) {
   const tags = readEntryUtm(search);
   if (tags.length === 0) return 0;
-  for (const link of root.querySelectorAll('a[href^="/go/try?"], a[href="/go/signin"]')) {
+  for (const link of root.querySelectorAll('a[href^="/go/try?"], a[href^="/book?"], a[href="/go/signin"]')) {
     const [path, query] = link.getAttribute("href").split("?");
     const params = new URLSearchParams(query);
     for (const key of ENTRY_UTM_KEYS) params.delete(key);

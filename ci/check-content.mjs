@@ -18,6 +18,7 @@
  *         stock-analyst-platform#3122).
  *   BADGE-CREDIT — any built page showing a store badge (its `data-store-badge` attribute, BADGE_MARKER) needs the trademark credit on the built Terms
  *         page (stock-analyst-platform#4597).
+ *   TYPED — /potato is noindex, in no sitemap and linked from no page (stock-analyst-platform#4776).
  *   BLOG — posts under blog/<slug> leave the banned-word scan for a phrase floor; the blog index and
  *         topic pages keep it after their exact post titles are subtracted; every other page,
  *         including blog games and tools, keeps it. Blog pages also meet the markup and door-form
@@ -52,6 +53,7 @@ import {
   postHeading,
   postStrings,
   scanPage,
+  typedPageFailures,
 } from "./content-rules.mjs";
 import { analysisFailures, clearedByPage } from "./analysis-rules.mjs";
 import { ANALYSIS_LIVE, OFF } from "../src/analysis/config.mjs";
@@ -81,6 +83,8 @@ const EXPECTED_PAGES = [
   "delete-account/index.html",
   // The book's public record (stock-analyst-platform#4707).
   "book/index.html",
+  // The page after a video (stock-analyst-platform#4776).
+  "potato/index.html",
   "404.html",
   ...IN_APP_PAGES,
 ];
@@ -167,6 +171,7 @@ else {
   failures.push(...searchBundleFailures(bundle), ...searchDataFailures(data, pageUrls, (path) => built.find((b) => b.rel === `${path.slice(1)}/index.html`)?.html ?? null), ...searchWeightFailures({ bundle, data }));
 }
 failures.push(...badgeCreditFailures(built));
+failures.push(...typedPageFailures(built, readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => readFileSync(join(dist, f), "utf8"))));
 failures.push(...dataCreditFailures(built));
 failures.push(...chargeFailures(built));
 

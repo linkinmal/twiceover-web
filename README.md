@@ -80,6 +80,15 @@ A newer read is optional: write it into `src/data/home-read.json` (the recipe is
 the new PNGs and `scripts/og-cards/*.svg`. Some tests state figures of the current example and `vitest.config.mjs`
 fixes the day they run on, so update both in the same pull request.
 
+## Addresses typed from a video
+
+`/potato` is the page a viewer reaches by typing the address a short video ends on (stock-analyst-platform#4776). Its
+approved design, words and drawings are `ai-team/design/assets/potato-page-4776-2026-12-25` there; `src/potato/` holds
+them here, and `view.mjs` decides what is true at the build's hour. The score and the trades are `src/data/book.json`'s,
+so nobody edits the page. It is noindex, in no sitemap and linked from no page of ours, or other readers would be counted
+as the videos' viewers (`check:content` holds this). `/gap` leads to the guessing game under the videos' tags. A new
+typed address is one row in `worker/index.js`, `TYPED_ADDRESSES`.
+
 ## The share card
 
 The image a shared link renders (X, Slack, iMessage, the preview in an AI answer) is the home page's

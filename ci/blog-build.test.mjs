@@ -994,3 +994,66 @@ describe("a build with no published post", () => {
     expect.soft(entry.status).toBe(0);
   }, 150000);
 });
+
+// Laid out in the real Chrome, because only a browser knows a word's width. In a pull request's own checks and on a
+// laptop; not where the site is published, where no post waits on a browser (as scripts/analysis/browser.test.mjs).
+describe("a post's marked words in its tile (stock-analyst-platform#4368)", async () => {
+  const { CHROME_DEFAULT, evaluateIn, openBrowser, until } = await import("../scripts/analysis/browser.mjs");
+  const { figureStyle } = await import("../src/blog/format.mjs");
+  const chrome = [CHROME_DEFAULT, "/usr/bin/google-chrome"].find((p) => existsSync(p));
+  const publishing = ["push", "schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME);
+  const LONG = ["Three got every one right", "unexplained barrels outweigh the change in storage", `${"WWWWW ".repeat(9)}WWWWWW`, "W".repeat(60)];
+  const SHORT = ["Broadcom", "90 minutes"];
+
+  it.skipIf(!chrome || publishing)("stay inside it and never widen the page, in every look, up to the schema's 60 letters; a short one stays on one line at full size", { timeout: 120_000 }, async () => {
+    expect(Math.max(...LONG.map((t) => t.length))).toBe(60);
+    const dir = mkdtempSync(join(tmpdir(), "blog-tiles-"));
+    const { cdp, close } = await openBrowser({ chromePath: chrome });
+    try {
+      // The front page's tile and its rows, then a post's "Keep reading".
+      for (const page of ["blog/index.html", "blog/first-fixture-post/index.html"]) {
+        const file = join(dir, `${page.replaceAll("/", "-")}`);
+        const styled = read(dist, page).replace(/<link rel="stylesheet" href="\/([^"]+)"[^>]*>/g, (_, href) => `<style>${read(dist, href)}</style>`);
+        writeFileSync(file, styled.replace(/url\((["']?)\//g, `url($1file://${dist}/`));
+        for (const width of [320, 375, 768, 1280]) {
+          await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+          await cdp.send("Page.navigate", { url: `file://${file}` });
+          await until("the page", () => evaluateIn(cdp, "document.readyState === 'complete' && document.querySelectorAll('.tile').length > 0"), { timeoutMs: 10_000, everyMs: 50 });
+          const cases = [...LONG, ...SHORT].map((text) => ({ text, style: figureStyle(text) ?? "", short: SHORT.includes(text) }));
+          const wrong = await evaluateIn(
+            cdp,
+            `(async () => {
+              const cells = [...document.querySelectorAll(".tile .t-cell")].slice(0, 2);
+              const wrong = [];
+              for (const look of ${JSON.stringify(Object.values(LOOKS).map((l) => l.kit))}) for (const c of ${JSON.stringify(cases)}) {
+                for (const cell of cells) {
+                  cell.dataset.look = look;
+                  cell.innerHTML = '<b class="t-fig" style="' + c.style + '"></b>';
+                  cell.firstChild.textContent = c.text;
+                }
+                await document.fonts.ready;
+                if ([...document.fonts].some((f) => f.status === "error")) wrong.push("a font did not load, " + look);
+                const at = (why) => wrong.push([why, look, c.text.slice(0, 26)].join(" · "));
+                if (document.documentElement.scrollWidth > document.documentElement.clientWidth) at("the page scrolls sideways");
+                for (const cell of cells) {
+                  const words = document.createRange();
+                  words.selectNodeContents(cell.firstChild);
+                  const [w, box, fig] = [words, cell, cell.firstChild].map((x) => x.getBoundingClientRect());
+                  if (w.right > box.right || w.left < box.left || fig.bottom > box.bottom || fig.top < box.top) at("leaves its tile");
+                  if (c.short && words.getClientRects().length > 1) at("a short figure wrapped");
+                }
+              }
+              for (const h of document.querySelectorAll(".t-title, .h1")) h.textContent = "W".repeat(60);
+              if (document.documentElement.scrollWidth > document.documentElement.clientWidth) wrong.push("a long word in a headline widens the page");
+              return wrong;
+            })()`,
+          );
+          expect.soft(wrong.join("\n"), `${page} at ${width}`).toBe("");
+        }
+      }
+    } finally {
+      await close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -10,7 +10,8 @@ import { QUESTION, barsHtml, endTitle, givenHtml, lessonBig, reportLine, scoreLi
 const set = REPORT_SETS[0];
 ---
 <div data-guess>
-  <section class="blk play" aria-labelledby="gg-q">
+  {/* twiceover.io/gap ends on this id (worker/index.js), so a viewer from a video sees the first report, not the page's top. */}
+  <section class="blk play" id="gg-card" aria-labelledby="gg-q">
     <p class="gg-rd"><span data-rno>{reportLine(0, set.length)}</span><span data-rsc>{scoreLine(set, [])}</span></p>
     <div data-round>
       <h2 class="q" id="gg-q" data-q>{QUESTION}</h2>

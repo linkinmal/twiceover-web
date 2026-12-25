@@ -67,3 +67,12 @@ export function splitHit(title, hit) {
   if (i < 0) return [title, "", ""];
   return [title.slice(0, i), hit, title.slice(i + hit.length)];
 }
+
+/**
+ * A tile figure's `--w`: the letters of its longest word, when that is ten or more. A figure wraps between words by
+ * itself; a word this long may be wider than the tile, and blog.css shrinks the figure until it fits on a line.
+ */
+export function figureStyle(text) {
+  const longest = Math.max(...text.split(" ").map((w) => [...w].length));
+  return longest >= 10 ? `--w:${longest}` : undefined;
+}
