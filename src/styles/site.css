@@ -1972,7 +1972,7 @@ main { padding-block-end: var(--space-800); }
 .band-mini--ok .proj-v { font-family: var(--font-family-mono); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
 .band-mini--ok .okh i { display: block; padding-top: 2px; font-size: var(--font-size-100); font-style: normal; line-height: 1.35; color: var(--color-text-secondary); }
 
-/* How the sections become three projected prices. */
+/* How the sections become a price and a date. */
 .synth__inner { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-600); padding-block: var(--space-600); }
 @media (max-width: 959px) { .synth__inner { grid-template-columns: minmax(0, 1fr); } }
 .synth__p, .pv__p { margin: var(--space-200) 0 0; font-size: var(--font-size-400); color: var(--color-text-secondary); }

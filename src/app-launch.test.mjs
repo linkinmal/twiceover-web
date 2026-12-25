@@ -64,8 +64,8 @@ describe("the launch copy, verbatim", () => {
       .toBe("Your profit targets and loss limits, checked on the positions they fit. One account on your phone and the web.");
     expect
       .soft(APP_COPY.phoneCaptions.analysis)
-      .toBe("Any US-listed stock's analysis, opening with its three projected prices");
-    expect.soft(APP_COPY.blocks[1].heading).toBe("Any US-listed stock's analysis opens with three projected prices");
+      .toBe("Any US-listed stock's analysis, opening with its projected prices");
+    expect.soft(APP_COPY.blocks[1].heading).toBe("Any US-listed stock's analysis opens with a price and a date");
     expect.soft(APP_COPY.previewCaption).toBe("The same account on every screen.");
     expect
       .soft(APP_COPY.faq[2].a)

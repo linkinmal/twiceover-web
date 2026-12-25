@@ -9,11 +9,8 @@ import Phone from "./Phone.astro";
 import StoreBadges from "./StoreBadges.astro";
 import AppQr from "./AppQr.astro";
 import { APP_COPY, STORE_CAMPAIGNS } from "../app-launch.mjs";
-import { EXAMPLE } from "../charts/site-fixture.mjs";
 
 const SCREENS = ["portfolio", "position", "analysis"] as const;
-const captions = { ...APP_COPY.phoneCaptions };
-if (EXAMPLE.dated) captions.analysis = APP_COPY.phoneCaptions.analysisExample;
 ---
 {/* --recessed, not --lifted (stock-analyst-platform#3963 item 5 ruling, superseding the #3008
     ruling this comment used to cite — that ruling's own reasoning, about `doors` and
@@ -31,7 +28,7 @@ if (EXAMPLE.dated) captions.analysis = APP_COPY.phoneCaptions.analysisExample;
       {SCREENS.map((screen, i) => (
         <figure class:list={["mobile-showcase__phone", { "mobile-showcase__phone--wide": i > 0 }]}>
           <Phone screen={screen} />
-          <figcaption>{captions[screen]}</figcaption>
+          <figcaption>{APP_COPY.phoneCaptions[screen]}</figcaption>
         </figure>
       ))}
     </div>

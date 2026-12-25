@@ -10,7 +10,7 @@ export const SCORED = "Options trades only. Shares are listed, not scored.";
 
 /** "How it works". `sameDay` is false only if the record has gone back to ten days (`sameDayUntil`). */
 export const how = (sameDay) => [
-  ["The AI reads the analysis", "One TwiceOver analysis of a stock, ending in three prices for where it goes."],
+  ["The AI reads the analysis", "One TwiceOver analysis of a stock, ending in a price and a date for where it goes."],
   ["It picks the trade", "Real money goes on it."],
   [sameDay ? "You see it after the close" : "You see it ten trading days later", "Win or lose. The score is one unit of every options trade since Dec 2, open ones at that day’s prices. Shares are listed, not scored."],
 ];

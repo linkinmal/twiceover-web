@@ -36,7 +36,7 @@ describe("the share card", () => {
 
   it("says what the Designer drew, and nothing that can go out of date", () => {
     const svg = cardSvg("JPM", colours);
-    expect([...svg.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1])).toEqual(["TwiceOver", "$JPM", "Our projected prices", "2 weeks", "3 months", "6 months"]);
+    expect([...svg.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1])).toEqual(["TwiceOver", "$JPM", "Our projected prices", "2 weeks", "3 months"]);
   });
 
   it("draws nothing but a symbol", () => {
