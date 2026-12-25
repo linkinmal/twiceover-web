@@ -117,6 +117,8 @@ describe("prose that may not be published takes its block off, and is never edit
     ["a phone number", "Call (212) 555-0147 about the 46.10 average."],
     ["a value beside the VIX", "With the VIX at 14 the price holds above 46.10."],
     ["a repeated index level", "The index near 6,123.45 frames a price above 46.10."],
+    ["a web address in circled letters", "Read more at \u24D4\u24E5\u24D8\u24DB.\u24D2\u24DE\u24DC for the full case above 46.10."],
+    ["a value beside the VIX, in circled letters", "With the \u24CB\u24BE\u24CD at 14 the price holds above 46.10."],
     ["a value beside a spread", "Credit spreads of 3 points leave the price above 46.10."],
     // The cautious reading: any other figure in a sentence that names the index refuses it.
     ["the stock's own level in a sentence that names the index", "Above 46.10, the price would outrun the S&P 500."],
@@ -125,6 +127,12 @@ describe("prose that may not be published takes its block off, and is never edit
     expect.soft(horizons(r)).toEqual(["mid", "far"]);
     expect.soft(r.refused).toEqual([expect.objectContaining({ section: "outlook near", text: expect.stringContaining(text) })]);
     expect.soft(JSON.stringify(r.record)).not.toContain(text);
+  });
+
+  it("keeps a thesis whose dots and fractions fold to other signs: they make no address and no value", () => {
+    const r = run(withThesis("Demand holds\u2026AI orders among them\u2026 and the price stays 1\u00BD points above 46.10."));
+    expect.soft(horizons(r)).toEqual(["near", "mid", "far"]);
+    expect.soft(r.refused).toEqual([]);
   });
 
   it("keeps a thesis that names an index without stating a figure beside it", () => {

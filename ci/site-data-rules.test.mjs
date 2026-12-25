@@ -143,6 +143,8 @@ describe("a stock page's record", () => {
     ["a web address in its prose", (r) => (r.macro[0].text = "Read more at www.example.org today."), /a web address/],
     ["an email address in a headline", (r) => (r.filings.rows[0].headline = "Write to desk@example.org"), /an email address/],
     ["a barred index's value", (r) => (r.macro[0].text = "The VIX closed at 14.62 on the day."), /states a value/],
+    ["a web address in circled letters", (r) => (r.macro[0].text = "Read more at \u24D4\u24E7\u24D0\u24DC\u24DF\u24DB\u24D4.\u24D2\u24DE\u24DC today."), /a web address/],
+    ["a barred index in circled letters, with its value", (r) => (r.macro[0].text = "The \u24CB\u24BE\u24CD closed at 14.62 on the day."), /states a value/],
     ["a banned term in a peer group's name", (r) => (r.peers.sector = "Strong buy"), /banned term/],
     ["a banned term split by an invisible letter", (r) => (r.macro[0].text = "Bu\u200by now."), /not text/],
     ["one split by a variation selector", (r) => (r.macro[0].text = "Bu\uFE0Fy now."), /not text/],

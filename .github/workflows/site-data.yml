@@ -13,12 +13,13 @@ name: site-data
 # (Security, stock-analyst-platform#4766: conditions W1 and K1, held by ci/site-data-workflow.test.mjs).
 #
 # With `recheck` ticked it asks for the newest held move of every stock again, goes red if one differs, and changes
-# nothing. Run it before the schedule goes on, and whenever the price key is replaced.
+# nothing. Run it whenever the price key is replaced.
 #
-# No schedule yet, on purpose: it comes in a pull request of its own, once the key is in and `recheck` is green.
-# Do not start this before the `market-data` environment exists with its rule for `main` alone: a run that names an
-# environment that is not there creates it with no rule at all.
+# Tuesday to Saturday, 10:17 UTC: early morning in New York in both clock states, after a session's closes are final and
+# before the daily build (ci.yml, 11:07 and 12:07 UTC) picks the data up.
 on:
+  schedule:
+    - cron: "17 10 * * 2-6"
   workflow_dispatch:
     inputs:
       recheck:
