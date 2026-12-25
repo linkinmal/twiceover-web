@@ -62,8 +62,8 @@ const PINNED = [
       "Inside an analysis",
     ]],
     ["synthesis", [
-      "How the sections become three projected prices.",
-      "Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price for about two weeks, three months and six months out, each with the thesis behind it.",
+      "How the sections become a price and a date.",
+      "Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price about three months out, with its date and the reason behind it.",
       "{READ_CAPTION}",
     ]],
     // The reader's own positions and the broker connection, one block (ADR 1200).
@@ -82,7 +82,7 @@ const PINNED = [
       "4",
       "Paths for each options structure you hold: up to four choices, each with its math.",
       "3",
-      "Horizons in every analysis: about two weeks, three months and six months out. Each gets its own projected price and date.",
+      "Months out: where our analysis projects the price, with the date and the reason behind it.",
     ]],
     ["trust plate", [
       "Real data under every number",

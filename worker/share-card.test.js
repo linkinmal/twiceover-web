@@ -7,7 +7,7 @@ import { PREVIEW_ROBOTS } from "./share-card.js";
 
 /** A site that drew cards for these symbols, and the one with none. */
 function site(...symbols) {
-  const drawn = new Set(["no-symbol", ...symbols].map((s) => `https://twiceover.io/share-card/1/${s}.png`));
+  const drawn = new Set(["no-symbol", ...symbols].map((s) => `https://twiceover.io/share-card/2/${s}.png`));
   return {
     SITE_METRICS: { writeDataPoint: vi.fn() },
     ASSETS: { fetch: vi.fn(async (request) => new Response(null, { status: drawn.has(request.url) ? 200 : 404 })) },
@@ -61,14 +61,14 @@ describe("a preview robot on /go/try", () => {
     const { html } = await ask("/go/try?ticker=nvda&utm_source=share&utm_campaign=NVDA&x=%22%3E", ROBOTS[0]);
     expect(Object.fromEntries(["og:title", "og:description", "og:type", "og:site_name", "og:url", "og:image", "og:image:width", "og:image:height", "og:image:alt", "twitter:card"].map((n) => [n, meta(html, n)]))).toEqual({
       "og:title": "$NVDA: our projected prices",
-      "og:description": "Our analysis of NVDA: projected prices with their dates, and what would prove each one wrong. No account needed.",
+      "og:description": "Our analysis of NVDA: a projected price with its date and the reason behind it. No account needed.",
       "og:type": "website",
       "og:site_name": "TwiceOver",
       "og:url": "https://twiceover.io/go/try?ticker=NVDA&amp;utm_source=share&amp;utm_campaign=NVDA",
-      "og:image": "https://twiceover.io/share-card/1/NVDA.png",
+      "og:image": "https://twiceover.io/share-card/2/NVDA.png",
       "og:image:width": "1200",
       "og:image:height": "630",
-      "og:image:alt": "TwiceOver. $NVDA, our projected prices at 2 weeks, 3 months and 6 months.",
+      "og:image:alt": "TwiceOver. $NVDA, our projected prices at 2 weeks and 3 months.",
       "twitter:card": "summary_large_image",
     });
     expect(html).not.toMatch(/x=|%22/);
@@ -91,8 +91,8 @@ describe("a preview robot on /go/try", () => {
   ])("gets the card with none for %s, and no text of the link", async (_name, path, url) => {
     const { html } = await ask(path, ROBOTS[1]);
     expect(meta(html, "og:title")).toBe("Projected prices for US stocks and funds");
-    expect(meta(html, "og:description")).toBe("Our analysis of a US stock or fund: projected prices with their dates, and what would prove each one wrong. No account needed.");
-    expect(meta(html, "og:image")).toBe("https://twiceover.io/share-card/1/no-symbol.png");
+    expect(meta(html, "og:description")).toBe("Our analysis of a US stock or fund: a projected price with its date and the reason behind it. No account needed.");
+    expect(meta(html, "og:image")).toBe("https://twiceover.io/share-card/2/no-symbol.png");
     expect(meta(html, "og:url")).toBe(url);
     expect(html).not.toContain("<script");
   });

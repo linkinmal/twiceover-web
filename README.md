@@ -144,7 +144,7 @@ needs `fonttools` and `brotli`); they never ship to a reader. Look at the card b
 A copied `/go/try?ticker=<T>` link shows a card. A link-preview robot gets a small page from the Worker
 (`worker/share-card.js`); everyone else is sent to the app. `npm run build` draws one picture for each listed
 symbol after Astro (`postbuild`, `scripts/gen-share-cards.mjs`) into `dist/share-card/`; none is committed, and
-`npm run check:share-cards` holds that each is there. Change the `1` in `cardPath` when the drawing changes.
+`npm run check:share-cards` holds that each is there. Change the `2` in `cardPath` when the drawing changes.
 
 ## Deploy
 

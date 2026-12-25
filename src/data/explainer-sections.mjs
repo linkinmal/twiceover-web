@@ -11,7 +11,7 @@ import { SECTIONS } from "./sections.mjs";
 
 export const EXPLAINER_ENTRIES = {
   "outlook": {
-    about: "Our AI synthesis of the other sections your plan includes. It projects three prices, one for each horizon, each with the thesis behind it.",
+    about: "Our AI synthesis of the other sections your plan includes. It projects a price about three months out, with its date and the reason behind it.",
   },
   "fundamentals": {
     shows: "Market cap, P/E and earnings per share. Earnings come from the company's SEC filings and carry their fiscal year.",

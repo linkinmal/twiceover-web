@@ -48,8 +48,8 @@ export function cardSvg(symbol, c) {
   if (symbol && !TICKER_PATTERN.test(symbol)) throw new Error(`not a symbol: ${symbol}`);
   const serif = (t, y, px) => text(t, 600, y, px, c.white, "Source Serif 4");
   const mark = `<svg x="478" y="50" width="46" height="46" viewBox="0 0 32 32"><rect x="5" y="11" width="22" height="3.4" rx="1.7" fill="${c.paper}"/><rect x="10" y="18" width="17" height="3.4" rx="1.7" fill="${c.paper}" opacity=".55"/></svg>`;
-  const horizons = ["2 weeks", "3 months", "6 months"]
-    .map((h, i) => `<rect x="${295 + i * 207}" y="398" width="196" height="84" rx="14" fill="${c.gold}"/>${text(h, 393 + i * 207, 455, 44, c.ink)}`)
+  const horizons = ["2 weeks", "3 months"]
+    .map((h, i) => `<rect x="${398 + i * 207}" y="398" width="196" height="84" rx="14" fill="${c.gold}"/>${text(h, 496 + i * 207, 455, 44, c.ink)}`)
     .join("");
   const body = symbol
     ? `${text(`$${symbol}`, 600, 262, symbolSize(symbol), c.white, "IBM Plex Mono", 700)}${serif("Our projected prices", 364, 62)}`

@@ -19,7 +19,7 @@ export const PLANS = ["free", "core", "premium"];
 const PLAN_LABEL = { free: "Free", core: "Core", premium: "Premium" };
 
 export const SECTIONS = [
-  { key: "outlook", name: "Projected prices", plan: "free", tagline: "Near, mid and far: a projected price for each, and the thesis behind it." },
+  { key: "outlook", name: "Projected prices", plan: "free", tagline: "Where our analysis projects the price, by when, and the reason behind it." },
   { key: "fundamentals", name: "Fundamentals", plan: "free", tagline: "Market cap, P/E, earnings — the numbers in context." },
   { key: "technicals", name: "Technicals & levels", plan: "free", tagline: "Moving averages, momentum, the 52-week range and how the stock has moved before." },
   { key: "options", name: "Options & short interest", plan: "core", tagline: "The options market's expected move and skew, and how heavily the stock is shorted." },

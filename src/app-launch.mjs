@@ -110,9 +110,7 @@ export const APP_COPY = Object.freeze({
   phoneCaptions: Object.freeze({
     portfolio: "Your Portfolio, with reached rules first",
     position: "One position and the rule it is nearest",
-    analysis: "Any US-listed stock's analysis, opening with its three projected prices",
-    // Once a projection has left the example the phone draws (stock-analyst-platform#4746), no count.
-    analysisExample: "Any US-listed stock's analysis, opening with its projected prices",
+    analysis: "Any US-listed stock's analysis, opening with its projected prices",
   }),
   homeQr: "Scan to get the app on your phone.",
   homeQrHint: "Opens twiceover.io/app",
@@ -126,8 +124,8 @@ export const APP_COPY = Object.freeze({
     },
     {
       id: "app-block-analysis",
-      heading: "Any US-listed stock's analysis opens with three projected prices",
-      body: "The near price looks 1–2 weeks out, the mid 2–3 months and the far about 6 months. Each comes with its date and its thesis. Below them, the analysis weighs the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
+      heading: "Any US-listed stock's analysis opens with a price and a date",
+      body: "It projects where the price goes about three months out, with the date and the reason behind it. Below that, the analysis weighs the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
       screen: "analysis",
     },
     {

@@ -210,7 +210,7 @@ describe("Growth's page copy (blog-site-copy.md)", () => {
     expect.soft(d.querySelector(".e-h").textContent).toBe("Analyze a stock you follow.");
     expect.soft(d.querySelector(".e-form label").textContent).toBe("Analyze a stock in TwiceOver");
     expect.soft(d.querySelector(".e-form button").textContent).toBe("Analyze");
-    expect.soft(d.querySelector(".e-p").textContent).toContain("three projected prices");
+    expect.soft(d.querySelector(".e-p").textContent).toContain("projects a price about three months out, with its date and the reason behind it");
   });
   it("names the nav Posts, Games and tools, Topics, and the index carries Growth's line", () => {
     const d = dom(dist, "blog/index.html");

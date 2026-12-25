@@ -6,9 +6,9 @@
  */
 const SITE = "https://twiceover.io";
 
-/** Where a symbol's picture is, or the one with no symbol. Change the 1 when the drawing changes: every service
+/** Where a symbol's picture is, or the one with no symbol. Change the 2 when the drawing changes: every service
  *  keeps a picture by its address. */
-export const cardPath = (symbol) => `/share-card/1/${symbol ?? "no-symbol"}.png`;
+export const cardPath = (symbol) => `/share-card/2/${symbol ?? "no-symbol"}.png`;
 
 /** The robots that draw a link's card: the group of their own in public/robots.txt. "WhatsApp/" counts only at the
  *  start, where WhatsApp's and Signal's link previews write it: a reader's in-app browser names itself further on. */
@@ -22,8 +22,8 @@ export function isPreviewRobot(request) {
 
 /** The three strings. `symbol` is null when the link names none or one we do not list. */
 export function cardWords(symbol) {
-  const line = "projected prices with their dates, and what would prove each one wrong. No account needed.";
-  const horizons = "at 2 weeks, 3 months and 6 months.";
+  const line = "a projected price with its date and the reason behind it. No account needed.";
+  const horizons = "at 2 weeks and 3 months.";
   return symbol
     ? {
         title: `$${symbol}: our projected prices`,
