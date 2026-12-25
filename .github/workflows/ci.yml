@@ -15,6 +15,10 @@ name: ci
 # deploys. The schedule runs on the default branch by GitHub's own rule, and the deploy job additionally
 # requires `refs/heads/main` for all three and that this run's commit is the head of main (below).
 #
+# A build has two inputs: this commit, and one commit of the site's data (scripts/site-data-remote.sh, ADR 1211).
+# Build and verify each read the head of the data for themselves and must agree on it; verify judges it; and deploy
+# ships only if it is still the head. No job needs a key to read it.
+#
 # The two crons are an hour apart so one of them lands just after 07:00 New York in both clock states:
 # 11:07 UTC is 07:07 in summer (EDT), 12:07 UTC is 07:07 in winter (EST). The other is a harmless second
 # deploy of the same content. GitHub may delay or drop a scheduled run under load, and disables a
@@ -42,6 +46,8 @@ jobs:
       # Likewise the stock pages (stock-analyst-platform#4594): built on a pull request so every gate reads them before
       # ANALYSIS_LIVE releases them. A push builds what is released. deploy.sh refuses the variable.
       ANALYSIS_PREVIEW: ${{ github.event_name == 'pull_request' && '1' || '' }}
+    outputs:
+      data: ${{ steps.data.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +57,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - id: data
+        run: bash scripts/fetch-site-data.sh
       - run: npm run build
       - run: npm test
       # The built site, for verify to check and deploy to ship. Nothing here is trusted until verify passes it.
@@ -71,6 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.digest.outputs.digest }}
+      data: ${{ steps.data.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,6 +88,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
+      # The site's data, read here from its source and not taken from the build. The build's word for the commit it
+      # used is only compared (Security's S5, stock-analyst-platform#4767).
+      - id: data
+        run: bash scripts/fetch-site-data.sh
+        env:
+          BUILT_DATA: ${{ needs.build-and-check.outputs.data || 'unknown' }}
+      # The judge of that data (ADR 1211 Decision 1, Security's S4): known files, fields and shapes, each company's own
+      # filings, no banned term, and no sentence cleared by the data itself.
+      - run: node ci/check-site-data.mjs
       - uses: actions/download-artifact@v4
         with:
           name: dist
@@ -173,6 +191,10 @@ jobs:
       # The run's commit must be the head of main right now. An old run re-run by hand, or one a newer merge
       # overtook, would otherwise put old content over the new (Security consult 1091). Fails, never skips.
       - run: bash scripts/assert-head-of-main.sh
+      # The same for the data the site was built from: re-running an old deploy would bring back a withdrawn figure.
+      - run: bash scripts/assert-head-of-site-data.sh
+        env:
+          VERIFIED_DATA: ${{ needs.verify.outputs.data }}
       - uses: actions/download-artifact@v4
         with:
           name: dist

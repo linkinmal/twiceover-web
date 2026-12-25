@@ -78,15 +78,11 @@ describe("the gates every page already passes reach these too", () => {
     expect.soft(scanPages([{ rel: "analysis/exmp/index.html", html: '<script src="/js/x.js"></script>' }], {}).join()).toMatch(/expected 0 external/);
   });
 
-  it("refuses a banned word in captured prose unless that exact sentence is cleared in the record", () => {
+  it("refuses a banned word in captured prose unless that exact sentence is cleared in the list of stocks", () => {
     const html = page({ main: `<p>A sell-off in May took it to 46.10.</p><footer>${disclaimer}</footer>` });
     const scan = (cleared) => scanPage({ rel: "analysis/exmp/index.html", html, disclaimer, cleared });
     expect.soft(scan([])).toEqual([expect.stringMatching(/banned term "sell"/)]);
     expect.soft(scan(["A sell-off in May took it to 46.10."])).toEqual([]);
-    const dir = mkdtempSync(join(tmpdir(), "cleared-"));
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "EXMP.json"), JSON.stringify({ ticker: "EXMP", cleared: ["x"] }));
-    expect.soft(clearedByPage(dir)).toEqual({ "analysis/exmp/index.html": ["x"] });
-    rmSync(dir, { recursive: true, force: true });
+    expect.soft(clearedByPage([{ ticker: "EXMP", cleared: ["x"] }, { ticker: "JPM" }])).toEqual({ "analysis/exmp/index.html": ["x"] });
   });
 });

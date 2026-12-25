@@ -21,6 +21,7 @@
     "check:isolation": "node ci/blog-isolation.mjs",
     "check:addresses": "node ci/check-stable-addresses.mjs",
     "check:observability": "node ci/check-observability-off.mjs",
+    "check:site-data": "node ci/check-site-data.mjs",
     "check:post": "node scripts/check-post.mjs",
     "check:share": "node scripts/gen-blog-share.mjs --check",
     "gen:blog-share": "node scripts/gen-blog-share.mjs",

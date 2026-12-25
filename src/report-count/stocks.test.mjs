@@ -11,6 +11,7 @@ import { stockMoves } from "../analysis/report-moves.mjs";
 import { DATES_READ, STOCKS } from "../analysis/stocks.mjs";
 import { isDay } from "../analysis/time.mjs";
 import { countPastMoves } from "./count.mjs";
+import { COVERED } from "./covered.mjs";
 import { countStocks } from "./stocks.mjs";
 
 const all = countStocks();
@@ -20,7 +21,7 @@ const weekday = (day) => ![0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay
 
 describe("the stocks a count can be asked about", () => {
   it("are every stock in the list of reports, the ten with pages among them", () => {
-    expect.soft(all.map((s) => s.symbol)).toEqual(Object.keys(reports).sort());
+    expect.soft(all.map((s) => s.symbol)).toEqual(Object.keys(COVERED).sort());
     expect.soft(paged.every((t) => reports[t])).toBe(true);
     expect.soft(all).toHaveLength(31);
     expect.soft(reports.HOOD).toBeUndefined();
@@ -34,12 +35,9 @@ describe("the stocks a count can be asked about", () => {
     }
   });
 
-  it("take a paged stock's name and next report from the stock list, and hold neither twice", () => {
+  it("take a paged stock's name from the stock list, and hold neither its name nor its next report beside the reports", () => {
     for (const s of STOCKS) {
-      const got = all.find((x) => x.symbol === s.ticker);
-      expect.soft(got.company, s.ticker).toBe(s.company);
-      const unannounced = s.next.unread ? { announced: false } : { announced: false, checkedOn: DATES_READ };
-      expect.soft(got.next, s.ticker).toEqual(s.next.announced ? { announced: true, date: s.next.date, timing: s.next.timing } : unannounced);
+      expect.soft(all.find((x) => x.symbol === s.ticker).company, s.ticker).toBe(s.company);
       expect.soft(Object.keys(reports[s.ticker]).filter((k) => k === "company" || k === "next"), s.ticker).toEqual([]);
     }
   });
@@ -57,13 +55,18 @@ describe("the stocks a count can be asked about", () => {
     }
   });
 
-  it("have, for each stock with no page, a name and where its next date was read", () => {
-    for (const t of only) {
-      const { company, next } = reports[t];
-      expect.soft(typeof company === "string" && company.length > 0, t).toBe(true);
-      expect.soft(next.source.startsWith("https://"), t).toBe(true);
-      if (!next.announced) expect.soft(next.date, t).toBeUndefined();
-    }
+  it("read as not announced once the report the date was for is in, with nothing said of an announcement", () => {
+    const after = Object.fromEntries(
+      Object.entries(HELD.reports).map(([t, e]) => [t, { ...e, reports: [{ ...e.reports[0], date: "2027-01-14" }, ...e.reports.slice(0, 3)] }]),
+    );
+    for (const s of countStocks({ ...HELD, reports: after })) expect.soft(s.next, s.symbol).toEqual({ announced: false });
+  });
+
+  it("have a name for each stock with no page, from the list on this side and not from the data", () => {
+    for (const t of only) expect.soft(all.find((s) => s.symbol === t).company, t).toBe(COVERED[t].company);
+    expect.soft(only.map((t) => COVERED[t].company).every((c) => typeof c === "string" && c)).toBe(true);
+    expect.soft(paged.map((t) => COVERED[t]).every((c) => c.cik && !("company" in c)), "a paged stock is named once").toBe(true);
+    expect.soft(countStocks({ ...HELD, reports: { ...HELD.reports, MS: { ...HELD.reports.MS, company: "Buy now" } } }).find((s) => s.symbol === "MS").company).toBe("Morgan Stanley");
   });
 
   it("say when an unannounced date was looked for, and claim nothing where the company's page was not read", () => {

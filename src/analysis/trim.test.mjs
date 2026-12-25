@@ -69,7 +69,10 @@ describe("a Free capture of the real page", () => {
     // Fourteen days after the analysis comes first here.
     expect.soft(record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(3).fill("2027-01-18T19:12:00.000Z"));
     expect.soft(record.report).toEqual({ date: "2027-02-18", timing: "after the close", source: EXMP.next.source });
-    expect.soft(record.credits.map((c) => c.text)).toEqual(["Market Data from Tiingo.com", "SEC EDGAR", "TwiceOver AI synthesis"]);
+    expect.soft(record.credits).toEqual(["prices", "filings", "ai"]);
+    // The records are public files of their own: they name no supplier, and clear no sentence of their own.
+    expect.soft(JSON.stringify(record)).not.toMatch(/tiingo/i);
+    expect.soft(record).not.toHaveProperty("cleared");
     expect.soft(record.leftOut).toEqual(["disclaimer", "macro", "macro-calendar", "omitted-layers"]);
     // The macro board never reaches the record, nor a barred index value.
     expect.soft(JSON.stringify(record)).not.toMatch(/14\.62|17\.35|6,?123|4\.18|FRED/);
@@ -80,7 +83,7 @@ describe("a Free capture of the real page", () => {
   it("leaves the projections out, and their credit, with the projection switch off", () => {
     const { record } = run({ projectionOn: false });
     expect.soft(record.projection).toBeUndefined();
-    expect.soft(record.credits.map((c) => c.text)).not.toContain("TwiceOver AI synthesis");
+    expect.soft(record.credits).not.toContain("ai");
     expect.soft(JSON.stringify(record)).not.toContain("$50.00");
   });
 });
@@ -194,8 +197,8 @@ describe("when a projection comes off", () => {
   it.each([
     ["is made on the day the company announced", "2027-01-04"],
     ["is made after that day", "2026-12-30"],
-  ])("refuses an analysis that %s, until the dates are moved on", (_name, date) => {
-    expect(() => run({ stock: { ...EXMP, next: { ...EXMP.next, date } } })).toThrow(/move EXMP's dates on/);
+  ])("refuses an analysis that %s, until that report is in the data", (_name, date) => {
+    expect(() => run({ stock: { ...EXMP, next: { ...EXMP.next, date } } })).toThrow(/once EXMP's report is in src\/data\/report-moves/);
   });
 
   it("cuts an unannounced stock at the hand-entered day and prints no date", () => {

@@ -23,9 +23,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OFF, SPEND_CAP_USD } from "../../src/analysis/config.mjs";
-import { STOCKS, stockFor } from "../../src/analysis/stocks.mjs";
+import { stockFor } from "../../src/analysis/stocks.mjs";
 import { nyDate } from "../../src/analysis/time.mjs";
 import { CHROME_DEFAULT, readAnalysis } from "./browser.mjs";
+import { DATED_STOCKS } from "./dated-stocks.mjs";
 import { append, mayCapture, monthSpend, readLedger, startLedger, withLock } from "./ledger.mjs";
 
 export const DEFAULT_CAPTURES = join(homedir(), ".twiceover", "analysis-captures");
@@ -47,7 +48,7 @@ export function refusedEnvironment(env) {
   return set ? `${set} is set. Captures are never run from a build, CI, deploy or Worker (ADR 1201).` : null;
 }
 
-export async function main(argv, { env = process.env, now = () => new Date(), read = readAnalysis, log = console.log, stocks = STOCKS } = {}) {
+export async function main(argv, { env = process.env, now = () => new Date(), read = readAnalysis, log = console.log, stocks = DATED_STOCKS } = {}) {
   const { values: a } = parseArgs({
     args: argv,
     options: {
@@ -80,7 +81,7 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
       append(dir, { type: "price", at: now().toISOString(), usd });
     });
     const perWeek = Math.floor(SPEND_CAP_USD / (usd * (31 / 7)));
-    log(`Recorded $${usd} per capture. Under $${SPEND_CAP_USD} a month: ${perWeek} pages refreshed weekly (of ${STOCKS.length}).`);
+    log(`Recorded $${usd} per capture. Under $${SPEND_CAP_USD} a month: ${perWeek} pages refreshed weekly (of ${DATED_STOCKS.length}).`);
     return;
   }
 
@@ -90,7 +91,7 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
   if (OFF.includes(stock.ticker)) throw new Error(`${stock.ticker} is switched off (src/analysis/config.mjs); a refresh does not override that`);
   // Refused before anything is counted: the trim could not use an analysis made now.
   const today = nyDate(now());
-  if (stock.next.announced && today >= stock.next.date) throw new Error(`${stock.ticker}'s report date, ${stock.next.date}, has come: move its dates on in src/analysis/stocks.mjs before paying for a capture`);
+  if (stock.next.announced && today >= stock.next.date) throw new Error(`${stock.ticker}'s report date, ${stock.next.date}, has come and that report is not in src/data/report-moves yet: capture once it is`);
   if (today <= stock.last.date) throw new Error(`${stock.ticker} reported on ${stock.last.date}: an analysis made that day shows no projection, so capture from the next day`);
 
   await withLock(dir, async () => {
