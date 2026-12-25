@@ -8,10 +8,13 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { JSDOM } from "jsdom";
+import { JSDOM as Jsdom } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEGRADED_FAR_LINE, EXMP_OUTLOOK } from "../src/charts/exmp-fixture.mjs";
 import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
+import { readdirSync } from "node:fs";
+import { carriesItsStyles } from "../src/styles-in-page.mjs";
+import { stylesheetMetricPath } from "../worker/index.js";
 import { TOPIC_LABELS } from "../src/blog/labels.mjs";
 import { PLAYABLES, otherPlayables, playablesNewestFirst } from "../src/blog/playables.mjs";
 import { LOOKS } from "../src/blog/vocabulary.mjs";
@@ -272,6 +275,13 @@ describe("the tool-first frame, on every tool page", () => {
     expect.soft(dom(dist, "blog/first-fixture-post/index.html").querySelector(".e-p").textContent).not.toContain("Your first analysis is free");
   });
 });
+
+/** jsdom cannot parse the nested CSS each page now carries, and says so for every page: it reads them without it. */
+class JSDOM extends Jsdom {
+  constructor(html, options) {
+    super(html.replace(/<style data-sheet=[\s\S]*?<\/style>/g, ""), options);
+  }
+}
 
 // The two tool pages (blog-handoff.md section 5, kit v3): one column of three open numbered steps. The bundle that
 // ships runs against the built page in jsdom, as a browser would, with no network.
@@ -822,6 +832,24 @@ describe("the feed and the sitemap", () => {
     expect.soft(Date.parse(lastmod("second-fixture-post")), "updatedAt, not publishAt").toBe(Date.parse("2026-10-08T09:30:00-04:00"));
     expect.soft(xml).not.toMatch(/<priority>|<changefreq>/);
     expect.soft(xml).toContain("<loc>https://twiceover.io/blog/topic/option-math</loc>");
+  });
+});
+
+describe("the minute after a deploy (stock-analyst-platform#4368)", () => {
+  // Two releases can answer one reader then. A page that waits for a stylesheet file may ask the release without it.
+  it("every page holds its styles, so it shows whole when its stylesheet file is missing", () => {
+    const pages = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(20);
+    for (const p of pages) expect.soft(carriesItsStyles(read(dist, p)), p).toBe(true);
+    const tool = read(dist, "blog/tools/implied-move-from-a-straddle/index.html");
+    const css = /<style data-sheet="[^"]+">([\s\S]*?)<\/style>/.exec(tool)[1];
+    expect(css, "the blog's own sheet, whole").toBe(read(dist, /data-sheet="\/([^"]+)"/.exec(tool)[1]));
+  });
+  it("still asks for the file under the name the site counts browsers by (#4704)", () => {
+    const counted = (p) => [...read(dist, p).matchAll(/<link rel="stylesheet" href="([^"]+)" media="print">/g)].map((m) => stylesheetMetricPath(m[1]));
+    expect.soft(counted("index.html")).toContain("/_astro/cookies.css");
+    expect.soft(counted("blog/index.html")).toEqual(["/_astro/_rest_.css"]);
+    expect.soft(counted("book/index.html")).toContain("/_astro/book.css");
   });
 });
 
