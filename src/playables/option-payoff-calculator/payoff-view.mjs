@@ -7,19 +7,19 @@
  * keep the full banned-word scan (ADR 1090 Decision 9), so an option is "bought" or "sold", never the bare verb.
  */
 import { STRUCTURES, shapeCards } from "./payoff-builder.mjs";
+import { groupThousands as grp, price as pp, wholeDollars } from "../_kit/money.mjs";
 import { rowHtml, showNumber } from "../_kit/number-input.mjs";
 
-const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+export { grp, pp };
 /** Whole dollars, signed only when negative: $1,234 or −$57. */
 export const pm = (x) => {
   const a = Math.abs(Math.round(x));
-  return (x < 0 && a > 0 ? "−" : "") + "$" + grp(a);
+  return (x < 0 && a > 0 ? "−" : "") + wholeDollars(a);
 };
 /** Whole dollars with a plus when positive. */
 export const ps = (x) => (Math.round(x) > 0 ? "+" : "") + pm(x);
-/** A price: whole dollars bare, else cents. */
-export const pp = (x) => "$" + (Number.isInteger(x) ? x : x.toFixed(2));
-export const f2 = (x) => "$" + x.toFixed(2);
+/** A price that always shows its cents: a premium, a breakeven. */
+export const f2 = (x) => "$" + grp(x.toFixed(2));
 const tone = (x) => (x > 0.5 ? "pos" : x < -0.5 ? "neg" : "");
 
 /** What each structure is (one line) and what it does (the rest), as the picker shows them under the six pictures. */
@@ -120,9 +120,10 @@ export function chartCaption(def, e) {
 
 /**
  * The chart: the plot, then the price axis (the slider's own track, laid over it by CSS), then the price labels.
- * `geom` lets the script map a pointer to a price; `axisTop` is where the slider sits.
+ * `geom` lets the script map a pointer to a price; `axisTop` is where the slider sits. `id` keeps the clips of two
+ * drawings on one page apart.
  */
-export function chartSvg(e, curve, W = 600) {
+export function chartSvg(e, curve, W = 600, id = "po") {
   const { lo, hi } = e.range;
   const m = e.multiplier;
   const M = { l: 18, r: 18, t: 46 };
@@ -144,7 +145,7 @@ export function chartSvg(e, curve, W = 600) {
   const area = `M${X(lo)} ${y0} ` + curve.map((p) => "L" + X(p[0]) + " " + Y(p[1])).join(" ") + ` L${X(hi)} ${y0} Z`;
   const strikes = [...new Set(e.position.legs.map((l) => l[2]))].filter((k) => k > lo && k < hi);
   const anc = (px) => (px < W * 0.18 ? "start" : px > W * 0.82 ? "end" : "middle");
-  let g = `<clipPath id="po-cu"><rect width="${W}" height="${y0}"/></clipPath><clipPath id="po-cd"><rect y="${y0}" width="${W}" height="${(yb - y(0) + 1).toFixed(1)}"/></clipPath><path d="${area}" fill="var(--gain)" opacity=".28" clip-path="url(#po-cu)"/><path d="${area}" fill="var(--loss)" opacity=".28" clip-path="url(#po-cd)"/><line class="gl" x1="${M.l}" x2="${W - M.r}" y1="${y0}" y2="${y0}"/><text class="ax" x="${M.l}" y="${(y(0) - 7).toFixed(1)}">no gain or loss</text>`;
+  let g = `<clipPath id="${id}-cu"><rect width="${W}" height="${y0}"/></clipPath><clipPath id="${id}-cd"><rect y="${y0}" width="${W}" height="${(yb - y(0) + 1).toFixed(1)}"/></clipPath><path d="${area}" fill="var(--gain)" opacity=".28" clip-path="url(#${id}-cu)"/><path d="${area}" fill="var(--loss)" opacity=".28" clip-path="url(#${id}-cd)"/><line class="gl" x1="${M.l}" x2="${W - M.r}" y1="${y0}" y2="${y0}"/><text class="ax" x="${M.l}" y="${(y(0) - 7).toFixed(1)}">no gain or loss</text>`;
   for (const k of strikes) g += `<line class="gl" x1="${X(k)}" x2="${X(k)}" y1="${M.t}" y2="${ya}" style="stroke-dasharray:3 4"/><text class="ax" x="${X(k)}" y="${ya + 34}" text-anchor="${anc(x(k))}">${strikes.length > 1 ? "" : "strike "}${pp(k)}</text>`;
   const S0 = e.stockNow;
   if (S0 > lo && S0 < hi) g += `<line x1="${X(S0)}" x2="${X(S0)}" y1="${ya - 6}" y2="${ya + 6}" stroke="var(--ink)" stroke-width="2"/><text class="ax" x="${X(S0)}" y="${ya + 52}" text-anchor="${anc(x(S0))}">now ${pp(S0)}</text>`;

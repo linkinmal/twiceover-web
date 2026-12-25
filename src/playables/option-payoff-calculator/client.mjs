@@ -6,7 +6,7 @@
  */
 import { curvePoints, evaluate, findsMet, validatePayoffInputs } from "./payoff-builder.mjs";
 import { BAD_NUMBER, readNumber, showNumber } from "../_kit/number-input.mjs";
-import { cardsHtml, chartCaption, chartLabel, chartSvg, describe, findsHtml, headHtml, pm, pp, sentenceHtml, statsHtml, structureOf, termsHtml, typeRowHtml, whyHtml } from "./payoff-view.mjs";
+import { cardsHtml, chartCaption, chartLabel, chartSvg, describe, findsHtml, grp, headHtml, pm, pp, sentenceHtml, statsHtml, structureOf, termsHtml, typeRowHtml, whyHtml } from "./payoff-view.mjs";
 
 /** @param {Element} root the [data-payoff] element */
 export function init(root) {
@@ -54,7 +54,8 @@ export function init(root) {
     }
   }
 
-  function run() {
+  /** Redraws from the boxes. `start` is a price to put the slider on; without it the slider stays where it is. */
+  function run(start = null) {
     const input = read();
     const check = validatePayoffInputs(input);
     mark(check.errors);
@@ -65,7 +66,7 @@ export function init(root) {
     slider.min = String(range.lo);
     slider.max = String(range.hi);
     slider.step = String(range.step);
-    let handle = parseFloat(slider.value);
+    let handle = start ?? parseFloat(slider.value);
     if (!Number.isFinite(handle)) handle = input.stockNow;
     handle = Math.min(range.hi, Math.max(range.lo, handle));
     slider.value = String(handle);
@@ -80,7 +81,7 @@ export function init(root) {
     q("[data-stats]").innerHTML = statsHtml(e);
     const shares = el("po-sh");
     const cash = el("po-cash");
-    if (shares) shares.textContent = e.multiplier.toLocaleString("en-US");
+    if (shares) shares.textContent = grp(e.multiplier);
     if (cash) cash.textContent = pm(input.values.K * e.multiplier);
     findsMet(e).forEach((hit, i) => hit && (found[i] = true));
     q("[data-finds]").innerHTML = findsHtml(found);
@@ -103,8 +104,9 @@ export function init(root) {
     state.kind = kind;
     state.spreadType = kind === "vs" ? spreadType ?? "c" : null;
     buildTerms(keep.S0, keep.n);
-    slider.value = String(state.kind === "vs" && state.spreadType === "p" ? 92 : handleStart());
-    run();
+    // The slider still has the last range here, and a browser holds a value inside the range it has: the price goes to
+    // run(), which sets the new range first (#4368: back from a $250 stock, the example's $110 became $137).
+    run(state.kind === "vs" && state.spreadType === "p" ? 92 : handleStart());
   }
 
   root.addEventListener("input", (ev) => ev.target.matches && ev.target.matches("input") && run());

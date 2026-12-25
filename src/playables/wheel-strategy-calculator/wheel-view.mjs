@@ -5,17 +5,17 @@
  * wheel.mjs; the only text is fixed wording. The result line is the PM's, word for word (2026-12-15): no "income",
  * "yield" or "return", no annualized figure, the stock result always beside the premium.
  */
+import { dollarsFromCents, wholeDollars } from "../_kit/money.mjs";
 import { whyKey } from "./wheel.mjs";
 
 const MINUS = "−";
-const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 /** Whole dollars a contract, unsigned: $600, $5,000. */
-export const dollars = (d) => `$${group(Math.abs(d))}`;
+export const dollars = (d) => wholeDollars(Math.abs(d));
 /** Whole dollars a contract, signed: +$100, −$500, $0. */
 export const signed = (d) => (d > 0 ? "+" : d < 0 ? MINUS : "") + dollars(d);
 /** Dollars a share from cents: $1.00, $1,250.50. */
-export const perShare = (c) => `$${group(Math.floor(c / 100))}.${String(c % 100).padStart(2, "0")}`;
+export const perShare = dollarsFromCents;
 /** The same, for markup: a word joiner (U+2060) keeps the sign and the amount on one line when the headline wraps. */
 const signedHtml = (d) => signed(d).replace(/^([+\u2212])/, "$1\u2060");
 const tone = (d) => (d > 0 ? "pos" : d < 0 ? "neg" : "");

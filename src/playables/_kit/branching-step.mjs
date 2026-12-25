@@ -21,6 +21,8 @@
  * state = { at, path: [{ at, pick }], found: [endingId] }  (immutable; every move returns a new one)
  */
 
+import { dollarsFromCents, price as bareOrCents } from "./money.mjs";
+
 export const MIN_CHOICES = 2;
 export const MAX_CHOICES = 3;
 export const MIN_TILES = 2;
@@ -33,15 +35,11 @@ const cents = (n) => Math.round(Math.abs(n) * 100);
 const isLoss = (n) => n < 0 && cents(n) > 0;
 
 /** Whole-dollar figures print bare, others to the cent; money is rounded to cents first. */
-export function money(n) {
-  const c = cents(n) / 100;
-  const body = Number.isInteger(c) ? c.toLocaleString("en-US") : c.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `$${body}`;
-}
+export const money = (n) => bareOrCents(cents(n) / 100);
 /** A real minus for a loss, a plus otherwise (also for zero and for a loss that rounds to zero). */
 export const signedMoney = (n) => `${isLoss(n) ? "\u2212" : "+"}${money(n)}`;
 /** A per-share price: always two decimals. */
-export const price = (n) => `$${(Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const price = (n) => dollarsFromCents(Math.round(n * 100));
 /** The tile tone for a figure that is a gain or a loss. */
 export const toneOf = (n) => (isLoss(n) ? "loss" : "gain");
 

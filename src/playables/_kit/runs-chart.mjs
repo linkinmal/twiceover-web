@@ -12,17 +12,22 @@
  * (gain, loss, ink, the ochre accent) through the classes in src/styles/blog.css; nothing here names a colour.
  */
 
+import { price } from "./money.mjs";
+
 export const RUNS = 30;
 export const TRADES = 100;
 
-/** The two drawings the page prints: the column's width, and one column at 390. The kit's 560px query shows one. */
+/**
+ * The two drawings the page prints: the column's width, and one column on a phone. The kit's 560px query shows one.
+ * The narrow one is as wide as the box it gets at 360, so its 12-unit labels render at 12px or more (blog-handoff.md
+ * section 10, "Chart text at phone width"); `left` makes room for them. 75 and "100 trades" would touch there, so it
+ * prints three ticks.
+ */
 export const VIEWS = Object.freeze({
-  wide: Object.freeze({ id: "wide", w: 752, h: 300, ticks: [0, 25, 50, 75, 100] }),
-  // One column at 390 is 334px wide, so 75 and "100 trades" would touch: the narrow drawing prints three.
-  narrow: Object.freeze({ id: "narrow", w: 358, h: 230, ticks: [0, 50, 100] }),
+  wide: Object.freeze({ id: "wide", w: 752, h: 300, left: 56, ticks: [0, 25, 50, 75, 100] }),
+  narrow: Object.freeze({ id: "narrow", w: 320, h: 206, left: 58, ticks: [0, 50, 100] }),
 });
 
-const LEFT = 56;
 const RIGHT = 12;
 const TOP = 12;
 const BOTTOM = 26;
@@ -89,8 +94,7 @@ export function tally(runs) {
 
 /** The lines the account axis carries, and the lowest label, from a start in whole dollars. */
 export function axisLabels(start) {
-  const money = (v) => `$${(v * start).toLocaleString("en-US")}`;
-  return [V_MIN, 0.5, 1, 2, 4, 8].map((v) => ({ v, text: money(v), line: v !== V_MIN }));
+  return [V_MIN, 0.5, 1, 2, 4, 8].map((v) => ({ v, text: price(v * start), line: v !== V_MIN }));
 }
 
 /** The text alternative: the sentence and the tally the page printed beside the chart. */
@@ -103,11 +107,11 @@ const DRAW_ORDER = { half: 0, neither: 1, ahead: 2 };
 /**
  * The chart as SVG markup (the inside of an <svg viewBox="0 0 w h">). Coordinates are rounded to a tenth of a pixel, and every element is closed, so the markup is what the DOM serializes back.
  * @param {ReturnType<typeof drawRuns>} runs
- * @param {{w:number, h:number, ticks:number[]}} view
+ * @param {{w:number, h:number, left:number, ticks:number[]}} view
  * @param {number} [start] the account every run starts with, in whole dollars, for the axis
  */
 export function chartSvg(runs, view, start = 10000) {
-  const { w, h } = view;
+  const { w, h, left: LEFT } = view;
   const x = (n) => LEFT + (n / TRADES) * (w - LEFT - RIGHT);
   const y = (v) => {
     const c = Math.min(V_MAX, Math.max(V_MIN, v));
