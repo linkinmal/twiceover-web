@@ -1,0 +1,16 @@
+---
+import PastBreakevens from "./PastBreakevens.astro";
+import ToolAbout from "../../components/blog/ToolAbout.astro";
+import MethodLimits from "../../components/blog/MethodLimits.astro";
+import { countStocks } from "../../report-count/stocks.mjs";
+---
+<PastBreakevens />
+<ToolAbout deck={Astro.props.deck}>
+  <p class="words">It covers the {countStocks().length} stocks in the list.</p>
+  <p class="words">A <b>breakeven</b> is the stock price at which a trade neither makes nor loses money at expiration. A call's is the strike plus the price paid, and a put's is the strike less the price paid. A <b>debit spread</b> costs money to open and a <b>credit spread</b> brings money in; each has one breakeven. A <b>straddle</b> is a call and a put bought at the same strike. An <b>iron condor</b> is a put spread and a call spread, both sold. Those two have a breakeven on each side. The <a href="/blog/tools/option-payoff-calculator">option payoff calculator</a> draws a trade at every price.</p>
+</ToolAbout>
+<MethodLimits noun="option math">
+  <Fragment slot="method">A past move runs from the last close before the report to the first close after it, to one decimal. Each one is laid on the stock price you type and rounded to the cent. It counts when it lands past a breakeven, on the other side from your price. Landing exactly on a breakeven does not count, and neither does a move the other way. Report days come from each company's own filings.</Fragment>
+  <Fragment slot="limits">Breakevens apply at expiration. Before that day an option's price also depends on the time left and on implied volatility. Four reports are a short record, and the options were priced differently before each of them. Commissions are left out. The stock price is the one you type; the page does not look it up. This page does not use your accounts or positions, and nothing you type about your trade leaves it.</Fragment>
+</MethodLimits>
+<p class="words">The free analysis below is about the stock, not your trade. It does not weigh the report date or option prices.</p>
