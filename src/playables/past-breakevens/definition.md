@@ -1,4 +1,4 @@
-# Has it moved past your breakevens before? — the definition
+# Has it moved past your breakevens after earnings? — the definition
 
 The page's math and words, with no code. The count, its sentences and its notes are made by one shared module outside this folder, `src/report-count/count.mjs` (stock-analyst-platform#4764, the PM's ruling of 24 December 2026, checked by QA). This page adds the form, the messages, the drawing and the opening example. The separate checker works from this file alone (blog-playables-routine.md section 2 step 6).
 
@@ -79,11 +79,11 @@ Above the sentence: "`JPM` at `$300.00`: `trade`, expires `15 Jan`." The date ta
 
 With no trade yet it is the company and its symbol: "SoFi Technologies (SOFI)."
 
-The opening example has "Made-up example." in front, until the reader changes anything.
+The opening example has "Made-up example." in front. Its price is ours and not the stock's. Once the reader changes another box first, the mark is "Made-up price.", in front of the trade line and of the answer beside the boxes, and the first line under the boxes says "$50.00 is a price we made up. Type BAC's current price." Typing in the price box, or picking a stock or a trade, ends both. A picture that stays keeps its mark.
 
 ## Bad and unfinished input
 
-Every box is judged on its own, as far as the boxes it is compared with are filled and good. The page keeps the last good picture while a box is empty or bad. A message appears under a bad box half a second after typing stops, and goes as soon as the box is good. An empty box has no message. A date the browser has not finished (none, or a year before 2000) is an empty box.
+Every box is judged on its own, as far as the boxes it is compared with are filled and good. While a box is empty or bad the page shows the last picture that typing stopped on: 45, on the way to 450, is not one. A message appears under a bad box half a second after typing stops, and goes as soon as the box is good. An empty box has no message. A date the browser has not finished (none, or a year before 2000) is an empty box.
 
 | Case | Message, under its own box |
 |---|---|
@@ -97,7 +97,7 @@ Every box is judged on its own, as far as the boxes it is compared with are fill
 
 **Is that per share?** For the four spreads and the condor, when the price per share is more than a tenth of the stock price, the page adds under that box: "Is that per share? A 1.50 credit is typed 1.50, not 150." It hides nothing: the count stays. A typed price of $0.004, which rounds to nothing, is under $0.01 and refused.
 
-**Picking another stock** empties the price, the date, the strikes and the price per share, and shows its moves alone. **Picking another trade** empties the strikes and the price per share, keeps the stock price and the date, and shows the moves alone until the new trade is complete. A reload returns the opening example.
+**Picking another stock** empties the price, the date, the strikes and the price per share, and shows its moves alone. **Picking another trade** empties the strikes and the price per share, keeps the date and the stock price the reader typed (while the price is still ours it is emptied too, and so is the date unless the reader set it), and shows the moves alone until the new trade is complete. A reload returns the opening example.
 
 ## The picture
 
@@ -107,6 +107,7 @@ Every box is judged on its own, as far as the boxes it is compared with are fill
 - Beside each breakeven line: its price, and its distance from the stock price in percent to two decimals, signed ("+3.83%", "−3.83%", with a minus sign U+2212). Both prices are rounded to the cent first; an exact half rounds away from zero; a distance that rounds to nothing prints "0.00%" with no sign. Beside zero: the stock price and "today"; before a trade is typed, "0%".
 - A breakeven more than twice as far as the longest move is off the chart, and exactly twice as far is on it. When every move is smaller than 1%, the longest counts as 1%, so the limit is 2%. Off the chart means: no line, an arrow (↑ or ↓) before its distance, and the shade runs to within 2 units of the edge.
 - A move prints signed to one decimal; no change is "0.0%". A report with no move prints "not shown".
+- A hollow bar's move is printed at the end of its bar. Where one would touch a breakeven line, all of them on that side of the stock price move across the zero line; where they would touch the other breakeven there, they sit just past the breakeven on their own side.
 - The picture's text for a screen reader names every report, its move, and whether it is past.
 
 ## The opening example
@@ -117,7 +118,7 @@ With the moves of 24 December 2026 (−4.8%, +1.9%, +1.8%, −3.8%, newest first
 
 ## The answer beside the boxes
 
-At phone width the figure is above the boxes, so half a second after typing stops the result sentences and the notes print under the boxes as well. On a wider screen that line is there for a screen reader only.
+At phone width the figure is above the boxes, so half a second after typing stops the result sentences and the notes print under the boxes as well, and only while every box is filled and good. On a wider screen that line is there for a screen reader only.
 
 ## The stamp
 

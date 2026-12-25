@@ -1,5 +1,5 @@
 /**
- * The form of "Has it moved past your breakevens before?" (definition.md): its boxes for each kind of trade, what a
+ * The form of "Has it moved past your breakevens after earnings?" (definition.md): its boxes for each kind of trade, what a
  * typed box is worth and the message under a bad one. The count itself is ../../report-count/count.mjs; nothing here
  * counts. Pure: no clock and no page.
  */

@@ -1,5 +1,5 @@
 /**
- * Has it moved past your breakevens before? (a tool; stock-analyst-platform#4764): its entry file (ADR 1127 Decision 2),
+ * Has it moved past your breakevens after earnings? (a tool; stock-analyst-platform#4764): its entry file (ADR 1127 Decision 2),
  * read by the loader in src/blog/playables.mjs. The folder's name is the slug; the Worker counts a browser by this page's
  * bundle address (worker/index.js, COUNTED_SCRIPTS), so the slug does not change. `updatedAt` moves only on a real change
  * to the page's content, not when a report's move comes in. `art` is the hub's picture cell: a static string.
@@ -7,8 +7,8 @@
 export default {
   slug: "past-breakevens",
   kind: "tool",
-  title: "Has it moved past your breakevens before?",
-  label: "Has it moved past your breakevens before?",
+  title: "Has it moved past your breakevens after earnings?",
+  label: "Has it moved past your breakevens after earnings?",
   deck: "Pick a stock and type your options trade. See after how many of its last four earnings reports the stock moved further than your breakevens are from today's price.",
   description: "Type an options trade and see your breakevens over how far the stock moved after each of its last four earnings reports. Calls, puts, spreads, straddles, iron condors.",
   look: "exhibit",

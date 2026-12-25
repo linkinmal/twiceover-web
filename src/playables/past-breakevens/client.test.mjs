@@ -10,11 +10,8 @@ import { toolHtml } from "./view.mjs";
 const NOON = () => new Date(`${TODAY}T17:00:00Z`);
 const $ = (s) => document.querySelector(s);
 const served = () => {
-  document.body.innerHTML = "<div data-past></div>";
-  const root = $("[data-past]");
-  Object.assign(root.dataset, { asof: TODAY, stocks: JSON.stringify(STOCKS) });
-  root.innerHTML = toolHtml({ stocks: STOCKS, today: TODAY, opening: openingExample(STOCKS, TODAY) });
-  return root;
+  document.body.innerHTML = toolHtml({ stocks: STOCKS, today: TODAY, opening: openingExample(STOCKS, TODAY) });
+  return $("[data-past]");
 };
 const type = (name, value) => {
   $(`#pb-${name}`).value = value;
@@ -59,11 +56,57 @@ describe("the past-breakevens block script", () => {
   describe("once running", () => {
     beforeEach(() => init(root, { now: NOON }));
 
-    it("typing recounts at once and drops the made-up mark", () => {
+    it("typing recounts at once, and the made-up price keeps its mark until the reader types one", () => {
       type("k1", "47");
       expect.soft(lead()).toContain("After none of its last 4 reports did BAC move further than either");
-      expect.soft($(".pb-trade").textContent).toMatch(/^BAC at \$50\.00: iron condor, sold 47 put/);
+      expect.soft($(".pb-trade").textContent).toMatch(/^Made-up price\. BAC at \$50\.00: iron condor, sold 47 put/);
+      expect.soft($("[data-ours]").textContent).toBe("$50.00 is a price we made up. Type BAC's current price.");
+      expect.soft($("[data-ours]").hidden).toBe(false);
       expect.soft($(".pb-under").textContent).toBe(UNDER_LINE);
+      settle();
+      expect.soft($("[data-say]").textContent, "the line beside the boxes too").toMatch(/^Made-up price\. After none/);
+      type("price", "");
+      settle();
+      expect.soft($(".pb-trade").textContent, "the old picture stays, and its mark with it").toMatch(/^Made-up price\./);
+      expect.soft($("[data-ours]").hidden).toBe(true);
+      type("price", "50");
+      settle();
+      expect.soft($(".pb-trade").textContent).toMatch(/^BAC at \$50\.00: iron condor, sold 47 put/);
+      expect.soft($("[data-say]").textContent).toMatch(/^After none/);
+    });
+
+    it("another trade on the made-up price starts from empty boxes: 50.00 is never taken for the stock's price", () => {
+      pick("kind", "put-credit");
+      expect.soft(values()).toEqual(["", "", "", "", ""]);
+      type("k1", "49");
+      type("net", "0.60");
+      settle();
+      expect.soft(lead()).toBe("How BAC moved after its last 4 reports.");
+      expect.soft($("[data-out]").textContent).not.toContain("$50.00");
+      expect.soft($("[data-ours]").hidden).toBe(true);
+    });
+
+    it("another trade on the made-up price keeps a date the reader set", () => {
+      type("expires", "2027-02-19");
+      pick("kind", "put-credit");
+      expect.soft(values()).toEqual(["", "2027-02-19", "", "", ""]);
+    });
+
+    it("goes back to the last trade typing stopped on, not to one passed through on the way", () => {
+      pick("stock", "JPM");
+      for (const [name, value] of [["price", "300"], ["expires", "2027-01-15"], ["k1", "290"], ["k2", "310"], ["net", "4"], ["net", "45"], ["net", "450"]]) type(name, value);
+      settle();
+      expect.soft(message("net")).toBe(MESSAGES.perShare);
+      expect.soft(lead(), "45.00 was never this trade's price").toBe("How JPM moved after its last 4 reports.");
+      type("net", "1.50");
+      settle();
+      for (const value of ["1.5", "15", "150", "1500"]) type("net", value);
+      settle();
+      expect.soft($(".pb-trade").textContent).toContain("collected $1.50");
+      for (const value of ["45", "4", ""]) type("net", value);
+      expect.soft($("[data-hint]").hidden, "nothing is asked of an empty box").toBe(true);
+      settle();
+      expect.soft($(".pb-trade").textContent, "an emptied box goes back too").toContain("collected $1.50");
     });
 
     it("picking a stock empties the boxes and shows its moves, and the full trade brings the count", () => {
@@ -77,9 +120,10 @@ describe("the past-breakevens block script", () => {
       expect.soft(lead()).toBe("After 1 of its last 4 reports, JPM moved further than one of your breakevens is from today's price: 0 up, 1 down.");
     });
 
-    it("picking a trade relabels its boxes, empties its strikes and price, and keeps the stock price and the date", () => {
+    it("picking a trade relabels its boxes, empties its strikes and price, and keeps the stock price the reader typed and the date", () => {
+      type("price", "50");
       pick("kind", "put-credit");
-      expect.soft(values()).toEqual(["50.00", "2027-01-15", "", "", ""]);
+      expect.soft(values()).toEqual(["50", "2027-01-15", "", "", ""]);
       expect.soft($("label[for=pb-k1]").textContent).toBe("Strike you sold");
       expect.soft($("[data-f=k2]").hidden).toBe(true);
       expect.soft($("label[for=pb-net]").textContent).toBe("You collected, per share");
@@ -97,6 +141,7 @@ describe("the past-breakevens block script", () => {
 
     it("a bad box keeps the last good picture, is marked once typing stops, and is cleared at once", () => {
       type("k1", "47");
+      settle();
       const good = lead();
       type("net", "60");
       expect.soft(lead()).toBe(good);
@@ -120,7 +165,7 @@ describe("the past-breakevens block script", () => {
     });
 
     it("asks whether a price over a tenth of the stock's is per share, and keeps the count", () => {
-      type("k1", "49.00");
+      type("price", "50");
       type("net", "6");
       expect.soft($("[data-hint]").textContent).toBe("Is that per share? A 1.50 credit is typed 1.50, not 150.");
       expect.soft($("[data-hint]").hidden).toBe(false);
@@ -130,6 +175,7 @@ describe("the past-breakevens block script", () => {
     });
 
     it("tells a screen reader the sentence once typing stops, not at every key", () => {
+      type("price", "50");
       type("k1", "4");
       type("k1", "47");
       expect.soft($("[data-say]").textContent).toBe("");
@@ -143,6 +189,14 @@ describe("the past-breakevens block script", () => {
       settle();
       expect.soft($("[data-say]").classList.contains("vh")).toBe(false);
       expect.soft($("#pb-numbers").contains($("[data-say]"))).toBe(true);
+      for (const [name, bad, good] of [["k2", "40", "51"], ["net", "", "0.50"], ["expires", "", "2027-01-15"]]) {
+        type(name, bad);
+        settle();
+        expect.soft($("[data-say]").classList.contains("vh"), `${name} "${bad}": the answer is not this trade's`).toBe(true);
+        type(name, good);
+        settle();
+        expect.soft($("[data-say]").classList.contains("vh")).toBe(false);
+      }
       pick("stock", "JPM");
       settle();
       expect.soft($("[data-say]").classList.contains("vh")).toBe(true);

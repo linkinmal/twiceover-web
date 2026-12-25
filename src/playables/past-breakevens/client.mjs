@@ -1,5 +1,5 @@
 /**
- * Block script for "Has it moved past your breakevens before?" (ADR 1088 Decision 1, ADR 1090 Decision 8). Bundled to
+ * Block script for "Has it moved past your breakevens after earnings?" (ADR 1088 Decision 1, ADR 1090 Decision 8). Bundled to
  * public/js/blog-past-breakevens.js. It reads the page's own pickers and boxes, asks the shared count and prints the
  * same figure the build printed (view.mjs). The moves are read from the page and are not compiled in: the bundle's
  * first load is what counts a browser, and new bytes would count each one again. Nothing is sent, stored or read from
@@ -8,7 +8,7 @@
 import { countPastMoves } from "../../report-count/count.mjs";
 import { nyDate } from "../../analysis/time.mjs";
 import { BOXES, TRADES, readForm } from "./form.mjs";
-import { figureHtml } from "./view.mjs";
+import { MADE_UP, figureHtml } from "./view.mjs";
 
 /** Typing has stopped: a box half typed is not called wrong, and a screen reader hears one sentence, not one a key. */
 export const SETTLE_MS = 500;
@@ -21,10 +21,12 @@ export function init(root, { now = () => new Date() } = {}) {
   const { asof: asOf } = root.dataset;
   const picker = q("#pb-stock");
   const kindPicker = q("#pb-kind");
+  const out = q("[data-out]");
   const today = () => nyDate(now());
   let timer = 0;
-  // A picture with the reader's trade in it stays while a box is half typed. A stock or a trade just picked has none.
-  let drawn = true;
+  // The example's price is made up, so every figure drawn on it says so, until the reader types one or picks a stock.
+  let priceIsOurs = true;
+  let dateIsOurs = true;
 
   // A browser may bring a reload's boxes back as they were left, under the opening example's figure.
   for (const name of BOXES) input(name).value = input(name).defaultValue;
@@ -32,44 +34,51 @@ export function init(root, { now = () => new Date() } = {}) {
   input("expires").min = today();
   root.querySelectorAll("[data-js]").forEach((n) => (n.hidden = false));
 
+  // The figure as it stood when typing last stopped on a good trade, or on none: 45, on the way to 450, is not one.
+  let settled = out.innerHTML;
+
   const stock = () => stocks.find((s) => s.symbol === picker.value);
   const read = () => readForm({ kind: kindPicker.value, ...Object.fromEntries(BOXES.map((name) => [name, input(name).value])) }, { stock: stock(), today: today() });
 
-  function draw(result, trade) {
-    q("[data-out]").innerHTML = figureHtml(result, { trade, today: today(), asOf });
-    const hint = q("[data-hint]");
-    hint.textContent = result.hint ?? "";
-    hint.hidden = !result.hint;
-  }
   function mark(name, message = "") {
     input(name).closest(".pb-f").classList.toggle("bad", Boolean(message));
     input(name).setAttribute("aria-invalid", String(Boolean(message)));
     q(`#pb-${name}-x`).textContent = message;
   }
 
+  function show(line, words) {
+    q(line).textContent = words;
+    q(line).hidden = !words;
+  }
+
   /** Redraws from the boxes. The messages of boxes now good go at once; new ones wait until typing stops. */
   function update() {
     const { messages, trade, result } = read();
     for (const name of BOXES) if (!messages[name]) mark(name);
-    if (result) {
-      draw(result, trade);
-      drawn = true;
-    } else if (!drawn) draw(countPastMoves({ stock: stock(), today: today() }), null);
+    if (result) out.innerHTML = figureHtml(result, { trade, today: today(), asOf, mark: priceIsOurs ? MADE_UP.price : "" });
+    show("[data-ours]", priceIsOurs ? `$${input("price").value} is a price we made up. Type ${picker.value}'s current price.` : "");
+    show("[data-hint]", result?.hint ?? "");
     clearTimeout(timer);
     timer = setTimeout(settle, SETTLE_MS);
   }
   function settle() {
-    const { messages } = read();
+    const { messages, result } = read();
     for (const name of BOXES) mark(name, messages[name]);
-    const said = [...root.querySelectorAll(".pb-lead-line, .pb-then, .pb-note")].map((n) => n.textContent).join(" ");
+    if (result) settled = out.innerHTML;
+    else if (out.innerHTML !== settled) out.innerHTML = settled;
+    const said = [...out.querySelectorAll(".pb-trade b, .pb-lead-line, .pb-then, .pb-note")].map((n) => n.textContent).join(" ");
     const say = q("[data-say]");
     if (say.textContent !== said) say.textContent = said;
     // On a phone the figure is above the boxes and out of sight while the reader types, so the answer is said here too.
-    say.classList.toggle("vh", !drawn);
+    // Only for the trade the boxes hold now: the figure names the trade it counts, and this line does not.
+    say.classList.toggle("vh", !result);
   }
+  /** After a pick: nothing of the last trade stays, and nothing of ours. */
   function empty(names) {
     for (const name of names) input(name).value = "";
-    drawn = false;
+    priceIsOurs = false;
+    out.innerHTML = figureHtml(countPastMoves({ stock: stock(), today: today() }), { today: today(), asOf });
+    settled = out.innerHTML;
     update();
   }
 
@@ -82,14 +91,20 @@ export function init(root, { now = () => new Date() } = {}) {
     q("label[for=pb-net]").textContent = words.net;
     q("[data-help]").textContent = words.help;
     q("[data-help]").hidden = !words.help;
-    empty(["k1", "k2", "net"]);
+    // On our price nothing of the example stays: 50.00 is never taken for the stock's. A date the reader set is theirs.
+    empty(["k1", "k2", "net", ...(priceIsOurs ? ["price"] : []), ...(priceIsOurs && dateIsOurs ? ["expires"] : [])]);
   });
-  for (const name of BOXES) input(name).addEventListener("input", update);
+  for (const name of BOXES)
+    input(name).addEventListener("input", () => {
+      if (name === "price") priceIsOurs = false;
+      if (name === "expires") dateIsOurs = false;
+      update();
+    });
   root.addEventListener("click", (e) => {
     if (!e.target.closest?.("[data-change]")) return;
     e.preventDefault();
     input("price").focus({ preventScroll: true });
-    q("#pb-numbers").scrollIntoView({ block: "nearest" });
+    q("#pb-numbers").scrollIntoView({ block: "start" });
   });
 }
 

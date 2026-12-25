@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { UNDER_LINE, countPastMoves } from "../../report-count/count.mjs";
 import { TRADES, readForm } from "./form.mjs";
-import { chartLabel, chartSvg, distances, figureHtml, tradeLine } from "./view.mjs";
+import { MADE_UP, chartLabel, chartSvg, distances, figureHtml, tradeLine } from "./view.mjs";
 import { STOCKS, TODAY, stockOf } from "./stocks.fixture.mjs";
 
 const FORM = { kind: "condor", price: "300", expires: "2027-02-19", k1: "290", k2: "310", net: "1.50" };
@@ -46,8 +46,9 @@ describe("the chart", () => {
       const { r } = ask({ kind, k1: kind === "condor" ? "290" : "300", net }, stock);
       expect.soft(r.state).toBe("count");
       for (const size of ["phone", "wide"]) {
-        const d = svg(r, size);
-        if (d.querySelectorAll(".pb-past").length !== r.count || d.querySelectorAll(".pb-past, .pb-in").length !== r.measured) expect.soft([stock.symbol, kind, net, size]).toBe("bars that equal the count");
+        // Counted in the text: parsing each of these drawings took most of this folder's test time.
+        const bars = (cls) => chartSvg(r, size).split(`class="${cls}"`).length - 1;
+        if (bars("pb-past") !== r.count || bars("pb-past") + bars("pb-in") !== r.measured) expect.soft([stock.symbol, kind, net, size]).toBe("bars that equal the count");
       }
       solid += r.count;
     }
@@ -100,6 +101,27 @@ describe("the chart", () => {
     expect.soft(ys).toHaveLength(3);
     for (let i = 1; i < ys.length; i++) expect.soft(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(28.9);
   });
+  it("never runs a breakeven line through a hollow bar's figure, however close the two breakevens are", () => {
+    const attrs = (drawing, cls, a) => [...drawing.matchAll(new RegExp(`class="${cls}"[^>]* ${a}="([\\d.-]+)"`, "g"))].map((m) => Number(m[1]));
+    let pairs = 0;
+    for (const stock of STOCKS) for (const below of [0.1, 0.4, 0.8, 1.2, 1.8, 2.6, 4]) for (const above of [0.1, 0.4, 0.8, 1.2, 1.8, 2.6, 4]) {
+      const { r } = ask({ k1: String(300 - 3 * below), k2: String(300 + 3 * above), net: "0.10" }, stock);
+      for (const [size, height] of [["phone", 13], ["wide", 16]]) {
+        const drawing = chartSvg(r, size);
+        // A digit is about 0.72 of its size tall and stands on its baseline.
+        for (const base of attrs(drawing, "pb-v", "y")) for (const y of attrs(drawing, "pb-be", "y1")) {
+          pairs++;
+          if (y > base - height * 0.72 && y < base) expect.soft([stock.symbol, below, above, size, base, y]).toBe("a line clear of the figure");
+        }
+      }
+    }
+    expect(pairs).toBeGreaterThan(500);
+  });
+  it("puts the higher of two prices above the lower when both are off the chart on one side", () => {
+    const printed = (price) => [...svg(ask({ price }).r).querySelectorAll(".pb-tag")].sort((a, b) => num(a, "y") - num(b, "y")).map((n) => n.textContent);
+    expect.soft(printed("200")).toEqual(["$311.50", "$288.50", "$200.00"]);
+    expect.soft(printed("400")).toEqual(["$400.00", "$311.50", "$288.50"]);
+  });
   it("draws no ground and no solid bar when nothing is counted", () => {
     const states = { "too-early": { expires: "2027-01-08" }, outside: { price: "320" }, "on-breakeven": { price: "311.50" } };
     for (const [state, change] of Object.entries(states)) {
@@ -141,7 +163,7 @@ describe("the figure", () => {
   });
   it("says it is made up only on the example, and hides its link where there is no script", () => {
     expect.soft(figure().textContent).not.toContain("Made-up");
-    expect.soft(figure({ example: true }).querySelector(".pb-trade").textContent).toMatch(/^Made-up example\. JPM at/);
+    expect.soft(figure({ mark: MADE_UP.example }).querySelector(".pb-trade").textContent).toMatch(/^Made-up example\. JPM at/);
     expect.soft(figure({ script: false }).querySelector("[data-change]").hidden).toBe(true);
     expect.soft(figure().querySelector("[data-change]").hidden).toBe(false);
   });

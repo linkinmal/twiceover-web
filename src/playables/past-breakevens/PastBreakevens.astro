@@ -1,5 +1,5 @@
 ---
-// "Has it moved past your breakevens before?" as served (definition.md beside this file; stock-analyst-platform#4764): two
+// "Has it moved past your breakevens after earnings?" as served (definition.md beside this file; stock-analyst-platform#4764): two
 // pickers, the past-breakevens chart in its figure, the boxes, then the lesson. The build prints the opening example in
 // full with the functions the block script imports (view.mjs); the pickers and the boxes are hidden until the script runs.
 // The moves and the report dates are printed here, in the page, and not compiled into the script (client.mjs says why).
@@ -12,11 +12,11 @@ const stocks = countStocks();
 const today = nyDate(new Date());
 const opening = openingExample(stocks, today);
 ---
-<div data-past data-asof={today} data-stocks={JSON.stringify(stocks)} set:html={toolHtml({ stocks, today, opening })} />
+<Fragment set:html={toolHtml({ stocks, today, opening })} />
 <section class="blk teach">
   <p class="lab">What it shows</p>
   <p class="big">The moves are the same for everyone. Your breakevens decide which of them matter.</p>
-  <p>Keep the stock and change the trade. The bars keep their height, and the shaded ground between your breakevens moves under them. Four reports say what the stock has done. They do not say what it will do next.</p>
+  <p>Keep the stock and type other strikes. The moves stay the same. The count changes when a breakeven crosses one of them.</p>
 </section>
 
 {/* The past-breakevens part as drawn (ai-team/design/assets/blog-past-breakevens-4764-2026-12-24/past-breakevens.css), in this
@@ -64,11 +64,12 @@ const opening = openingExample(stocks, today);
     .pb-f input{flex:1;min-width:0;width:100%;height:100%;border:0;background:none;color:var(--ink);font:600 18px var(--fm);padding:0 8px;-webkit-appearance:none;appearance:none}
     .pb-f input:focus-visible{outline:none}
     .pb-f .in:focus-within{outline:3px solid #4D8DFF;outline-offset:2px}
-    .pb-f input[type=date]{font-size:16px}
+    .pb-f input[type=date]{font:600 16px "Source Sans 3",system-ui,sans-serif}
     .pb-f small{display:none;font:13px/1.3 "Source Sans 3",system-ui,sans-serif;color:var(--loss);margin-top:4px}
     .pb-f.bad .in{border-color:var(--loss);box-shadow:0 0 0 1px var(--loss)}
     .pb-f.bad small{display:block}
     .post p.pb-help{font-size:15px;line-height:1.4;margin:12px 0 0;color:var(--ink2);max-width:none}
+    .post p.pb-ours{color:var(--ink)}
     .post p.pb-say{font-weight:600;font-size:17px;line-height:1.35;margin:14px 0 0;border-left:3px solid var(--a);padding-left:10px;max-width:none}
     @media (min-width:561px){.post p.pb-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
   }

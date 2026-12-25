@@ -1,5 +1,5 @@
 /**
- * What "Has it moved past your breakevens before?" prints (definition.md): the figure with its trade line, sentence,
+ * What "Has it moved past your breakevens after earnings?" prints (definition.md): the figure with its trade line, sentence,
  * chart and stamp, and the form around it. The build prints it and the page's script prints it again, so script off
  * and script on read the same. The count, the sentences and the notes come from ../../report-count/count.mjs.
  *
@@ -26,6 +26,9 @@ const SAID = {
   straddle: (net, k) => `${k} straddle, paid ${net}`,
   condor: (net, put, call) => `iron condor, sold ${put} put, ${call} call, collected ${net}`,
 };
+
+/** What is ours in a picture: the whole example as served, and its stock price alone once the reader has changed a box. */
+export const MADE_UP = Object.freeze({ example: "Made-up example.", price: "Made-up price." });
 
 /** The trade in words, or the company alone before there is one. */
 export function tradeLine(r, trade, today) {
@@ -101,11 +104,18 @@ export function chartSvg(r, size) {
   out += line("pb-zero", plot + 5, zero);
 
   // A hollow bar's figure sits at its end. Where one would touch a breakeven line, every figure on that side of today's
-  // price moves across today's line, so they stay on one row.
+  // price moves across today's line, so they stay on one row. Where that row would touch the other breakeven, they sit
+  // just past the breakeven on their own side instead.
   const touches = (x, up) =>
     x.move !== null && !x.past && x.move >= 0 === up &&
     lines.some((l) => !l.off && (up ? l.y < Y(x.move) && l.y > Y(x.move) - S.figure - 5 : l.y > Y(x.move) && l.y < Y(x.move) + S.figure + 5));
-  const crowded = { up: reports.some((x) => touches(x, true)), down: reports.some((x) => touches(x, false)) };
+  const placeFor = (up) => {
+    if (!reports.some((x) => touches(x, up))) return "end";
+    const blocked = lines.some((l) => !l.off && (up ? l.y > zero && l.y < zero + S.figure + 5 : l.y < zero && l.y > zero - S.figure - 5));
+    return blocked ? "past" : "across";
+  };
+  const place = { up: placeFor(true), down: placeFor(false) };
+  const ownLine = (up) => lines.find((l) => !l.off && (up ? l.y < zero : l.y > zero))?.y ?? zero;
 
   reports.forEach((x, i) => {
     const middle = (i + 0.5) * column;
@@ -126,9 +136,9 @@ export function chartSvg(r, size) {
       out += rect("pb-in", middle - thin / 2, (x.move > 0 ? zero - height : x.move < 0 ? zero : zero - 1.5) + 0.75, thin, height - 1.5);
     }
     const up = x.move >= 0;
-    const across = !x.past && crowded[up ? "up" : "down"];
-    const above = across ? !up : up;
-    const at = across ? zero : end;
+    const where = x.past ? "end" : place[up ? "up" : "down"];
+    const above = where === "across" ? !up : up;
+    const at = where === "across" ? zero : where === "past" ? (up ? Math.min : Math.max)(end, ownLine(up)) : end;
     out += text(`pb-v${x.past ? " on" : ""}`, middle, above ? at - 5 : at + S.figure, S.figure, signed(x.move, 1));
   });
   // Over the bars, so that a bar is seen to cross.
@@ -139,7 +149,7 @@ export function chartSvg(r, size) {
   const tags = [
     { y: zero, price: r.price, under: r.price ? "today" : "0%", cls: "pb-tag" },
     ...lines.map((l) => ({ y: l.y, off: l.off, price: l.price, under: `${l.off ? (l.away > 0 ? "↑ " : "↓ ") : ""}${l.said}`, cls: "pb-tag on" })),
-  ].sort((a, b) => a.y - b.y);
+  ].sort((a, b) => a.y - b.y || b.price - a.price);
   const first = S.font + 1;
   const last = S.h - S.font - 1;
   tags.forEach((t, i) => (t.at = Math.max(t.y, first + i * gap)));
@@ -154,13 +164,14 @@ export function chartSvg(r, size) {
 
 /**
  * The figure: everything that makes the picture true is inside it, so that one screenshot carries it.
- * `script` is false in the served page, where the link to the hidden boxes stays hidden until the script shows them.
+ * `mark` says what in it is made up, if anything is (MADE_UP). `script` is false in the served page, where the link to
+ * the hidden boxes stays hidden until the script shows them.
  */
-export function figureHtml(r, { trade = null, today, asOf, example = false, script = true }) {
+export function figureHtml(r, { trade = null, today, asOf, mark = "", script = true }) {
   const lead = esc(r.lead).replace("«", "<b>").replace("»", "</b>");
   return (
     `<figure class="pb" data-state="${r.state}">` +
-    `<p class="pb-trade">${example ? "<b>Made-up example.</b> " : ""}${esc(tradeLine(r, trade, today))}. <a href="#pb-numbers" data-change${script ? "" : " data-js hidden"}>${trade ? "Change it" : "Type your numbers"}</a></p>` +
+    `<p class="pb-trade">${mark ? `<b>${mark}</b> ` : ""}${esc(tradeLine(r, trade, today))}. <a href="#pb-numbers" data-change${script ? "" : " data-js hidden"}>${trade ? "Change it" : "Type your numbers"}</a></p>` +
     `<p class="pb-lead-line">${lead}</p><p class="pb-then">${esc(r.then)}</p>` +
     r.notes.map((note) => `<p class="pb-note">${esc(note)}</p>`).join("") +
     chartSvg(r, "phone") +
@@ -174,21 +185,24 @@ const box = (name, label, value, { date = false, min = "" } = {}) =>
   `<div class="pb-f" data-f="${name}"${label ? "" : " hidden"}><label for="pb-${name}">${label ?? ""}</label><div class="in">${date ? "" : '<i aria-hidden="true">$</i>'}` +
   `<input id="pb-${name}" ${date ? `type="date" min="${min}"` : 'type="text" inputmode="decimal"'} autocomplete="off" value="${esc(value)}" aria-describedby="pb-${name}-x"></div><small id="pb-${name}-x"></small></div>`;
 
-/** The whole tool as served: two pickers, the figure, the boxes. `opening` is openingExample()'s answer. */
+/**
+ * The whole tool as served: the root the script starts from, with the stocks and the day it reads, the two pickers, the
+ * figure and the boxes. `opening` is openingExample()'s answer.
+ */
 export function toolHtml({ stocks, today, opening: { stock, form, trade, result } }) {
   const option = (value, label, picked) => `<option value="${esc(value)}"${picked ? " selected" : ""}>${esc(label)}</option>`;
   const words = TRADES[form.kind];
   return (
-    `<div class="pb-pick" data-js hidden>` +
+    `<div data-past data-asof="${today}" data-stocks="${esc(JSON.stringify(stocks))}"><div class="pb-pick" data-js hidden>` +
     `<div><label for="pb-stock">Stock</label><select id="pb-stock">${stocks.map((s) => option(s.symbol, `${s.symbol} · ${s.company}`, s === stock)).join("")}</select></div>` +
     `<div><label for="pb-kind">Your trade</label><select id="pb-kind">${Object.entries(TRADES).map(([id, t]) => option(id, t.name, id === form.kind)).join("")}</select></div></div>` +
-    `<div data-out>${figureHtml(result, { trade, today, asOf: today, example: true, script: false })}</div>` +
+    `<div data-out>${figureHtml(result, { trade, today, asOf: today, mark: MADE_UP.example, script: false })}</div>` +
     `<section class="pb-num" id="pb-numbers" data-js hidden aria-labelledby="pb-h"><h2 class="lab" id="pb-h">Your numbers</h2><div class="pb-fs">` +
     box("price", "Stock price now", form.price) +
     box("expires", "Expires", form.expires, { date: true, min: today }) +
     box("k1", words.strikes[0], form.k1) +
     box("k2", words.strikes[1], form.k2) +
     box("net", words.net, form.net) +
-    `</div><p class="pb-help" data-hint hidden></p><p class="pb-help" data-help${words.help ? "" : " hidden"}>${words.help}</p><p class="pb-say vh" data-say aria-live="polite"></p></section>`
+    `</div><p class="pb-help pb-ours" data-ours hidden></p><p class="pb-help" data-hint hidden></p><p class="pb-help" data-help${words.help ? "" : " hidden"}>${words.help}</p><p class="pb-say vh" data-say aria-live="polite"></p></section></div>`
   );
 }
