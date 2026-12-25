@@ -1,0 +1,131 @@
+name: site-data
+
+# Keeps the site's report moves current with no computer of ours on (stock-analyst-platform#4766, ADR 1211).
+#
+#   find     reads SEC's public filing lists for reports that are out and not in the data. No key.
+#   moves    asks how far each found stock moved. The price key only, on one step, and percentages out.
+#   publish  puts them in the data, has the judge the site's build runs pass the result, and pushes two files to the
+#            `site-data` branch with the token GitHub makes for this one job, on the push alone. Ends red if anything
+#            is left for a person, after what could be placed is out.
+#
+# ci.yml's daily build takes it from there. `main` is never written to. This repository is public, and so are these
+# logs and the files the jobs hand on: tickers, dates, SEC links, percentages and our own words, never a price
+# (Security, stock-analyst-platform#4766: conditions W1 and K1, held by ci/site-data-workflow.test.mjs).
+#
+# With `recheck` ticked it asks for the newest held move of every stock again, goes red if one differs, and changes
+# nothing. Run it before the schedule goes on, and whenever the price key is replaced.
+#
+# No schedule yet, on purpose: it comes in a pull request of its own, once the key is in and `recheck` is green.
+# Do not start this before the `market-data` environment exists with its rule for `main` alone: a run that names an
+# environment that is not there creates it with no rule at all.
+on:
+  workflow_dispatch:
+    inputs:
+      recheck:
+        description: Ask for every newest held move again and compare. Changes nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Data
+        run: bash scripts/fetch-site-data.sh
+      - name: Find
+        id: find
+        env:
+          RECHECK: ${{ inputs.recheck || false }}
+        run: node scripts/report-moves/find.mjs --out found.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: found
+          path: found.json
+          if-no-files-found: error
+          retention-days: 7
+
+  moves:
+    needs: find
+    if: ${{ github.ref == 'refs/heads/main' && needs.find.outputs.found == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: market-data
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: found
+          path: found
+      # The one step with the price key.
+      - name: Ask
+        env:
+          TIINGO_API_TOKEN: ${{ secrets.TIINGO_API_TOKEN }}
+          RECHECK: ${{ inputs.recheck || false }}
+        run: node scripts/report-moves/moves.mjs found/found.json answers.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.recheck }}
+        with:
+          name: answers
+          path: answers.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [find, moves]
+    # A stock the price job could not answer, or a moves job that failed, holds nothing else back. A cancelled run does.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.find.result == 'success' && !inputs.recheck }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: found
+          path: found
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.moves.result == 'success' }}
+        with:
+          name: answers
+          path: answers
+      - name: Data
+        id: data
+        run: bash scripts/fetch-site-data.sh
+      - name: Add
+        run: |
+          [ -f answers/answers.json ] || { mkdir -p answers && echo '[]' > answers/answers.json; }
+          node scripts/report-moves/add.mjs --found found/found.json --answers answers/answers.json --message message.txt --look look.txt
+      # The judge ci.yml's verify job runs, so that a file it would refuse never leaves here.
+      - name: Judge
+        run: node ci/check-site-data.mjs
+      # The one step with a token that can write.
+      - name: Push
+        env:
+          SITE_DATA_TOKEN: ${{ github.token }}
+          DATA_COMMIT: ${{ steps.data.outputs.commit }}
+        run: bash scripts/push-site-data.sh src/data message.txt
+      # Last, so that what could be placed is out first, and also after a failed step, so that the names are always
+      # here. There is no list if Add did not get that far. GitHub mails a red scheduled run.
+      - name: Left for a person
+        if: ${{ !cancelled() }}
+        run: |
+          [ ! -s look.txt ] || { cat look.txt; exit 1; }

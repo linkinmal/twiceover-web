@@ -69,7 +69,7 @@ export function darkFailures(pages, { live = [], event }) {
   return pages.filter((p) => isAnalysisRel(p.rel) && !released.has(p.rel)).map((p) => `[ANALYSIS] ${p.rel}: not released in ANALYSIS_LIVE, built in a run that can deploy (${event})`);
 }
 
-/** A released ticker with no page would publish nothing and say nothing: a mistyped name, or a record not committed. */
+/** A released ticker with no page would publish nothing and say nothing: a mistyped name, or a record that is not in the data. */
 export function missingFailures(pages, { live = [], off = [] }) {
   const built = new Set(pages.map((p) => p.rel));
   return live.filter((t) => !off.includes(t) && !built.has(`analysis/${t.toLowerCase()}/index.html`)).map((t) => `[ANALYSIS] ${t} is in ANALYSIS_LIVE and the build has no page for it`);

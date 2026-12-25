@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The capture's own code reads the report dates.
+      - run: bash scripts/fetch-site-data.sh
       - name: The app's page loads and draws
         run: node scripts/analysis/rehearse.mjs --live --chrome "$(command -v google-chrome)"
       # Asked even if the page failed: the two answers together say what was refused.

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Puts the found reports and their moves into the data (stock-analyst-platform#4766). No key and no network. Run by
- * site-data.yml in stock-analyst-platform; ci/check-site-data.mjs judges the result before anything is pushed.
+ * .github/workflows/site-data.yml; ci/check-site-data.mjs judges the result before anything is pushed.
  *
  *   node scripts/report-moves/add.mjs --found found.json --answers answers.json --message message.txt --look look.txt
  *                                     [--data <dir>]
  *
- * answers.json is a list of the price job's answers, one report each. A report without a usable one is left out and
+ * answers.json is moves.mjs's: a list of answers, one report each. A report without a usable one is left out and
  * the others go in. message.txt, the commit's, is written only when a file changed: a report went in, or a person's
  * edit was put back in the form the files are written in. look.txt holds a line for each thing left for a person, and
  * is empty when there is none. Both hold only our own words, tickers and dates.

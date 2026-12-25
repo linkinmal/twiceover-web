@@ -6,7 +6,8 @@
  *
  * It prints what it left out and why it refused what it refused. The refused text itself goes to refused.txt
  * beside the raw capture, outside git, for a person to read: captured text is never put in front of an agent
- * that runs this (Security P-5). Read both before committing the record.
+ * that runs this (Security P-5). Read both, then commit the record on the `site-data` branch: `main` does not keep it,
+ * and the next fetch of the data removes it from here.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";

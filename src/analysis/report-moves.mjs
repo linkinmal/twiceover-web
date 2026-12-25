@@ -1,12 +1,13 @@
 /**
- * How a stock moved on its last four reports (stock-analyst-platform#4594, ADR 1201 Amendment 1). Two committed
- * files in src/data/report-moves/, so that a move is added or changed with no capture and no paid run:
+ * How a stock moved on its last four reports (stock-analyst-platform#4594, ADR 1201 Amendment 1). Two
+ * files of the `site-data` branch, put in src/data/report-moves/ by scripts/fetch-site-data.sh, so that a move is
+ * added or changed with no capture and no paid run:
  *
  *   reports.json  by ticker: `reports`, newest first, each with the day the company's release came out, its
  *                 `timing` ("before the open", "after the close", or null when the filing and the release do not
  *                 settle it) and the address of the release; `missing`, the reports whose day could not be
  *                 sourced. A report whose next close is not final is `pending`; one with no close is `noClose`.
- *   answer.json   what the price route answered (stock-analyst-platform tools/market-data, past-moves):
+ *   answer.json   what the price route answered (scripts/report-moves/moves.mjs):
  *                 percentages only, and no supplier's name (src/analysis/credits.mjs has the credit).
  *
  * The list also holds stocks with no page, for the count in src/report-count/. Each of those has its `next` report
@@ -73,7 +74,7 @@ export function stockMoves(ticker, entry, answer) {
 }
 
 /**
- * Every line of the answer is one a report asks for, once each: the answer is committed to a public repository,
+ * Every line of the answer is one a report asks for, once each: the answer is kept in a public repository,
  * and holds what the pages show and no more.
  */
 export function refuseSurplus(reports, answer) {

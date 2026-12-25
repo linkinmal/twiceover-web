@@ -38,7 +38,7 @@ export const DAYS_BETWEEN_ATTEMPTS = 6;
 /** A projection comes off this many days after its analysis without a refresh (ADR 1201 decision 3). */
 export const PROJECTION_MAX_AGE_DAYS = 14;
 
-/** Where the committed records are. A fixture build points elsewhere; a deploy refuses that (scripts/deploy.sh). */
+/** Where the records of the `site-data` branch are put. A fixture build points elsewhere; a deploy refuses that (scripts/deploy.sh). */
 export const DEFAULT_DATA_DIR = "./src/data/analysis";
 
 /** @param {Record<string, string | undefined>} env */
@@ -47,7 +47,7 @@ export function analysisDataDir(env) {
 }
 
 /**
- * A preview build carries every committed record, released or not, so the gates and QA read a page before it is live.
+ * A preview build carries every record in the data, released or not, so the gates and QA read a page before it is live.
  * Pull-request builds set ANALYSIS_PREVIEW=1; scripts/deploy.sh refuses it.
  *
  * @param {Record<string, string | undefined>} env

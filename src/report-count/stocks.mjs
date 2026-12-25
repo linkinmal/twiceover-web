@@ -9,8 +9,8 @@
  */
 import { nextReportOf } from "../analysis/report-dates.mjs";
 import { DATES_READ, STOCKS } from "../analysis/stocks.mjs";
-import committedAnswer from "../data/report-moves/answer.json" with { type: "json" };
-import committedReports from "../data/report-moves/reports.json" with { type: "json" };
+import currentAnswer from "../data/report-moves/answer.json" with { type: "json" };
+import currentReports from "../data/report-moves/reports.json" with { type: "json" };
 import { COVERED } from "./covered.mjs";
 
 const WHEN = { "before the open": "bmo", "after the close": "amc" };
@@ -20,8 +20,8 @@ const SHORT = { DAL: "Delta", JPM: "JPMorgan", SOFI: "SoFi", UNH: "UnitedHealth"
 /** `unread`: the company's page was not read for this date, so nothing is claimed about an announcement. */
 const nextFrom = (next, checkedOn) => (next.announced ? { announced: true, date: next.date, timing: next.timing } : { announced: false, ...(checkedOn && !next.unread && { checkedOn }) });
 
-/** With no argument, the committed files. A test that states a move or a date passes its own. */
-export function countStocks({ reports = committedReports, answer = committedAnswer, stocks = STOCKS, datesRead = DATES_READ } = {}) {
+/** With no argument, the site's data. A test that states a move or a date passes its own. */
+export function countStocks({ reports = currentReports, answer = currentAnswer, stocks = STOCKS, datesRead = DATES_READ } = {}) {
   return Object.keys(reports)
     .sort()
     .map((symbol) => {

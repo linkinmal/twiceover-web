@@ -5,9 +5,9 @@
  * They are here and not beside the reports because the reports are data a job writes (stock-analyst-platform#4766).
  * What a page calls a company, and whose filings its rows may link, is decided in this repository, on a pull request.
  *
- * To cover a new stock: its four reports and their moves go into the data first, then the pull request with its line
- * here merges at once, away from the 07:07 New York build. The judge refuses either one without the other, so
- * nothing deploys in between. While the data is still committed in this repository, both go in one pull request.
+ * To cover a new stock: its four reports and their moves go onto the `site-data` branch first, then the pull request
+ * with its line here merges at once, away from the 07:07 New York build. The judge refuses either one without the
+ * other, so nothing deploys in between, and no pull request passes its checks.
  */
 export const COVERED = Object.freeze({
   JPM: { cik: 19617 },
