@@ -49,6 +49,25 @@ describe("the stock box on /potato", () => {
     ["Google", "GOOGL"],
     ["Facebook", "META"],
     ["Coke", "KO"], // COKE is a symbol, of another company
+    // Not one word of letters: the shared matcher does not open on these, and the worker drops them (PR 302).
+    ["Home Depot", "HD"],
+    ["Bank of America", "BAC"],
+    ["McDonald's", "MCD"],
+    ["McDonald’s", "MCD"], // as a phone types it
+    ["Wells Fargo", "WFC"],
+    ["Advanced Micro Devices", "AMD"],
+    ["general motors", "GM"],
+    ["Lowe's", "LOW"],
+    ["Coca-Cola", "KO"],
+    ["Procter and Gamble", "PG"],
+    ["AT&T", "T"],
+    ["3M", "MMM"],
+    ["The Home Depot", "HD"],
+    ["Exxon Mobil", "XOM"],
+    ["O'Reilly", "ORLY"], // listed as "O REILLY"
+    ["Morgan Stanley", "MS"], // among its funds
+    ["Intel", "INTC"],
+    ["Target", "TGT"],
   ])("holds back %s, keeps the list open on %s, and sends it once it is tapped", (name, symbol) => {
     box.type(name);
     box.input.blur(); // a press on the button takes the focus, and the list with it
@@ -62,6 +81,24 @@ describe("the stock box on /potato", () => {
     expect.soft(box.press()).toBe(symbol);
   });
 
+  // The Designer's two (PR 302): Intel was not in its own list, and Apple stood under Apple iSports Group.
+  it.each([["Intel", "INTC"], ["Apple", "AAPL"], ["Target", "TGT"], ["Home Depot", "HD"], ["McDonald's", "MCD"], ["Bank of America", "BAC"], ["Coca-Cola", "KO"], ["Tesla", "TSLA"]])(
+    "puts %s's own stock in the first row",
+    (name, symbol) => {
+      box.type(name);
+      expect(box.rows()[0].dataset.symbol).toBe(symbol);
+    },
+  );
+
+  it("prepares the index's names once, not at each key", () => {
+    let reads = 0;
+    const count = (row) => new Proxy(row, { get: (target, key) => ((reads += key === "1" ? 1 : 0), target[key]) });
+    const index = [["AIO", "Intelligence Income Fund"], ["INTC", "INTEL CORP"]].map(count);
+    // Two words, so the shared matcher itself reads no name.
+    for (const text of ["in t", "in te", "in tel"]) suggest(text, index);
+    expect(reads).toBe(index.length);
+  });
+
   it("sends the other company too, when its row is the one tapped", () => {
     box.type("coke");
     expect(box.press()).toBeNull();
@@ -71,8 +108,27 @@ describe("the stock box on /potato", () => {
 
   it.each(["NVDA", "nvda", " tsla ", "F", "A", "SPY"])("sends the symbol %j as typed", (symbol) => {
     box.type(symbol);
-    expect(box.press()).toBe(symbol);
+    expect(box.press()).toBe(symbol.trim());
     expect(box.say()).toBe("");
+  });
+
+  it.each([["$NVDA", "NVDA"], [" $tsla", "tsla"]])("sends the symbol of %j, without the $ the worker would drop it for", (typed, sent) => {
+    box.type(typed);
+    expect.soft(box.rows()[0].dataset.symbol).toBe(sent.toUpperCase());
+    expect.soft(box.press()).toBe(sent);
+  });
+
+  it("holds a name behind a $ too, and answers a $ alone as an empty press", () => {
+    box.type("$Tesla");
+    expect.soft(box.press()).toBeNull();
+    expect.soft(box.say()).toBe(SAY.choose);
+    box.type("$");
+    expect.soft(box.press()).toBeNull();
+    expect.soft(box.say()).toBe(SAY.empty);
+  });
+
+  it("opens on no question and no mark", () => {
+    for (const text of ["what is nvda", "should i buy tesla", "&", "...", "' '"]) expect.soft(suggest(text, INDEX).entries, text).toEqual([]);
   });
 
   it("sends text the index has nothing for, and any text before the index has loaded", async () => {

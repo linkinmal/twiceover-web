@@ -119,10 +119,10 @@ const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
  *
  * /potato is a page of its own (src/pages/potato.astro), counted under its own path; it puts the video's tags on its
  * ways into the app itself. The other spellings lead to it. /gap leads to the guessing game, whose view is counted
- * under the tags written here. A redirect writes no row, since the page it leads to is counted and a row here as well
+ * under the tags written here; it opens on the game's card. A redirect writes no row, since the page it leads to is counted and a row here as well
  * would count the visit twice. Each is a 302, so an address can lead somewhere else later.
  */
-const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap";
+const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap#gg-card";
 const TYPED_ADDRESSES = new Map([...["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, "/potato"]), ["/gap", GAP]]);
 
 /** Where a typed address leads, or undefined. Not exported: the runtime reads every export of this module as a handler. */

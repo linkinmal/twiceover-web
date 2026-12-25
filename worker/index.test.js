@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   readUtm,
   refererOrigin,
@@ -979,7 +980,7 @@ describe("fetch — a blog address carrying a query", () => {
 
 // An address typed from a video, where no link can be pressed (stock-analyst-platform#4776).
 describe("fetch — an address typed from a video", () => {
-  const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap";
+  const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap#gg-card";
   const html = () => new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
   const fakeEnv = (status = 404) => ({
     SITE_METRICS: { writeDataPoint: vi.fn() },
@@ -1000,6 +1001,11 @@ describe("fetch — an address typed from a video", () => {
     expect.soft(response.headers.get("content-security-policy")).toBe(EXPECTED_CSP);
     expect.soft(env.ASSETS.fetch).not.toHaveBeenCalled();
     expect.soft(env.SITE_METRICS.writeDataPoint).not.toHaveBeenCalled();
+  });
+
+  it("ends /gap on an id the game's card has", () => {
+    const card = readFileSync(new URL("../src/playables/guess-the-gap/GuessGap.astro", import.meta.url), "utf8");
+    expect(card).toContain(`<section class="blk play" id="${GAP.split("#")[1]}"`);
   });
 
   it("copies nothing from the request", async () => {
