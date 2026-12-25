@@ -979,7 +979,7 @@ describe("fetch — a blog address carrying a query", () => {
 
 // An address typed from a video, where no link can be pressed (stock-analyst-platform#4776).
 describe("fetch — an address typed from a video", () => {
-  const TAGGED = "/book?utm_source=tiktok&utm_medium=typed&utm_campaign=potato";
+  const TAGGED = "/book?utm_source=short-video&utm_medium=typed&utm_campaign=potato";
   const html = () => new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
   const fakeEnv = (status = 404) => ({
     SITE_METRICS: { writeDataPoint: vi.fn() },
@@ -1030,7 +1030,7 @@ describe("fetch — an address typed from a video", () => {
 
     expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledTimes(1);
     expect(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({
-      blobs: ["/book", "", "tiktok", "typed", "potato", ""],
+      blobs: ["/book", "", "short-video", "typed", "potato", ""],
       indexes: ["/book"],
     });
   });

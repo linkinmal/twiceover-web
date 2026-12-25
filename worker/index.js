@@ -121,7 +121,7 @@ const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
  * The redirect writes no row. The /book page it leads to is counted as any page view is, under these tags,
  * and a row here as well would count the visit twice. A 302, so the address can get a page of its own later.
  */
-const POTATO = "/book?utm_source=tiktok&utm_medium=typed&utm_campaign=potato";
+const POTATO = "/book?utm_source=short-video&utm_medium=typed&utm_campaign=potato";
 // Not exported: the runtime reads every export of this module as a handler.
 const TYPED_ADDRESSES = new Map(["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, POTATO]));
 
