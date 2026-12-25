@@ -5,7 +5,7 @@
 // page that lists them; `.rel` hides it in CSS, and here it is not printed at all.
 import { LOOKS } from "../../blog/vocabulary.mjs";
 import { LENS_LABELS, TOPIC_LABELS } from "../../blog/labels.mjs";
-import { formatDay, splitHit } from "../../blog/format.mjs";
+import { figureStyle, formatDay, splitHit } from "../../blog/format.mjs";
 
 interface Props {
   slug: string;
@@ -34,11 +34,11 @@ const Heading = `h${level}` as "h2" | "h3";
       <span class="t-ph"><span class="ph"><img src={data.image.src} alt="" loading="lazy" decoding="async" /></span></span>
     ) : data.figure ? (
       <>
-        <b class="t-fig">{data.figure.value}</b>
+        <b class="t-fig" style={figureStyle(data.figure.value)}>{data.figure.value}</b>
         <span class="t-note">{data.figure.note}</span>
       </>
     ) : (
-      data.hit && <b class="t-fig">{data.hit}</b>
+      data.hit && <b class="t-fig" style={figureStyle(data.hit)}>{data.hit}</b>
     )}
   </div>
 </a>
