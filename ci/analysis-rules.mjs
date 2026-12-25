@@ -7,10 +7,9 @@
  * script, a recall mark, only listed links, a crossing crawlers are told not to follow, and no page at all in
  * a release build while the pages are off.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { isAllowedLink, isReportSource } from "../src/analysis/links.mjs";
+import { STOCKS } from "../src/analysis/stocks.mjs";
 import { runHref } from "../worker/analysis.js";
 
 const PAGE = /^analysis\/(?:([a-z]{1,6})\/)?index\.html$/;
@@ -76,16 +75,12 @@ export function missingFailures(pages, { live = [], off = [] }) {
   return live.filter((t) => !off.includes(t) && !built.has(`analysis/${t.toLowerCase()}/index.html`)).map((t) => `[ANALYSIS] ${t} is in ANALYSIS_LIVE and the build has no page for it`);
 }
 
-/** The sentences each stock page's record clears from the word scan, by the page's built path. */
-export function clearedByPage(dir) {
-  if (!existsSync(dir)) return {};
-  const out = {};
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-    const record = JSON.parse(readFileSync(join(dir, file), "utf8"));
-    out[`analysis/${String(record.ticker).toLowerCase()}/index.html`] = record.cleared ?? [];
-  }
-  return out;
-}
+/**
+ * The sentences each stock page may carry past the word scan, by the page's built path. They come from the reviewed
+ * list and never from a record: a record is data, and one that cleared its own sentences could print "Buy now"
+ * (Security, stock-analyst-platform#4767, S4).
+ */
+export const clearedByPage = (stocks = STOCKS) => Object.fromEntries(stocks.filter((s) => s.cleared?.length).map((s) => [`analysis/${s.ticker.toLowerCase()}/index.html`, s.cleared]));
 
 export function analysisFailures(pages, { live, event, off } = {}) {
   return [...darkFailures(pages, { live, event }), ...missingFailures(pages, { live, off }), ...pages.filter((p) => isAnalysisRel(p.rel)).flatMap(analysisPageFailures)];

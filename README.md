@@ -41,6 +41,27 @@ npm run build    # prebuild derives tokens.css, then astro build -> dist/
 npm run check    # AC3/AC4 content gate over dist/ (also runs in CI)
 ```
 
+## The site's data
+
+`src/data/report-moves/` (how far a stock moved after its last four reports) and `src/data/analysis/` (the stock
+pages' records) are data a job writes, not code (ADR 1211). They are to live in a public repository of their own,
+which holds nothing else. `scripts/site-data-remote.sh` says where they come from. **Today it is empty: the files
+committed here are what the site is built from.** Once it holds an address, each build takes the head commit of that
+repository's `main`, and there is no falling back: if it cannot be read, nothing deploys and the live site stays.
+
+- `scripts/fetch-site-data.sh` puts one commit's files in place, in the build and again in `verify`.
+- `ci/check-site-data.mjs` judges them in `verify`: known files, fields and shapes only.
+- `scripts/assert-head-of-site-data.sh` stops a deploy whose data has been changed or withdrawn since.
+- `scripts/report-moves/` finds a company's new report in SEC's lists and adds it. `site-data.yml` in
+  stock-analyst-platform runs it, asks for the move and pushes.
+- `.github/workflows/late-report.yml` goes red when a report is three sessions late.
+
+To correct a move, put the right figure in `answer.json`, where the data lives. To withdraw one, mark its report
+`"noClose": true` in `reports.json` and take its line out of `answer.json`, in one commit. A plain revert withdraws
+nothing: the next run finds the filing and adds the same move again. While a stock has a `noClose` report among its
+four, the job adds no new report for it and ends red with its name; a person adds that one. How to add a report by
+hand is in the header of `src/analysis/report-moves.mjs`.
+
 ## The home page's example
 
 The home page shows one real analysis, `src/data/home-read.json`. **Nobody refreshes it on a date.** Each

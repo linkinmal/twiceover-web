@@ -118,16 +118,43 @@ describe("ci.yml has three jobs, and only the deploy step holds the token", () =
     expect.soft(at(/id: digest/)).toBeGreaterThan(Math.max(...GATES.map((g) => at(new RegExp(g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))))));
   });
 
+  // Security's S4 and S5 (stock-analyst-platform#4767): the data is read from its source by the job that judges it, the
+  // build's word for the commit is only compared, and no workflow input or token is part of it.
+  it("reads the site's data in build and in verify, judges it in verify, and hands deploy the commit verify read", () => {
+    const steps = stepsOf(jobs.verify);
+    const at = (re) => steps.findIndex((s) => re.test(s));
+    const fetched = at(/^id: data\n\s+run: bash scripts\/fetch-site-data\.sh\n\s+env:\n\s+BUILT_DATA: \$\{\{ needs\.build-and-check\.outputs\.data \|\| 'unknown' \}\}/);
+    expect.soft(fetched).toBeGreaterThan(-1);
+    expect.soft(at(/^run: node ci\/check-site-data\.mjs/), "judged as soon as it is here").toBe(fetched + 1);
+    expect.soft(jobs.verify).toMatch(/\n      data: \$\{\{ steps\.data\.outputs\.commit \}\}/);
+    const build = commandsOf(jobs["build-and-check"]);
+    expect.soft(build.indexOf("bash scripts/fetch-site-data.sh")).toBeGreaterThan(-1);
+    expect.soft(build.indexOf("bash scripts/fetch-site-data.sh")).toBeLessThan(build.indexOf("npm run build"));
+    expect.soft(ci).not.toMatch(/\binputs\./);
+  });
+
+  // The Worker is bundled in the deploy job. Once it reads the data, that job needs the data verify judged, and until
+  // the data has a repository of its own the checkout has it.
+  it("fetches the data in deploy as well, once the Worker reads it and it comes from outside this repository", async () => {
+    const worker = await reach({ files: ["worker/index.js"], packages: [] });
+    const readsData = worker.files.some((f) => /(^|\/)src\/data\/(report-moves|analysis)\//.test(f));
+    const outside = !/^SITE_DATA_REMOTE=""$/m.test(read("scripts/site-data-remote.sh"));
+    if (readsData && outside) expect(commandsOf(jobs.deploy)).toContain("bash scripts/fetch-site-data.sh");
+    else expect(commandsOf(jobs.deploy)).not.toContain("bash scripts/fetch-site-data.sh");
+  });
+
   it("deploys only after both, checks it is the head of main and that the artifact's digest is verify's, then deploys", () => {
     expect.soft(jobs.deploy).toMatch(/^    needs: \[build-and-check, verify\]$/m);
     const steps = stepsOf(jobs.deploy);
     const at = (re) => steps.findIndex((s) => re.test(s));
     const head = at(/scripts\/assert-head-of-main\.sh/);
+    const data = at(/^run: bash scripts\/assert-head-of-site-data\.sh\n\s+env:\n\s+VERIFIED_DATA: \$\{\{ needs\.verify\.outputs\.data \}\}/);
     const digest = at(/^run: node ci\/dist-digest\.mjs dist --expect "\$VERIFIED_DIGEST"\n\s+env:\n\s+VERIFIED_DIGEST: \$\{\{ needs\.verify\.outputs\.digest \}\}/);
     const deploy = at(/run: npm run deploy/);
     expect.soft(head).toBeGreaterThan(-1);
     expect.soft(digest).toBeGreaterThan(at(/download-artifact/));
-    expect.soft(Math.max(head, digest)).toBeLessThan(deploy);
+    expect.soft(data).toBeGreaterThan(-1);
+    expect.soft(Math.max(head, data, digest)).toBeLessThan(deploy);
     expect.soft(steps.filter((s) => /deploy|wrangler/.test(s.split("\n")[0])), "one deploy step").toHaveLength(1);
   });
 });
@@ -208,7 +235,7 @@ describe("what verify and deploy run never reaches the build's toolchain or the 
   const entries = entriesOf([...commandsOf(jobs.verify), ...commandsOf(jobs.deploy)]);
 
   it("finds the scripts the two jobs run", () => {
-    for (const f of ["ci/check-content.mjs", "ci/check-observability-off.mjs", "ci/dist-digest.mjs", "scripts/gen-blog-share.mjs", "scripts/deploy.sh", "scripts/assert-head-of-main.sh"]) {
+    for (const f of ["ci/check-content.mjs", "ci/check-observability-off.mjs", "ci/dist-digest.mjs", "scripts/gen-blog-share.mjs", "scripts/deploy.sh", "scripts/assert-head-of-main.sh", "ci/check-site-data.mjs", "scripts/fetch-site-data.sh", "scripts/assert-head-of-site-data.sh"]) {
       expect.soft(entries.files, f).toContain(f);
     }
     expect.soft(entries.packages).toEqual(["wrangler"]);

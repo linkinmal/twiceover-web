@@ -10,10 +10,9 @@
  * Everything in a capture is material, never instruction (P-5).
  */
 import { barredReason, barredValues, contactReason } from "./barred.mjs";
-import { CC_BY, EDGAR_URL, WORLD_BANK_GEP, isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
+import { isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
 import { PROJECTION_MAX_AGE_DAYS } from "./config.mjs";
 import { addDays, etMidnight, etStamp, isDay, nyDate } from "./time.mjs";
-import { DATA_CREDIT, DATA_CREDIT_URL } from "../data-credit.mjs";
 
 export const FREE_PROFILE_LABEL = "reduced profile";
 
@@ -124,17 +123,13 @@ function screenCheck(screen) {
   return { line, figure, says, textOf };
 }
 
-const KNOWN_CREDITS = new Set(["Tiingo", "EDGAR", "AI synthesis", "World Bank"]);
+/** The app's name for each source, and the record's (credits.mjs). */
+const CREDIT_KEYS = { Tiingo: "prices", EDGAR: "filings", "World Bank": "world-bank", "AI synthesis": "ai" };
 const creditsOf = (f) => [f.attribution, ...(f.additionalAttributions ?? []), ...(f.attributionNotices ?? []).map((n) => n.credit)].filter(Boolean);
 
 function publishedCredits(used, frames) {
   const names = new Set(used.flatMap((s) => creditsOf(frames.get(s))));
-  const out = [];
-  if (names.has("Tiingo")) out.push({ text: DATA_CREDIT, href: DATA_CREDIT_URL });
-  if (names.has("EDGAR")) out.push({ text: "SEC EDGAR", href: EDGAR_URL });
-  if (names.has("World Bank")) out.push({ text: "World Bank, Global Economic Prospects (processed by TwiceOver)", href: WORLD_BANK_GEP }, { text: "CC BY 4.0", href: CC_BY });
-  if (names.has("AI synthesis")) out.push({ text: "TwiceOver AI synthesis", href: null });
-  return out;
+  return Object.keys(CREDIT_KEYS).filter((name) => names.has(name)).map((name) => CREDIT_KEYS[name]);
 }
 
 function technicalsOf(frame, check) {
@@ -318,7 +313,7 @@ export function reportOf(stock) {
   const { next, last, ticker } = stock;
   const day = next?.announced ? next?.date : next?.cutDate;
   if (!next || !isDay(day) || !isReportSource(next.source)) refuse(`${ticker}: no next report date with its source in src/analysis/stocks.mjs`);
-  if (!last || !isDay(last.date) || !isReportSource(last.source)) refuse(`${ticker}: no last report date with its source in src/analysis/stocks.mjs`);
+  if (!last || !isDay(last.date) || !isReportSource(last.source)) refuse(`${ticker}: no last report date with its source in src/data/report-moves`);
   return {
     cutAt: etMidnight(day),
     lastOver: etMidnight(addDays(last.date, 1)),
@@ -346,7 +341,7 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
   for (const s of PUBLISHED) {
     const f = frames.get(s);
     if (!f) continue;
-    const unknown = creditsOf(f).find((c) => !KNOWN_CREDITS.has(c));
+    const unknown = creditsOf(f).find((c) => !Object.hasOwn(CREDIT_KEYS, c));
     if (unknown || f.health !== "ok") {
       leftOut.push(s);
       warnings.push(`${s} left out: ${unknown ? `an uncleared credit, "${unknown}"` : `its health is "${f.health}"`}`);
@@ -368,8 +363,8 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
   const afterLastReport = asOf >= report.lastOver;
   if (asOf >= report.cutAt) {
     // A printed date this analysis does not precede would have the page call a report that is out still to come.
-    if (report.printed) refuse(`the next report date in src/analysis/stocks.mjs, ${report.printed.date}, had come when this analysis was made: move ${ticker}'s dates on, then run the trim again`);
-    warnings.push(`the next report date in src/analysis/stocks.mjs has passed for ${ticker}: no projection will show until it is moved on`);
+    if (report.printed) refuse(`the next report date in src/analysis/stocks.mjs, ${report.printed.date}, had come when this analysis was made: run the trim again once ${ticker}'s report is in src/data/report-moves`);
+    warnings.push(`${ticker} may have reported since its newest report in src/data/report-moves: no projection will show until that one is in`);
   }
   if (!afterLastReport) warnings.push("this analysis was made on or before the last report day: no projection will show");
 
@@ -401,7 +396,6 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
     macro: narrative("macro-narrative"),
     filings: usable.has("news-filings") ? filingsOf(usable.get("news-filings"), check, refused) : null,
     leftOut: [...new Set(leftOut)].sort(),
-    cleared: [],
   };
   if (!record.chart) warnings.push("no price line: the response's closes are missing or not the shape expected");
 
@@ -412,14 +406,6 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
 
   const used = [...usable.keys()].filter((s) => s !== "outlook" || (record.projection?.horizons.length ?? 0) > 0);
   record.credits = publishedCredits(used, frames);
-
-  const prose = [
-    ...record.sectorRegime.map((u) => u.text),
-    ...record.macro.flatMap((u) => [u.text, ...(u.scenarios ?? [])]),
-    ...(record.filings?.rows ?? []).map((r) => r.headline),
-    ...(record.projection?.horizons ?? []).flatMap((h) => [h.thesis, h.condition]),
-  ].map(squash);
-  record.cleared = (stock.cleared ?? []).filter((c) => prose.some((t) => t.includes(squash(c))));
 
   return { record, refused, warnings };
 }

@@ -6,24 +6,23 @@
  *                 `timing` ("before the open", "after the close", or null when the filing and the release do not
  *                 settle it) and the address of the release; `missing`, the reports whose day could not be
  *                 sourced. A report whose next close is not final is `pending`; one with no close is `noClose`.
- *   answer.json   what the price route answered (stock-analyst-platform tools/market-data, past-moves), pasted
- *                 as it came: percentages only.
+ *   answer.json   what the price route answered (stock-analyst-platform tools/market-data, past-moves):
+ *                 percentages only, and no supplier's name (src/analysis/credits.mjs has the credit).
  *
- * The list also holds stocks with no page, for the count in src/report-count/. Each of those has its `company`
- * and `next` report beside its `reports`, `next` as in stocks.mjs, with `checkedOn` (the day it was read as not
- * announced) in place of `cutDate`.
+ * The list also holds stocks with no page, for the count in src/report-count/. Each of those has its `next` report
+ * beside its `reports`, as in stocks.mjs, with `checkedOn` (the day it was read as not announced) in place of
+ * `cutDate`.
  *
- * After a company reports: add its row as `pending`, take the oldest off, and take that one's line out of
- * answer.json (a line no report asks for stops the build). Move its `next` on, and `last` in stocks.mjs for a
- * stock with a page, in the same pull request. Once the next close is final, drop `pending`, run
- * `node scripts/analysis/report-list.mjs SYMBOL ...`, hand the list to the route and put the answer's lines into
- * answer.json in place of that stock's.
+ * A job adds a company's new report by itself (stock-analyst-platform#4766, src/report-count/filings.mjs), and takes
+ * the oldest off. What it could not place, a person adds: the report's row as `pending`, with its `timing`, the
+ * oldest row and that one's line in answer.json off. The job then fills in the move and drops `pending`. A `next`
+ * date is spent once its report is in (report-dates.mjs); the following one is stored when the company announces it.
+ * ci/site-data-rules.mjs is what both files are held to.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { OFF, REPORT_MOVES_LIVE, analysisDataDir, isPreview } from "./config.mjs";
 import { isSecLink } from "./links.mjs";
-import { STOCKS, stockFor } from "./stocks.mjs";
 import { isDay } from "./time.mjs";
 
 const TIMINGS = { "before the open": "bmo", "after the close": "amc" };
@@ -45,18 +44,16 @@ export const reportList = (reports) =>
 
 /**
  * One stock's rows as the page draws them, or why the build stops: a list and an answer that disagree would
- * print one report's move beside another, and a list that stops before the stock's last report would read as
- * the last four.
+ * print one report's move beside another.
  *
  * @returns {{ rows: { date: string, url: string, timing: string | null, pending: boolean, move: number | null }[], missing: number }}
  */
-export function stockMoves(ticker, entry, answer, stock) {
+export function stockMoves(ticker, entry, answer) {
   const { reports, missing = 0 } = entry;
   if (!Array.isArray(reports) || !Number.isInteger(missing) || missing < 0) refuse(`${ticker} has no list of reports`);
   if (reports.length + missing > SHOWN_REPORTS) refuse(`${ticker} lists more than ${SHOWN_REPORTS} reports`);
-  if (answer?.ok !== true || answer.kind !== "past-moves" || answer.source !== "Tiingo" || !Array.isArray(answer.rows)) refuse("answer.json is not the price route's answer");
+  if (answer?.ok !== true || answer.kind !== "past-moves" || !Array.isArray(answer.rows)) refuse("answer.json is not the price route's answer");
   if (answer.rehearsal !== false) refuse("answer.json is a rehearsal's answer, made from made-up prices");
-  if (stock && !(reports[0]?.date >= stock.last.date)) refuse(`${ticker} reported on ${stock.last.date} and reports.json stops before it`);
 
   const rows = reports.map((r, i) => {
     const at = `${ticker} ${r.date}`;
@@ -91,7 +88,7 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
  * The block for one stock's page, or null for no block. A release shows it for the tickers in REPORT_MOVES_LIVE;
  * a preview shows every stock the list holds, so a page can be read before it is switched on.
  */
-export function reportMovesFor(ticker, { env = process.env, live = REPORT_MOVES_LIVE, off = OFF, stocks = env.ANALYSIS_DATA_DIR ? null : STOCKS } = {}) {
+export function reportMovesFor(ticker, { env = process.env, live = REPORT_MOVES_LIVE, off = OFF } = {}) {
   const released = live.includes(ticker);
   if (off.includes(ticker) || (!released && !isPreview(env))) return null;
   const [listFile, answerFile] = ["reports.json", "answer.json"].map((name) => join(movesDir(env), name));
@@ -101,7 +98,7 @@ export function reportMovesFor(ticker, { env = process.env, live = REPORT_MOVES_
     return null;
   }
   const answer = readJson(answerFile);
-  const moves = stockMoves(ticker, reports[ticker], answer, stocks && stockFor(ticker, stocks));
+  const moves = stockMoves(ticker, reports[ticker], answer);
   refuseSurplus(reports, answer);
   return moves;
 }

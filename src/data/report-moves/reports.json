@@ -80,7 +80,6 @@
     ]
   },
   "WFC": {
-    "company": "Wells Fargo",
     "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Updates-2026-Earnings-Release-Date-Information/default.aspx" },
     "reports": [
       { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000318/wfc-20261013.htm" },
@@ -90,7 +89,6 @@
     ]
   },
   "C": {
-    "company": "Citigroup",
     "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://www.citigroup.com/global/news/press-release/2025/citi-third-fourth-quarter-2025-and-2026-earnings-calls" },
     "reports": [
       { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/831001/000110465926115323/c-20261013x8k.htm" },
@@ -100,7 +98,6 @@
     ]
   },
   "GS": {
-    "company": "Goldman Sachs",
     "next": { "announced": false, "source": "https://www.goldmansachs.com/pressroom/press-releases/2025/conference-call-dates-to-announce-4q25-and-2026-earnings-results" },
     "reports": [
       { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000529/gs-20261013.htm" },
@@ -110,7 +107,6 @@
     ]
   },
   "MS": {
-    "company": "Morgan Stanley",
     "next": { "announced": true, "date": "2027-01-14", "timing": "before the open", "source": "https://www.morganstanley.com/press-releases/morgan-stanley-schedules-4q-and-fy-2026-investor-call" },
     "reports": [
       { "date": "2026-10-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000288/ms-20261014.htm" },
@@ -120,7 +116,6 @@
     ]
   },
   "BLK": {
-    "company": "BlackRock",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.blackrock.com/news-and-events/press-releases/default.aspx" },
     "reports": [
       { "date": "2026-10-14", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/2012383/000119312526420979/blk-20261014.htm" },
@@ -130,7 +125,6 @@
     ]
   },
   "UNH": {
-    "company": "UnitedHealth Group",
     "next": { "announced": true, "date": "2027-01-15", "timing": "before the open", "source": "https://www.businesswire.com/news/home/20261221066898/en/UnitedHealth-Group-Announces-Earnings-Release-Date" },
     "reports": [
       { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000255/unh-20261013.htm" },
@@ -140,7 +134,6 @@
     ]
   },
   "JNJ": {
-    "company": "Johnson & Johnson",
     "next": { "announced": true, "date": "2027-01-26", "timing": "before the open", "source": "https://www.jnj.com/media-center/press-releases/johnson-johnson-to-host-investor-conference-call-on-fourth-quarter-results-2027" },
     "reports": [
       { "date": "2026-10-13", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000189/jnj-20261013.htm" },
@@ -150,7 +143,6 @@
     ]
   },
   "TSLA": {
-    "company": "Tesla",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.tesla.com/press" },
     "reports": [
       { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/tsla-20261021.htm" },
@@ -160,7 +152,6 @@
     ]
   },
   "MSFT": {
-    "company": "Microsoft",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://www.microsoft.com/en-us/investor/events/default.aspx" },
     "reports": [
       { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-20261028.htm" },
@@ -170,7 +161,6 @@
     ]
   },
   "META": {
-    "company": "Meta",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.atmeta.com/investor-events/default.aspx" },
     "reports": [
       { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-20261019.htm" },
@@ -180,7 +170,6 @@
     ]
   },
   "AAPL": {
-    "company": "Apple",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.apple.com/investor-relations/default.aspx" },
     "reports": [
       { "date": "2026-11-02", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm" },
@@ -190,7 +179,6 @@
     ]
   },
   "AMZN": {
-    "company": "Amazon",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://ir.aboutamazon.com/events/default.aspx" },
     "reports": [
       { "date": "2026-10-29", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20261029.htm" },
@@ -200,7 +188,6 @@
     ]
   },
   "GOOGL": {
-    "company": "Alphabet",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://abc.xyz/investor/events/" },
     "reports": [
       { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/goog-20261028.htm" },
@@ -210,7 +197,6 @@
     ]
   },
   "IBM": {
-    "company": "IBM",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://www.ibm.com/investor/events" },
     "reports": [
       { "date": "2026-10-21", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000093/ibm-20261021.htm" },
@@ -220,7 +206,6 @@
     ]
   },
   "NOW": {
-    "company": "ServiceNow",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.servicenow.com/events-and-presentations/default.aspx" },
     "reports": [
       { "date": "2026-10-28", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371526000092/erq3fy26-8xk.htm" },
@@ -230,7 +215,6 @@
     ]
   },
   "BA": {
-    "company": "Boeing",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://boeing.mediaroom.com/news-releases-statements?category=785&l=50" },
     "reports": [
       { "date": "2026-10-27", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026067411/ba-20261027.htm" },
@@ -240,7 +224,6 @@
     ]
   },
   "CAT": {
-    "company": "Caterpillar",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investors.caterpillar.com/overview/default.aspx" },
     "reports": [
       { "date": "2026-10-29", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000052/cat-20261029.htm" },
@@ -250,7 +233,6 @@
     ]
   },
   "GE": {
-    "company": "GE Aerospace",
     "next": { "announced": true, "date": "2027-01-21", "timing": "before the open", "source": "https://www.geaerospace.com/investor-relations/events-reports/ge-aerospace-4th-quarter-2026-earnings-webcast" },
     "reports": [
       { "date": "2026-10-20", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054526000063/ge-20261020.htm" },
@@ -260,7 +242,6 @@
     ]
   },
   "V": {
-    "company": "Visa",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investor.visa.com/events-calendar/default.aspx" },
     "reports": [
       { "date": "2026-10-27", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000126/v-20261027.htm" },
@@ -270,7 +251,6 @@
     ]
   },
   "AXP": {
-    "company": "American Express",
     "next": { "announced": true, "date": "2027-01-29", "timing": "before the open", "source": "https://ir.americanexpress.com/news/investor-relations-news/investor-relations-news-details/2026/American-Express-Plans-Live-Audio-Webcast-of-Fourth-Quarter-and-Full-Year-2026-Earnings-Conference-Call/default.aspx" },
     "reports": [
       { "date": "2026-10-23", "timing": "before the open", "url": "https://www.sec.gov/Archives/edgar/data/4962/000000496226000405/axp-20261023.htm" },
@@ -280,7 +260,6 @@
     ]
   },
   "PLTR": {
-    "company": "Palantir",
     "next": { "announced": false, "checkedOn": "2026-12-24", "source": "https://investors.palantir.com/events" },
     "reports": [
       { "date": "2026-11-02", "timing": "after the close", "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000045/pltr-20261102.htm" },

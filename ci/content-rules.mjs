@@ -25,10 +25,13 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
+import { BANNED, normalize } from "./banned-terms.mjs";
 import { isValidSlug } from "../src/blog/publish.mjs";
 import { isRootRelative } from "../src/blog/url.mjs";
 import { BADGE_MARKER, STORE_BADGE_CREDIT } from "../src/app-launch.mjs";
 import { DATA_CREDIT, DATA_CREDIT_URL } from "../src/data-credit.mjs";
+
+export { BANNED, normalize };
 
 // ---------------------------------------------------------------------------------------------
 // Compliance rules (unchanged from the pre-blog gate)
@@ -52,20 +55,6 @@ export function hrefsOf(html) {
 export function disallowedInAppHrefs(html) {
   return hrefsOf(html).filter((href) => href !== DATA_CREDIT_URL && !IN_APP_HREF_ALLOWED.test(href));
 }
-
-export const BANNED = [
-  /\bbuy\b/g,
-  /\bsell\b/g,
-  /\bbuy now\b/g,
-  /\bsell now\b/g,
-  /\bstrong buy\b/g,
-  /\brecommend(?:s|ed|ation|ations)?\b/g,
-  /\bsuitable\b/g,
-  /\bsuitability\b/g,
-  /\badvice\b/g,
-  /\badvise(?:s|d)?\b/g,
-  /\byou should\b/g,
-];
 
 // Documented exceptions, verbatim from the signed copy sources. Negations and
 // non-trading boilerplate only — never an actual directive.
@@ -102,8 +91,6 @@ export const ALLOWED = [
   "you should instruct your browser to refuse cookies",
   "you should check the date of this cookie policy",
 ];
-
-export const normalize = (s) => s.replace(/\s+/g, " ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').trim();
 
 /** Rendered text of an HTML document (script/style dropped, tags stripped, entities decoded). */
 export function textOf(html) {
@@ -680,7 +667,7 @@ export function scanPage({ rel, html, disclaimer, postSlugs = [], listStrings = 
   // keep it after their exact post titles and descriptions are subtracted; everything else keeps it.
   if (kind !== "post") {
     for (const phrase of ALLOWED) scrubbed = scrubbed.replaceAll(isBlog ? normalizeBlog(phrase) : normalize(phrase).toLowerCase(), " ");
-    // A captured sentence on a stock page, cleared whole in its committed record (check-content.mjs).
+    // A captured sentence on a stock page, cleared whole in src/analysis/stocks.mjs (check-content.mjs).
     for (const sentence of cleared) scrubbed = scrubbed.replaceAll(normalize(sentence).toLowerCase(), " ");
     if (kind === "list") for (const s of listStrings) {
         const n = normalizeBlog(s);

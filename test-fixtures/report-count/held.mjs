@@ -21,9 +21,9 @@ export const REPORTS = {
   JPM: { reports: rows(BEFORE, ["2026-10-13", "2026-07-14", "2026-04-14", "2026-01-13"]) },
   DAL: { reports: rows(BEFORE, ["2026-10-09", "2026-07-10", "2026-04-08", "2026-01-13"]) },
   ISRG: { reports: rows(AFTER, ["2026-10-20", "2026-07-16", "2026-04-21", "2026-01-22"]) },
-  MS: { company: "Morgan Stanley", next: { announced: true, date: "2027-01-14", timing: BEFORE, source: SOURCE }, reports: rows(BEFORE, ["2026-10-14", "2026-07-15", "2026-04-15", "2026-01-15"]) },
-  BLK: { company: "BlackRock", next: { announced: false, checkedOn: "2026-12-24", source: SOURCE }, reports: rows(BEFORE, ["2026-10-14", "2026-07-15", "2026-04-14", "2026-01-15"]) },
-  GS: { company: "Goldman Sachs", next: { announced: false, source: SOURCE }, reports: rows(BEFORE, ["2026-10-13", "2026-07-14", "2026-04-13", "2026-01-15"]) },
+  MS: { next: { announced: true, date: "2027-01-14", timing: BEFORE, source: SOURCE }, reports: rows(BEFORE, ["2026-10-14", "2026-07-15", "2026-04-15", "2026-01-15"]) },
+  BLK: { next: { announced: false, checkedOn: "2026-12-24", source: SOURCE }, reports: rows(BEFORE, ["2026-10-14", "2026-07-15", "2026-04-14", "2026-01-15"]) },
+  GS: { next: { announced: false, source: SOURCE }, reports: rows(BEFORE, ["2026-10-13", "2026-07-14", "2026-04-13", "2026-01-15"]) },
 };
 
 const MOVES = {

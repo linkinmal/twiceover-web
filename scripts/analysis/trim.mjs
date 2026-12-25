@@ -14,9 +14,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { DEFAULT_DATA_DIR, OFF, PROJECTION_ON } from "../../src/analysis/config.mjs";
-import { STOCKS, stockFor } from "../../src/analysis/stocks.mjs";
+import { stockFor } from "../../src/analysis/stocks.mjs";
 import { trim } from "../../src/analysis/trim.mjs";
 import { DEFAULT_CAPTURES } from "./capture.mjs";
+import { DATED_STOCKS } from "./dated-stocks.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const sha256 = (s) => `sha256:${createHash("sha256").update(s).digest("hex")}`;
@@ -34,7 +35,7 @@ export function trimCapture({ from, stock, projectionOn = PROJECTION_ON }) {
   return trim({ body, screen: JSON.parse(screenText), stock, projectionOn, hashes: { admission: sha256(body), screen: sha256(screenText) } });
 }
 
-export function main(argv, { log = console.log, stocks = STOCKS } = {}) {
+export function main(argv, { log = console.log, stocks = DATED_STOCKS } = {}) {
   const { values: a } = parseArgs({
     args: argv,
     options: { ticker: { type: "string" }, captures: { type: "string", default: DEFAULT_CAPTURES }, capture: { type: "string" }, out: { type: "string", default: join(root, DEFAULT_DATA_DIR) } },

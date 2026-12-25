@@ -50,7 +50,7 @@ describe("a capture", () => {
   });
 
   it.each([
-    ["the announced report day has come", { next: { announced: true, date: "2026-12-28", source: SRC } }, /move its dates on/],
+    ["the announced report day has come", { next: { announced: true, date: "2026-12-28", source: SRC } }, /that report is not in src\/data\/report-moves yet/],
     ["the company reported that day", { last: { date: "2026-12-28", source: SRC } }, /capture from the next day/],
   ])("spends nothing when %s", async (_name, more, why) => {
     const reader = read();
