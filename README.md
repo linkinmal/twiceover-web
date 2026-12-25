@@ -133,3 +133,7 @@ daily schedule or a manual `workflow_dispatch` runs three jobs: `build-and-check
 uploads `dist/`; `verify` runs every gate on that `dist/` and prints its digest; `deploy` checks the
 digest and runs `npm run deploy` (`wrangler deploy`) with the token in that one step's environment.
 Deploys are made from CI, not from a laptop. The way back from a bad deploy is `npx wrangler rollback`.
+
+For some seconds after a deploy one reader can be answered by two releases. Each page therefore carries its own styles
+(`src/styles-in-page.mjs`); its scripts are still separate files. To see what readers get during a deploy, start
+`node scripts/watch-deploy.mjs` before it: it prints each load that lacked a file, and a total.

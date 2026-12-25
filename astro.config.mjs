@@ -4,6 +4,7 @@ import { remarkNoHtml } from "./src/blog/remark-no-html.mjs";
 import { remarkEmailLink } from "./src/blog/remark-email-link.mjs";
 import { blogContentDir } from "./src/blog/content-dir.mjs";
 import { readPostTimes, sitemapSerialize } from "./src/blog/sitemap.mjs";
+import { stylesInPage } from "./src/styles-in-page.mjs";
 
 // Static output; pages build as <path>/index.html so Cloudflare Workers Static
 // Assets serves each route at its clean per-path URL (#39 AC1/AC6).
@@ -20,5 +21,7 @@ export default defineConfig({
       filter: (page) => !new URL(page).pathname.startsWith("/in-app/"),
       serialize: sitemapSerialize(readPostTimes(blogContentDir(process.env))),
     }),
+    // Last: it rewrites the built pages so each carries its own styles (stock-analyst-platform#4368).
+    stylesInPage(),
   ],
 });
