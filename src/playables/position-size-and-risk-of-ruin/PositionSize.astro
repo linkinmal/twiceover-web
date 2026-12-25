@@ -8,6 +8,7 @@
 // opening example, its paths and tally, its bars and the lesson read as a page of their own.
 import ToolAbout from "../../components/blog/ToolAbout.astro";
 import { DEFAULT_EXAMPLE, DEFAULT_SIZE, EXAMPLES, SIZE_MAX, SIZE_MIN, outcomes, runOdds } from "./position-size.mjs";
+import { VIEWS } from "../_kit/runs-chart.mjs";
 import { FLOOR, START, answerHtml, barsHtml, chartParts, edgeExplain, firstTradeText, kellyText, payoffNote, sayText, share, sliderText, lessonText, oddsText, winNote, winThenLoss } from "./position-size-view.mjs";
 
 const ex = EXAMPLES[DEFAULT_EXAMPLE];
@@ -24,7 +25,7 @@ const chart = chartParts(r, DEFAULT_SIZE);
     <p class="tsent" data-say aria-live="polite">{sayText(r, DEFAULT_SIZE)}</p>
     <div class="rc" data-chart>
       <svg class="rc-svg rc-wide" viewBox="0 0 752 300" role="img" aria-label={chart.label} data-view="wide" set:html={chart.wide}></svg>
-      <svg class="rc-svg rc-narrow" viewBox="0 0 358 230" role="img" aria-label={chart.label} data-view="narrow" set:html={chart.narrow}></svg>
+      <svg class="rc-svg rc-narrow" viewBox={`0 0 ${VIEWS.narrow.w} ${VIEWS.narrow.h}`} role="img" aria-label={chart.label} data-view="narrow" set:html={chart.narrow}></svg>
     </div>
     <div data-js hidden>
       <div class="rc-ctl">

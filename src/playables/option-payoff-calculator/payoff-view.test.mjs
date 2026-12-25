@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STRUCTURES, curvePoints, evaluate } from "./payoff-builder.mjs";
 import { BAD_NUMBER, rowHtml } from "../_kit/number-input.mjs";
-import { DESCRIPTIONS, FINDS, cardsHtml, chartSvg, describe as describeKind, headHtml, sentenceHtml, sixHtml, statsHtml, structureOf, termsHtml, typeRowHtml, whyHtml } from "./payoff-view.mjs";
+import { DESCRIPTIONS, FINDS, cardsHtml, chartSvg, describe as describeKind, f2, headHtml, pp, sentenceHtml, sixHtml, statsHtml, structureOf, termsHtml, typeRowHtml, whyHtml } from "./payoff-view.mjs";
 
 const models = STRUCTURES.map((def) => {
   const values = Object.fromEntries(def.fields.map((f) => [f.id, f.default]));
@@ -103,5 +103,25 @@ describe("a sentence states a breakeven or a maximum only when the engine has on
   });
   it("groups the contract multiplier with commas", () => {
     expect(why("lc", null, { K: 105, P: 2.46 }, 100, 100)).toContain("$10,000 for every $1");
+  });
+});
+
+describe("the payoff page at $1,000 and more, and its two drawings (#4368)", () => {
+  const { model } = models.find((m) => m.def.kind === "lc");
+  const big = evaluate({ kind: "lc", spreadType: null, values: { K: 1250.5, P: 24.6 }, stockNow: 1250, contracts: 1, handle: 1300 });
+  it("puts the separator into prices as well as into the profit", () => {
+    expect.soft(pp(1250)).toBe("$1,250");
+    expect.soft(pp(1250.5)).toBe("$1,250.50");
+    expect.soft(f2(1275.1)).toBe("$1,275.10");
+    expect.soft(headHtml(big)).toContain("$1,300");
+  });
+  it("keeps the clips of a second drawing apart from the first's", () => {
+    const curve = curvePoints(model.e.position, 100, model.e.range.lo, model.e.range.hi);
+    const ids = (s) => [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    const wide = chartSvg(model.e, curve, 600).svg;
+    const narrow = chartSvg(model.e, curve, 300, "po-n").svg;
+    expect.soft(ids(wide)).toEqual(["po-cu", "po-cd"]);
+    expect.soft(ids(narrow)).toEqual(["po-n-cu", "po-n-cd"]);
+    for (const s of [wide, narrow]) for (const [, id] of s.matchAll(/url\(#([^)]+)\)/g)) expect.soft(ids(s)).toContain(id);
   });
 });

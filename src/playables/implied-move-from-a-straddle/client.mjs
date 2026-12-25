@@ -6,7 +6,7 @@
  */
 import { DEFAULT_EXAMPLE, EXAMPLES, fitEnd, runStraddle, validateStraddle } from "./straddle.mjs";
 import { readNumber } from "../_kit/number-input.mjs";
-import { STOCK_NOTE, answerHtml, chartLabel, chartSvg, resultHtml, sayText, sliderText, straddleNote } from "./straddle-view.mjs";
+import { STOCK_NOTE, answerHtml, chartLabel, chartSvg, chartSvgNarrow, resultHtml, sayText, sliderText, straddleNote } from "./straddle-view.mjs";
 
 /**
  * @param {Element} root the [data-straddle] element
@@ -19,6 +19,8 @@ export function init(root, opts = {}) {
   const stockBox = q("#sd-stock");
   const straddleBox = q("#sd-strad");
   const chart = q("[data-chart]");
+  // Not required: in the minute after a deploy this script can meet the page of the release before it (#4368).
+  const narrow = q("[data-chart-narrow]");
   if (!slider || !stockBox || !straddleBox || !chart) return null;
 
   let example = DEFAULT_EXAMPLE;
@@ -31,6 +33,7 @@ export function init(root, opts = {}) {
   function drawResult() {
     q("[data-res]").innerHTML = resultHtml(r, endC);
     chart.innerHTML = chartSvg(r, endC);
+    if (narrow) narrow.innerHTML = chartSvgNarrow(r, endC);
     slider.setAttribute("aria-valuetext", sliderText(r, endC).valuetext);
   }
 
@@ -38,7 +41,7 @@ export function init(root, opts = {}) {
     const s = sliderText(r, endC);
     q("[data-ans]").innerHTML = answerHtml(r);
     q("[data-say]").textContent = sayText(r);
-    chart.setAttribute("aria-label", chartLabel(r));
+    for (const c of [chart, narrow]) c?.setAttribute("aria-label", chartLabel(r));
     slider.min = s.min;
     slider.max = s.max;
     slider.step = s.step;

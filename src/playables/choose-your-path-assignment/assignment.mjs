@@ -5,6 +5,7 @@
  * Pure: no DOM, no clock, no chance. The build prints the tree and the block script plays the same one.
  */
 import { money, price, signedMoney, toneOf } from "../_kit/branching-step.mjs";
+import { groupThousands } from "../_kit/money.mjs";
 
 /** The sample of blog-handoff-playables.md section 3. Not a quote: the page says so. */
 export const SAMPLE = Object.freeze({ K: 50, P: 1.2, C: 48, O: 48, B: 2.05, CK: 52, CP: 0.6, N: 100 });
@@ -76,7 +77,7 @@ export function figures(s) {
 /** The tree the kit's branching step plays: two steps, four endings (definition.md, "The paths"). */
 export function buildTree(s = SAMPLE) {
   const f = figures(s);
-  const N = s.N.toLocaleString("en-US");
+  const N = groupThousands(s.N);
   const [K, P, C, O, B, CK, CP] = PRICES.map((k) => price(s[k]));
   const itm = price(f.itm);
   const cost = price(f.cost);

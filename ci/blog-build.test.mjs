@@ -330,11 +330,11 @@ describe("the overnight call page", () => {
     expect.soft(norm(w, "[data-fc]")).toBe("\u00b7 2 of 3 found");
     expect.soft(norm(w, "[data-night]")).toContain("the stock does not move, implied volatility stays at 80%");
   });
-  it("takes a typed box with a dot or a comma, marks anything else, and keeps the last good result", () => {
+  it("takes a typed box with a dot or a comma, thousands included, marks anything else, and keeps the last good result", () => {
     const w = live();
     type(w, "t-k", "104,5");
     expect.soft(w.document.getElementById("t-k").getAttribute("aria-invalid")).toBe("false");
-    expect.soft(norm(w, "[data-night]")).toContain("a $104.5 strike");
+    expect.soft(norm(w, "[data-night]")).toContain("a $104.50 strike");
     const before = norm(w, "[data-sent]");
     type(w, "t-s", "0");
     expect.soft(w.document.getElementById("t-s").getAttribute("aria-invalid")).toBe("true");
@@ -431,6 +431,15 @@ describe("the option payoff calculator page", () => {
     type(w, "po-S0", "120");
     w.document.querySelector('[data-cards] [data-k="lc"]').click();
     expect.soft(w.document.getElementById("po-S0").value, "a readable box is kept").toBe("120");
+  });
+  it("puts the price slider back on the example when the stock was far above it: $110, not the old range's lowest price (#4368)", () => {
+    const w = live();
+    type(w, "po-S0", "250");
+    type(w, "po-K", "260");
+    expect.soft(Number(w.document.getElementById("po-h").min), "the old range starts above the example's price").toBeGreaterThan(110);
+    w.document.querySelector("[data-reset]").click();
+    expect.soft(norm(w, "[data-head]")).toBe("Stock at $110. Profit or loss +$254.");
+    expect.soft(w.document.getElementById("po-h").value).toBe("110");
   });
   it("starts the structure over with its example numbers", () => {
     const w = live();
@@ -581,6 +590,60 @@ describe("the Guess the gap page", () => {
     expect.soft(w.document.querySelector("[data-lesson]").hasAttribute("hidden")).toBe(false);
     click("[data-again]");
     expect.soft(norm(w, "[data-rno]")).toBe("Report 1 of 5");
+  });
+});
+
+describe("the calculators' figures on a phone (#4368; blog-handoff.md section 10)", () => {
+  const TOOLS = [
+    ["overnight-call", "t-s", "t-k", "[data-night]", "$1,250 stock"],
+    ["option-payoff-calculator", "po-S0", "po-K", "[data-stats]", "$1,2"],
+    ["implied-move-from-a-straddle", "sd-stock", null, "[data-say]", "$1,250.00 stock"],
+    ["wheel-strategy-calculator", "wh-kp", null, "[data-cash]", "$125,000"],
+  ];
+  it.each(TOOLS)("%s takes 1,250 as twelve hundred and fifty dollars and prints it with the comma", (slug, box, second, where, said) => {
+    const w = liveTool(`blog/tools/${slug}/index.html`, `js/blog-${slug}.js`);
+    for (const id of [box, second].filter(Boolean)) type(w, id, "1,250");
+    expect.soft(w.document.getElementById(box).getAttribute("aria-invalid")).toBe("false");
+    expect.soft(norm(w, where)).toContain(said);
+  });
+  it.each(["overnight-call", "option-payoff-calculator", "implied-move-from-a-straddle", "wheel-strategy-calculator"])("%s carries a second drawing at most 320 wide, before the wide one", (slug) => {
+    const d = dom(dist, `blog/tools/${slug}/index.html`);
+    const narrow = d.querySelectorAll(".ch-narrow > svg.ch");
+    expect.soft(narrow).toHaveLength(1);
+    expect.soft(Number(narrow[0].getAttribute("viewBox").split(" ")[2])).toBeLessThanOrEqual(320);
+    expect.soft(narrow[0].parentElement.nextElementSibling.matches("svg.ch-wide")).toBe(true);
+    expect.soft(narrow[0].getAttribute("aria-label")).toBe(narrow[0].parentElement.nextElementSibling.getAttribute("aria-label"));
+    const ids = [...d.querySelectorAll("[id]")].map((n) => n.id);
+    expect.soft(ids.filter((id, i) => ids.indexOf(id) !== i), "no id twice").toEqual([]);
+  });
+  it.each(["overnight-call", "option-payoff-calculator", "wheel-strategy-calculator"])("%s hides the second drawing once the script draws the chart at the box's own width", (slug) => {
+    expect(liveTool(`blog/tools/${slug}/index.html`, `js/blog-${slug}.js`).document.querySelector(".ch-narrow").hidden).toBe(true);
+  });
+  it("the straddle keeps both drawings and moves them together", () => {
+    const slug = "implied-move-from-a-straddle";
+    const w = liveTool(`blog/tools/${slug}/index.html`, `js/blog-${slug}.js`);
+    const narrow = w.document.querySelector("[data-chart-narrow]");
+    const before = narrow.querySelector(".sd-hd").getAttribute("cx");
+    type(w, "sd-end", 115);
+    expect.soft(narrow.closest(".ch-narrow").hidden).toBe(false);
+    expect.soft(narrow.querySelector(".sd-hd").getAttribute("cx")).not.toBe(before);
+  });
+});
+
+describe("the style rules those figures stand on (#4368); measured in a browser, held here", () => {
+  const css = readFileSync(join(root, "src/styles/blog.css"), "utf8");
+  it("shows the second drawing at 560 and narrower unless the script hid it, and never both", () => {
+    expect.soft(css).toContain(".ch-narrow{display:none}");
+    expect.soft(css).toContain("@media (max-width:560px){.ch-narrow:not([hidden]){display:block}.ch-narrow:not([hidden])~.ch-wide{display:none}}");
+  });
+  it("sets the runs chart's labels at 12px in the drawing a phone gets, which is no wider than its box at 360", () => {
+    expect.soft(css).toContain(".rc-narrow .rc-ax{font-size:12px}");
+    const box = dom(dist, "blog/tools/position-size-and-risk-of-ruin/index.html").querySelector("svg.rc-narrow").getAttribute("viewBox");
+    expect.soft(box).toBe("0 0 320 206");
+  });
+  it("gives every tile's figure one size and lets only a figure too wide for its own tile shrink", () => {
+    expect.soft(css).toContain(".sd-ans div{container-type:inline-size}");
+    expect.soft(css).toContain("font-size:min(clamp(26px,4vw,38px)*var(--fdsz),100cqw*var(--fdsz)/(var(--n,1)*var(--fdk,.58)))");
   });
 });
 

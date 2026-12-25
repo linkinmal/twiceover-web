@@ -13,7 +13,12 @@ const values = Object.fromEntries(def.fields.map((f) => [f.id, f.default]));
 const e = evaluate({ kind, spreadType: null, values, stockNow: 100, contracts: 1, handle: def.handle });
 if (!e.ok) throw new Error("the design's opening structure must be valid");
 const model = { kind, spreadType: null, values, stockNow: 100, e };
-const chart = chartSvg(e, curvePoints(e.position, 100, e.range.lo, e.range.hi), 600);
+const curve = curvePoints(e.position, 100, e.range.lo, e.range.hi);
+const chart = chartSvg(e, curve, 600);
+// The drawing a phone gets with script off (blog-handoff.md section 10, "Chart text at phone width"). The script
+// draws the chart at the box's own width, so it hides this one.
+const NARROW = 300;
+const narrow = chartSvg(e, curve, NARROW, "po-n");
 const found = findsMet(e);
 ---
 <div data-payoff>
@@ -28,7 +33,8 @@ const found = findsMet(e);
     <div class="tans" aria-live="polite"><p class="thead" data-head set:html={headHtml(e)}></p><p class="tsent" data-s1 set:html={sentenceHtml(model)}></p></div>
     <div class="plate">
       <div class="axw" style={`--axy:${chart.axisTop}px`}>
-        <svg class="ch" data-chart viewBox={`0 0 600 ${chart.H}`} role="img" aria-label={chartLabel(def, e)} set:html={chart.svg}></svg>
+        <div class="ch-narrow" data-nojs><svg class="ch" viewBox={`0 0 ${NARROW} ${narrow.H}`} role="img" aria-label={chartLabel(def, e)} set:html={narrow.svg}></svg></div>
+        <svg class="ch ch-wide" data-chart viewBox={`0 0 600 ${chart.H}`} role="img" aria-label={chartLabel(def, e)} set:html={chart.svg}></svg>
         <input type="range" class="rng" id="po-h" min={e.range.lo} max={e.range.hi} step={e.range.step} value={e.handle} data-js hidden />
       </div>
       <div class="axh" data-js hidden><label for="po-h">Stock price at expiration</label><output id="po-hv" for="po-h">{pp(e.handle)}</output></div>

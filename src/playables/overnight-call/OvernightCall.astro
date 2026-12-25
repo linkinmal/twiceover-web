@@ -14,6 +14,9 @@ const st = sliderText(r);
 const marker = breakEvenMarker(r);
 const found = findsMet(r.inputs, r);
 const grid = heatGrid(r.inputs, r);
+// The drawing a phone gets with script off (blog-handoff.md section 10, "Chart text at phone width"). The script draws
+// the waterfall at the box's own width, so it hides this one.
+const NARROW = 320;
 const SL = [
   ["t-m", "movePct", "Stock moves", "move"],
   ["t-iva", "ivAfterPct", "Implied volatility goes to", "iv"],
@@ -35,7 +38,8 @@ const SL = [
     <div class="tans" aria-live="polite"><p class="thead" data-head set:html={headlineHtml(r)}></p><p class="tsent" data-sent set:html={sentenceHtml(r)}></p></div>
     <div class="plate">
       <p class="lab">Where the change came from</p>
-      <svg class="ch" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
+      <div class="ch-narrow" data-nojs><svg class="ch" viewBox={`0 0 ${NARROW} 270`} role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, NARROW)}></svg></div>
+      <svg class="ch ch-wide" data-wf viewBox="0 0 600 270" role="img" aria-label={waterfallLabel(r)} set:html={waterfallSvg(r, 600)}></svg>
       <div class="sxs" data-js hidden>
         {SL.map(([id, key, label, k]) => {
           const s = SLIDERS[key];

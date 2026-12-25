@@ -29,7 +29,7 @@ Everything is for **one contract, 100 shares**. Every option is on the same stoc
 | Calls sold `Nc` | 2, 3 | a whole number from 1 to 52 | count |
 | Stock price at the end `S` | 3 | $0.00 up to $100,000 (zero is accepted) | dollars a share |
 
-A typed number is digits with at most one decimal mark, a dot or a comma; spaces at either end are ignored. A comma followed by exactly three digits is a thousands separator and is refused (so `1,000` is refused and `1000` is accepted). A sign, an exponent, a space inside, a typed `$`, or other text is refused. (This is the shared reader the other tool pages use.) Settled cases: a bare mark is a number (`.5` is 0.5, `5.` is 5, `,5` is 0.5); two marks (`1,250.5`, `1.2,3`), an empty box and a box of spaces are refused with the box's own message; the comma message is used only when the text, outer spaces trimmed, ends in a comma and exactly three digits (`1,250`, `0,500`, a premium typed `1,005`), and then in place of the box's own message, on any box. `1,2500` is 1.25. "Spaces at either end" is any white space there, tabs included.
+A typed number is digits with an optional decimal mark, a dot or a comma, or a number written with thousands separators; spaces at either end are ignored. What a comma means: groups of three digits behind one to three digits, the first not a zero, are thousands (`1,250` is 1250, `1,250.50` is 1250.5, `12,345` is 12345); one comma with any other number of digits behind it is the decimal mark (`104,5` is 104.5); a comma and three digits that fits neither (`0,125`, `1250,500`) could be either and is refused. A sign, an exponent, a space inside, a typed `$`, or other text is refused with the box's own message. (This is the shared reader the other tool pages use.) Settled cases: a bare mark is a number (`.5` is 0.5, `5.` is 5, `,5` is 0.5); two decimal marks (`1.2,3`), an empty box and a box of spaces are refused; `1,2500` is 1.25. "Spaces at either end" is any white space there, tabs included.
 
 **Prices** are rounded to the nearest cent before anything else, half up (`1.005` is $1.01, `1.004` is $1.00), and the range is checked on the rounded value: a premium typed as `0.004` rounds to $0.00 and is refused. **Counts** must be whole numbers as typed: `3` and `3.0` are 3; `3.5` is refused.
 
@@ -110,7 +110,6 @@ Each bad box is marked on its own, under it; the page keeps the last good result
 | Call premium | "Type a premium above $0 and up to $100,000." |
 | Puts sold, calls sold | "Type a whole number from 1 to 52." |
 | Stock price at the end | "Type a price from $0 up to $100,000." |
-| Any box with `1,250`-style input | "Type it without a comma, like 1250." |
 
 When the put strike itself is bad, the put premium is checked against its own range only (above $0, up to $100,000), never against a bad strike.
 
