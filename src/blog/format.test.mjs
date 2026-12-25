@@ -45,7 +45,7 @@ describe("hasUpdate", () => {
   });
 });
 
-import { formatDay, splitHit } from "./format.mjs";
+import { figureStyle, formatDay, splitHit } from "./format.mjs";
 
 describe("formatDay and splitHit", () => {
   it("formatDay is the stamp without the time", () => {
@@ -56,5 +56,14 @@ describe("formatDay and splitHit", () => {
     expect.soft(splitHit("a call", "21%")).toEqual(["a call", "", ""]);
     expect.soft(splitHit("a call", undefined)).toEqual(["a call", "", ""]);
     expect.soft(splitHit("21% and 21%", "21%")).toEqual(["", "21%", " and 21%"]);
+  });
+});
+
+describe("figureStyle", () => {
+  it("gives the longest word's letters from ten up, and leaves every shorter figure alone", () => {
+    expect.soft(figureStyle("before its own investigation ended")).toBe("--w:13");
+    expect.soft(figureStyle("Early assignment")).toBe("--w:10");
+    expect.soft(figureStyle("$2.0\u00a0trillion"), "a line does not break at a non-breaking space").toBe("--w:13");
+    for (const t of ["Broadcom", "90 minutes", "Three got every one right", "$9.2 million", "$2.0 trillion"]) expect.soft(figureStyle(t), t).toBeUndefined();
   });
 });
