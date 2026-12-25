@@ -208,7 +208,8 @@ export function isHtmlPageView(request, response) {
  * A browser stylesheet load (stock-analyst-platform#4704, Security option B): a GET
  * answered 200 for one of the site's bundled stylesheets under /_astro/. Simple bots fetch
  * the HTML and skip the stylesheet; browsers fetch it, so these rows beside the page views
- * estimate browsers. A 304 revalidation is not counted: the file is served with
+ * estimate browsers. Since #4368 a page carries its styles and links the file for print alone
+ * (src/styles-in-page.mjs): a browser still fetches it, after the page rather than before it. A 304 revalidation is not counted: the file is served with
  * `max-age=0, must-revalidate`, so a browser that already holds it answers from its cache
  * after a 304, and the count is first loads per browser cache, not page loads.
  */

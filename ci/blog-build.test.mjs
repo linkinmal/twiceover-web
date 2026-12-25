@@ -6,7 +6,7 @@
  * The build writes to a temp folder (`--outDir`), never to dist/, and only ever reads the fixture folder.
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
@@ -16,6 +16,8 @@ import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
 import { TOPIC_LABELS } from "../src/blog/labels.mjs";
 import { PLAYABLES, otherPlayables, playablesNewestFirst } from "../src/blog/playables.mjs";
 import { LOOKS } from "../src/blog/vocabulary.mjs";
+import { carriesItsStyles } from "../src/styles-in-page.mjs";
+import { stylesheetMetricPath } from "../worker/index.js";
 import { oneBuildAtATime } from "./one-build.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -34,7 +36,10 @@ function build(env) {
   });
 }
 const read = (dir, p) => readFileSync(join(dir, p), "utf8");
-const dom = (dir, p) => new JSDOM(read(dir, p)).window.document;
+// Each page carries its styles (src/styles-in-page.mjs). jsdom cannot parse nested CSS and says so for every page, so the
+// pages it reads go without them.
+const unstyled = (html) => html.replace(/<style data-sheet=[\s\S]*?<\/style>/g, "");
+const dom = (dir, p) => new JSDOM(unstyled(read(dir, p))).window.document;
 const node = (script, ...args) => spawnSync(process.execPath, [join(root, script), ...args], { cwd: root, encoding: "utf8" });
 
 const FIXTURE = { BLOG_CONTENT_DIR: "test-fixtures/blog", BLOG_NOW: "2026-10-10T12:00:00Z" };
@@ -277,7 +282,7 @@ describe("the tool-first frame, on every tool page", () => {
 // The two tool pages (blog-handoff.md section 5, kit v3): one column of three open numbered steps. The bundle that
 // ships runs against the built page in jsdom, as a browser would, with no network.
 const liveTool = (page, script) => {
-  const w = new JSDOM(read(dist, page), { runScripts: "outside-only", pretendToBeVisual: true }).window;
+  const w = new JSDOM(unstyled(read(dist, page)), { runScripts: "outside-only", pretendToBeVisual: true }).window;
   w.Element.prototype.scrollIntoView = () => {};
   w.eval(read(dist, script));
   return w;
@@ -827,6 +832,24 @@ describe("the feed and the sitemap", () => {
 });
 
 // Each test spawns a whole gate over the built site: 1-5s on a CI runner, so the 5s default flaked (twiceover-web PR 222).
+describe("the minute after a deploy (stock-analyst-platform#4368)", () => {
+  // Two releases can answer one reader then. A page that waits for a stylesheet file may ask the release without it.
+  it("every page holds its styles, so it shows whole when its stylesheet file is missing", () => {
+    const pages = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(20);
+    for (const p of pages) expect.soft(carriesItsStyles(read(dist, p)), p).toBe(true);
+    const tool = read(dist, "blog/tools/implied-move-from-a-straddle/index.html");
+    const css = /<style data-sheet="[^"]+">([\s\S]*?)<\/style>/.exec(tool)[1];
+    expect(css, "the blog's own sheet, whole").toBe(read(dist, /data-sheet="\/([^"]+)"/.exec(tool)[1]));
+  });
+  it("still asks for the file under the name the site counts browsers by (#4704)", () => {
+    const counted = (p) => [...read(dist, p).matchAll(/<link rel="stylesheet" href="([^"]+)" media="print">/g)].map((m) => stylesheetMetricPath(m[1]));
+    expect.soft(counted("index.html")).toContain("/_astro/cookies.css");
+    expect.soft(counted("blog/index.html")).toEqual(["/_astro/_rest_.css"]);
+    expect.soft(counted("book/index.html")).toContain("/_astro/book.css");
+  });
+});
+
 describe("the gates over the built fixture site", { timeout: 30_000 }, () => {
   it("passes the content gate, which reads every page, the door and the markup rules", () => {
     const r = node("ci/check-content.mjs", "--dist", dist, "--content", join(root, "test-fixtures/blog"));
