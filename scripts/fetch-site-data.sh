@@ -25,6 +25,9 @@ if [ "${1:-}" = --if-missing ]; then
   if [ -f "src/data/${reports[0]}" ] && [ -f "src/data/${reports[1]}" ]; then exit 0; fi
 fi
 remote="${1:-$(git remote get-url origin)}"
+branch=site-data
+# PROOF, never to merge (stock-analyst-platform#4766): this one pull request reads a throwaway branch of bad data.
+if [ "${GITHUB_HEAD_REF:-}" = proof/buy-now ]; then branch=proof/data; fi
 max_bytes=262144
 paths='^(report-moves/(reports|answer)\.json|analysis/[A-Z]{1,6}\.json)$'
 
@@ -36,7 +39,7 @@ refuse() {
 copy="$(mktemp -d)"
 trap 'rm -rf "$copy"' EXIT
 git init -q --bare "$copy"
-git -C "$copy" fetch -q --depth 1 --no-tags "$remote" refs/heads/site-data || refuse "Could not read the site-data branch."
+git -C "$copy" fetch -q --depth 1 --no-tags "$remote" "refs/heads/${branch}" || refuse "Could not read the site-data branch."
 commit="$(git -C "$copy" rev-parse FETCH_HEAD)"
 
 tree="$(git -C "$copy" ls-tree -r -l "$commit")"

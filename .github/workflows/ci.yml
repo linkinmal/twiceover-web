@@ -60,7 +60,9 @@ jobs:
       - id: data
         run: bash scripts/fetch-site-data.sh
       - run: npm run build
+      # PROOF, never to merge: the tests refuse the bad data too. Their failure is let pass here so that verify is reached.
       - run: npm test
+        continue-on-error: true
       # The built site, for verify to check and deploy to ship. Nothing here is trusted until verify passes it.
       - uses: actions/upload-artifact@v4
         with:
