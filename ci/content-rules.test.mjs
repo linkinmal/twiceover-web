@@ -694,13 +694,13 @@ describe("a tool page's door (lab line 25; Security on stock-analyst-platform#30
   });
 });
 
-// stock-analyst-platform#4776: only a viewer of the videos may reach /potato, or other readers count as viewers.
+// stock-analyst-platform#4776: no page of ours may lead a reader to /potato, or they count as a video's or Instagram's.
 describe("typedPageFailures", () => {
   const potato = { rel: "potato/index.html", html: '<link rel="canonical" href="https://twiceover.io/potato"><meta name="robots" content="noindex">' };
   const other = (html) => ({ rel: "index.html", html });
 
   it("passes the page alone, and one that only names a longer address", () => {
-    expect(typedPageFailures([potato, other('<a href="/potatoes-and-options">x</a>')], ["<loc>https://twiceover.io/book</loc>"])).toEqual([]);
+    expect(typedPageFailures([potato, other('<a href="/potatoes-and-options">x</a><a href="/free-tools">y</a>')], ["<loc>https://twiceover.io/book</loc>"])).toEqual([]);
   });
 
   it.each([
@@ -708,6 +708,7 @@ describe("typedPageFailures", () => {
     ["the page indexed", [{ ...potato, html: "" }], []],
     ["a link to it", [potato, other('<a href="/potato">x</a>')], []],
     ["a full link to it", [potato, other('<a class="a" href="https://twiceover.io/potato?x=1">x</a>')], []],
+    ["a link to /free, which leads to it", [potato, other('<a href="/free">x</a>')], []],
     ["a sitemap that lists it", [potato], ["<loc>https://twiceover.io/potato</loc>"]],
   ])("fails %s", (_name, pages, sitemaps) => {
     expect(typedPageFailures(pages, sitemaps)).toHaveLength(1);
