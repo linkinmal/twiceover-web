@@ -67,6 +67,7 @@ async function main(argv) {
   const pages = given.length ? given : ["/", "/blog", "/blog/tools/implied-move-from-a-straddle"];
   const releases = new Map(pages.map((p) => [p, []]));
   const loads = new Map(pages.map((p) => [p, []]));
+  const refused = new Map();
   let changedAt = 0;
   const log = (...a) => console.log(new Date().toISOString(), ...a);
 
@@ -76,7 +77,11 @@ async function main(argv) {
       pages.map(async (page) => {
         const seen = releases.get(page);
         const answer = await ask(site + page);
-        if (answer.status !== 200) return void log(page, "answered", answer.status);
+        if (answer.status !== 200) {
+          if (refused.get(page) !== answer.status) log(page, "answered", answer.status);
+          return void refused.set(page, answer.status);
+        }
+        refused.delete(page);
         let release = seen.findIndex((r) => r.etag === answer.etag);
         if (release < 0) {
           const got = await ask(site + page, "GET");
@@ -91,11 +96,12 @@ async function main(argv) {
         const names = [...needs, ...print];
         const answers = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await ask(site + n)])));
         loads.get(page).push({ release, answers });
-        const which = release === seen.length - 1 ? "newest page" : "older page";
+        // By its place in the order seen: a release not met yet cannot be told from here, so "newest" would mislead.
+        const which = `the page of release ${release + 1}`;
         const gone = (files) => files.filter((f) => answers[f].status !== 200).join(" ");
         if (gone(needs)) log(page, "BROKEN:", which, "without", gone(needs), `(${answer.place})`);
         else if (gone(print)) log(page, "shown whole:", which, "without its print sheet", gone(print), `(${answer.place})`);
-        else if (release < seen.length - 1) log(page, "older page still served", `(${answer.place})`);
+        else if (release < seen.length - 1) log(page, "still served:", which, `(${answer.place})`);
       }),
     );
     await sleep(Math.max(0, 1000 - (Date.now() - started)));
