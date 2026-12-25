@@ -31,7 +31,7 @@ The page shows the exact probability of outcomes 1 and 2 (not a simulation; no s
 | Payoff `b` | typed, with a % mark: what a win pays, as a percent of the amount risked (100% = even money) | 1% to 1000% inclusive | rounded to the nearest 0.1% (half up), range checked on the rounded value |
 | Size `f` | slider | 1% to 60%, whole percents (the runs chart's drawing ends there; the bars still show a 100% row) | as is |
 
-A typed number is digits with at most one decimal mark, a dot or a comma; spaces at either end are ignored. A comma followed by exactly three digits is a thousands separator and is refused (so `1,000` is refused and `1000` is accepted). A sign, an exponent, a space inside, a typed % sign (the mark sits beside the box), or other text is refused. (This is the shared reader the other tool pages use.) Rounding to 0.1 is decimal rounding of the number as typed: 55.55 is 55.6, 55.549 is 55.5.
+A typed number is digits with an optional decimal mark, a dot or a comma, or a number written with thousands separators; spaces at either end are ignored. What a comma means: groups of three digits behind one to three digits, the first not a zero, are thousands (`1,250` is 1250, `1,250.50` is 1250.5, `12,345` is 12345); one comma with any other number of digits behind it is the decimal mark (`104,5` is 104.5); a comma and three digits that fits neither (`0,125`, `1250,500`) could be either and is refused. A sign, an exponent, a space inside, a typed % sign (the mark sits beside the box), or other text is refused. (This is the shared reader the other tool pages use.) Rounding to 0.1 is decimal rounding of the number as typed: 55.55 is 55.6, 55.549 is 55.5.
 
 **Opening state:** win chance 60%, payoff 100%, size 10%.
 
@@ -102,7 +102,7 @@ Money is printed with thousands separators: whole dollars bare (`$11,000`), othe
 A refused box is marked, its note is replaced by its message, and the page keeps the last good result. Each box is checked on its own.
 
 - Win chance blank, not a number, or outside 1% to 99% after rounding: `Type a chance from 1% to 99%. Showing the last good result.`
-- Payoff blank, not a number, or outside 1% to 1000% after rounding: `Type a payoff from 1% to 1000%. Showing the last good result.` The limit is written without a separator because the reader refuses `1,000`; `1000` is accepted.
+- Payoff blank, not a number, or outside 1% to 1000% after rounding: `Type a payoff from 1% to 1000%. Showing the last good result.` `1,000` and `1000` are both accepted.
 
 ## Worked by hand (for the checker's sanity, not the oracle)
 

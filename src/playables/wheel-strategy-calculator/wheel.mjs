@@ -43,10 +43,6 @@ export const EXAMPLE = Object.freeze({
 export const MAX_PRICE = 100000;
 export const MAX_COUNT = 52;
 
-/** A comma and exactly three digits reads as a thousands separator, which the shared reader refuses (blog-handoff.md §5). */
-export const COMMA_MESSAGE = "Type it without a comma, like 1250.";
-const THOUSANDS = /,\d{3}$/;
-
 export const MESSAGES = Object.freeze({
   strike: "Type a price above $0 and up to $100,000.",
   putPremium: "Type a premium above $0 and below the put strike.",
@@ -134,8 +130,8 @@ export function whyKey(r) {
 }
 
 /**
- * The page's one entry point from typed text: reads the boxes the path uses with the shared reader, runs the wheel,
- * and swaps in the comma message for a box refused for a thousands separator. Unused boxes are never read.
+ * The page's one entry point from typed text: reads the boxes the path uses with the shared reader and runs the wheel.
+ * Unused boxes are never read.
  * @param {string} path
  * @param {Record<string, string>} texts what the reader typed, by field
  */
@@ -143,9 +139,5 @@ export function readWheel(path, texts) {
   if (!Object.hasOwn(FIELDS_FOR, path)) throw new Error(`unknown path "${path}"`);
   const raw = { path };
   for (const k of FIELDS_FOR[path]) raw[k] = readNumber(texts[k] ?? "");
-  const r = runWheel(raw);
-  if (r.ok) return r;
-  const errors = { ...r.errors };
-  for (const k of Object.keys(errors)) if (THOUSANDS.test(String(texts[k] ?? "").trim())) errors[k] = COMMA_MESSAGE;
-  return { ok: false, errors };
+  return runWheel(raw);
 }

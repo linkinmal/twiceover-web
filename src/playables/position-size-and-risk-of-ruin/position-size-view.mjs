@@ -4,6 +4,7 @@
  * with script off and a reader with script on see the same sentences. Every figure comes from position-size.mjs or
  * from the $10,000 start below, in whole cents.
  */
+import { price } from "../_kit/money.mjs";
 import { VIEWS, chartLabel, chartSvg, drawRuns, tally } from "../_kit/runs-chart.mjs";
 import { SIZE_MAX, SIZE_MIN, barSizes, outcomes } from "./position-size.mjs";
 
@@ -14,12 +15,7 @@ export const START_CENTS = 1000000;
 export const FLOOR_CENTS = START_CENTS / 2;
 
 /** Cents as dollars with separators: whole dollars bare, else two decimals. */
-export function dollars(cents) {
-  const whole = Math.trunc(Math.abs(cents) / 100);
-  const rest = Math.abs(cents) % 100;
-  const body = whole.toLocaleString("en-US") + (rest ? `.${String(rest).padStart(2, "0")}` : "");
-  return `${cents < 0 ? MINUS : ""}$${body}`;
-}
+export const dollars = (cents) => `${cents < 0 ? MINUS : ""}${price(Math.abs(cents) / 100)}`;
 export const START = dollars(START_CENTS);
 export const FLOOR = dollars(FLOOR_CENTS);
 
