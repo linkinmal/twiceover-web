@@ -978,9 +978,11 @@ describe("fetch — a blog address carrying a query", () => {
   });
 });
 
-// An address typed from a video, where no link can be pressed (stock-analyst-platform#4776).
-describe("fetch — an address typed from a video", () => {
+// Short addresses: those typed from a video, where no link can be pressed, and /free, which the Instagram profile shows
+// (stock-analyst-platform#4776).
+describe("fetch — a short address", () => {
   const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap#gg-card";
+  const FREE = "/potato?utm_source=instagram&utm_medium=profile&utm_campaign=bio";
   const html = () => new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
   const fakeEnv = (status = 404) => ({
     SITE_METRICS: { writeDataPoint: vi.fn() },
@@ -992,6 +994,7 @@ describe("fetch — an address typed from a video", () => {
   it.each([
     ...["/Potato", "/POTATO", "/Potato/", "/potatoe", "/potatoes", "/Potatoes/", "/potatos"].map((path) => [path, "/potato"]),
     ...["/gap", "/gap/", "/Gap", "/GAP", "/GAP/"].map((path) => [path, GAP]),
+    ...["/free", "/free/", "/Free", "/FREE", "/FREE/"].map((path) => [path, FREE]),
   ])("sends %s to %s, temporarily, with the site's policy, and counts nothing itself", async (path, location) => {
     const env = fakeEnv();
     const response = await get(path, env);
@@ -1012,9 +1015,10 @@ describe("fetch — an address typed from a video", () => {
     const query = "?utm_source=other&utm_campaign=x&next=https://evil.example/&ticker=NVDA";
     expect.soft((await get(`/Potato${query}`, fakeEnv())).headers.get("location")).toBe("/potato");
     expect.soft((await get(`/gap${query}`, fakeEnv())).headers.get("location")).toBe(GAP);
+    expect.soft((await get(`/free${query}`, fakeEnv())).headers.get("location")).toBe(FREE);
   });
 
-  it.each(["/potato/x", "/potat", "/potatoess", "/go/potato", "/book/potato", "/gaps", "/gap/x"])(
+  it.each(["/potato/x", "/potat", "/potatoess", "/go/potato", "/book/potato", "/gaps", "/gap/x", "/freee", "/free/x"])(
     "leaves %s to the assets, which answer 404, and counts nothing",
     async (path) => {
       const env = fakeEnv(404);
@@ -1034,8 +1038,8 @@ describe("fetch — an address typed from a video", () => {
     expect.soft(env.SITE_METRICS.writeDataPoint).toHaveBeenCalledWith({ blobs: [path, "", "", "", "", ""], indexes: [path] });
   });
 
-  it("counts one visit for the two requests of a misspelling, and of /gap under the video's tags", async () => {
-    for (const [typed, row] of [["/Potatoes", ["/potato", "", "", "", "", ""]], ["/Gap", ["/blog/play/guess-the-gap", "", "short-video", "typed", "gap", ""]]]) {
+  it("counts one visit for the two requests of a misspelling, of /gap and of /free, under the tags written here", async () => {
+    for (const [typed, row] of [["/Potatoes", ["/potato", "", "", "", "", ""]], ["/Gap", ["/blog/play/guess-the-gap", "", "short-video", "typed", "gap", ""]], ["/free", ["/potato", "", "instagram", "profile", "bio", ""]]]) {
       const env = fakeEnv();
       env.ASSETS.fetch.mockImplementation(async () => html());
       const first = await get(typed, env);

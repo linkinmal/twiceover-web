@@ -113,9 +113,13 @@ export const GO_DESTINATIONS = {
 const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
 
 /**
- * Addresses a viewer types from a video, where no link can be pressed (stock-analyst-platform#4776). Each
- * spelling is listed whole, and matched in lower case with one trailing "/" taken off, so a phone's capitals
- * still arrive. The destination is a literal on this site: nothing of the request is copied onto it.
+ * Short addresses that stand for a longer one (stock-analyst-platform#4776). Each spelling is listed whole, and
+ * matched in lower case with one trailing "/" taken off, so a phone's capitals still arrive. The destination is a
+ * literal on this site: nothing of the request is copied onto it.
+ *
+ * All but /free are typed by a viewer from a video, where no link can be pressed. /free is pressed: it is the one
+ * link on our Instagram profile, which shows a link's raw address, so the tags cannot be in it. It is Instagram's
+ * alone, since every visit through it is counted as Instagram's.
  *
  * /potato is a page of its own (src/pages/potato.astro), counted under its own path; it puts the video's tags on its
  * ways into the app itself. The other spellings lead to it. /gap leads to the guessing game, whose view is counted
@@ -123,7 +127,8 @@ const GO_PATHS = new Set(Object.keys(GO_DESTINATIONS));
  * would count the visit twice. Each is a 302, so an address can lead somewhere else later.
  */
 const GAP = "/blog/play/guess-the-gap?utm_source=short-video&utm_medium=typed&utm_campaign=gap#gg-card";
-const TYPED_ADDRESSES = new Map([...["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, "/potato"]), ["/gap", GAP]]);
+const FREE = "/potato?utm_source=instagram&utm_medium=profile&utm_campaign=bio";
+const TYPED_ADDRESSES = new Map([...["/potato", "/potatoe", "/potatoes", "/potatos"].map((spelling) => [spelling, "/potato"]), ["/gap", GAP], ["/free", FREE]]);
 
 /** Where a typed address leads, or undefined. Not exported: the runtime reads every export of this module as a handler. */
 function typedAddress(pathname) {
@@ -421,7 +426,7 @@ export default {
       return withCsp(await previewPage(readTicker(url.searchParams), readShareTags(url.searchParams), env));
     }
 
-    // An address typed from a video (TYPED_ADDRESSES above): on to its page, which does the counting.
+    // A short address (TYPED_ADDRESSES above): on to its page, which does the counting.
     const typed = typedAddress(url.pathname);
     if (typed) return withCsp(new Response(null, { status: 302, headers: { location: typed } }));
 

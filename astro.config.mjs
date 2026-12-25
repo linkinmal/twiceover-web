@@ -15,7 +15,7 @@ export default defineConfig({
   markdown: { remarkPlugins: [remarkNoHtml, remarkEmailLink] },
   // /in-app/* are the iOS app's chromeless legal copies (stock-analyst-platform#4033) —
   // noindex, and the full /terms, /privacy and /cookies stay the pages search finds.
-  // /potato is typed from a video: noindex, so that its visits are the videos' alone (stock-analyst-platform#4776).
+  // /potato is reached from the videos and the Instagram profile: noindex, so that its visits are theirs alone (stock-analyst-platform#4776).
   // A post's <lastmod> is its true last-changed date (updatedAt, else publishAt) — ADR 1090 Decision 7.
   integrations: [
     sitemap({

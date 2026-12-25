@@ -18,7 +18,7 @@
  *         stock-analyst-platform#3122).
  *   BADGE-CREDIT — any built page showing a store badge (its `data-store-badge` attribute, BADGE_MARKER) needs the trademark credit on the built Terms
  *         page (stock-analyst-platform#4597).
- *   TYPED — /potato is noindex, in no sitemap and linked from no page (stock-analyst-platform#4776).
+ *   TYPED — /potato is noindex, in no sitemap and linked from no page, nor is /free (stock-analyst-platform#4776).
  *   BLOG — posts under blog/<slug> leave the banned-word scan for a phrase floor; the blog index and
  *         topic pages keep it after their exact post titles are subtracted; every other page,
  *         including blog games and tools, keeps it. Blog pages also meet the markup and door-form
