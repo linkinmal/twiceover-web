@@ -732,8 +732,9 @@ export function sitemapLocs(xml) {
 }
 
 /**
- * TYPED — the page a viewer types from a video (stock-analyst-platform#4776) is counted as the videos' visits, so no
- * other reader may be led to it: noindex, in no sitemap, and linked from no built page.
+ * TYPED — /potato is reached from the videos and from the Instagram profile's /free (stock-analyst-platform#4776), and
+ * its visits are counted as theirs, so no other reader may be led to it: noindex, in no sitemap, and linked from no
+ * built page, under either address.
  * @param {{rel: string, html: string}[]} pages
  * @param {string[]} sitemaps  the built sitemap files' text
  */
@@ -742,7 +743,7 @@ export function typedPageFailures(pages, sitemaps) {
   if (!page) return ["[TYPED] potato/index.html is not built"];
   const failures = [];
   if (!/<meta name="robots" content="noindex"/.test(page.html)) failures.push("[TYPED] potato/index.html is not noindex");
-  for (const { rel, html } of pages) if (/\shref="(?:https:\/\/twiceover\.io)?\/potato["/?#]/i.test(html.replace(/<link rel="canonical"[^>]*>/, ""))) failures.push(`[TYPED] ${rel}: links to /potato, which only a viewer of the videos should reach`);
+  for (const { rel, html } of pages) if (/\shref="(?:https:\/\/twiceover\.io)?\/(?:potato|free)["/?#]/i.test(html.replace(/<link rel="canonical"[^>]*>/, ""))) failures.push(`[TYPED] ${rel}: links to /potato or /free, which are for the videos' viewers and the Instagram profile alone`);
   if (sitemaps.some((xml) => /\/potato\b/.test(xml))) failures.push("[TYPED] a sitemap lists /potato");
   return failures;
 }
