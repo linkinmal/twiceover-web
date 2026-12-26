@@ -98,4 +98,11 @@ describe("loadPlayable: an entry is checked against the folder it came from", ()
     expect.soft(() => loadPlayable(file, ok, [])).toThrow(/page\.astro is missing/);
     for (const kind of ["post", "", undefined, "constructor", "toString", "__proto__"]) expect.soft(() => loadPlayable(file, { ...ok, kind }, pages), String(kind)).toThrow(/must be "game" or "tool"/);
   });
+  it("takes a link picture with its alt text, and refuses one without it or somewhere else", () => {
+    const image = { src: "/og-coin-1.png", alt: "Ten coins" };
+    expect.soft(loadPlayable(file, { ...ok, image }, pages).image).toEqual(image);
+    for (const more of [{ alt: undefined }, { alt: " " }, { src: undefined }, { src: "https://example.com/og-coin.png" }, { src: "/blog-share/coin.png" }]) {
+      expect.soft(() => loadPlayable(file, { ...ok, image: { ...image, ...more } }, pages), JSON.stringify(more)).toThrow(/image needs a src/);
+    }
+  });
 });

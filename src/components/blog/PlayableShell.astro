@@ -28,7 +28,7 @@ const isTool = p.kind === "tool";
 // game linked a page that 404s until its first post lands).
 const topicLive = topicsWithPosts(await getPublished(), TOPICS).includes(p.topic);
 ---
-<BlogBase title={`${p.title} — TwiceOver`} description={p.description} preload={[look.display]} footerDisclaimer={!isTool}>
+<BlogBase title={`${p.title} — TwiceOver`} description={p.description} image={p.image?.src} imageAlt={p.image?.alt} preload={[look.display]} footerDisclaimer={!isTool}>
   {!isTool && <nav slot="meta" class="meta" aria-label="This page">
     <a href={p.path}>Playable</a>
     <span>Game</span>

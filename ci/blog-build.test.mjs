@@ -276,6 +276,27 @@ describe("the tool-first frame, on every tool page", () => {
   });
 });
 
+// blog-handoff-playables.md section 4, Link image (stock-analyst-platform#4764).
+describe("the picture a shared link shows, on every game and tool page", () => {
+  const tags = (p) => {
+    const d = dom(dist, `${p.path.slice(1)}/index.html`);
+    const of = (sel) => d.querySelector(sel)?.content ?? null;
+    return { image: [of('meta[property="og:image"]'), of('meta[name="twitter:image"]')], alt: [of('meta[property="og:image:alt"]'), of('meta[name="twitter:image:alt"]')] };
+  };
+  it.each(PLAYABLES.map((p) => [p.slug, p]))("%s names its own, or the site's card", (_slug, p) => {
+    const url = `https://twiceover.io${p.image?.src ?? `/${SHARE_CARD_FILE}`}`;
+    const alt = p.image?.alt ?? null;
+    expect(tags(p)).toEqual({ image: [url, url], alt: [alt, alt] });
+    if (!p.image) return;
+    // A PNG holds its width and height at bytes 16 and 20: the size every page's head states.
+    const png = readFileSync(join(dist, p.image.src));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+  it("past-breakevens is the one that has its own", () => {
+    expect(PLAYABLES.filter((p) => p.image).map((p) => [p.slug, p.image.src])).toEqual([["past-breakevens", "/og-past-breakevens-2026.png"]]);
+  });
+});
+
 /** jsdom cannot parse the nested CSS each page now carries, and says so for every page: it reads them without it. */
 class JSDOM extends Jsdom {
   constructor(html, options) {

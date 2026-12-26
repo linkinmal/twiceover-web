@@ -35,6 +35,9 @@ export function loadPlayable(file, entry, pageKeys) {
   // What blog search matches beyond the title and description (ADR 1197): one line, as in a post's front matter.
   const terms = readTerms(entry.terms ?? "");
   if (!terms.ok) throw new Error(`${file}: terms: ${terms.reason}`);
+  // The picture a shared link shows, 1200 by 630 in public/; none, and the link shows the site's card. A changed picture
+  // takes a new file name, because social sites keep one by its address.
+  if (entry.image && !(/^\/og-[a-z0-9-]+\.png$/.test(entry.image.src) && entry.image.alt?.trim())) throw new Error(`${file}: image needs a src like /og-<name>.png and its alt text`);
   return Object.freeze({ ...entry, terms: terms.entries, path: `/blog/${SECTION[entry.kind]}/${entry.slug}` });
 }
 
