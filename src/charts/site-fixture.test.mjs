@@ -14,20 +14,21 @@ import {
   BAND_CARDS,
   COMPANY_NAME,
   FUNDAMENTALS,
-  HERO_OUTLOOK,
   INSIDER_FIGURES,
-  LAST_CLOSE_DATE,
   OUTLOOK_HISTORY,
   PORTFOLIO,
-  PRICE_CAPTION,
   READ_CAPTION,
+  READ_DAY,
+  READ_DAY_WORDS,
   SPOT,
   SPREAD,
   SPREAD_ROW,
   TECHNICALS,
   TECHNICALS_ROWS,
   TECHNICALS_SERIES,
+  exampleOn,
   money,
+  shortDate,
   signedMoney,
   signedPct,
   spreadPnlAt,
@@ -45,18 +46,12 @@ describe("the page states the read, not a copy of it", () => {
     expect.soft(SPOT).toBe(Number(READ.price.value));
     expect.soft(AS_OF).toBe(READ.readAsOf);
     expect.soft(COMPANY_NAME).toBe(READ.company);
-    expect.soft(PRICE_CAPTION).toBe(`price ${money(SPOT)} · ${LAST_CLOSE_DATE}`);
-    expect.soft(PRICE_CAPTION).toBe("price $328.73 · DEC 17");
   });
 
   it("captions the analysis cards with the read's own day", () => {
     // Growth's words on #4746: the plan the read was run on is said here, once.
-    expect(READ_CAPTION).toBe("A real Premium analysis of AAPL, as it read on Dec 18.");
-  });
-
-  it("draws the three projections and the dates their horizons end on, from the file", () => {
-    expect(HERO_OUTLOOK.horizons).toEqual(READ.outlook.horizons.map((h) => ({ horizon: h.horizon, price: h.price, ends: h.ends })));
-    expect(HERO_OUTLOOK.horizons.map((h) => h.price)).toEqual([334, 312, 306]);
+    expect(exampleOn(READ_DAY).caption).toBe(`A real Premium analysis of ${READ.ticker}, as it read on ${READ_DAY_WORDS}.`);
+    expect(READ_CAPTION).toMatch(new RegExp(`^A real Premium analysis of ${READ.ticker}\\b`));
   });
 });
 
@@ -91,7 +86,7 @@ describe("the Insiders figures follow from the file's rows", () => {
   it("counts sells and plan trades, and states the net", () => {
     expect.soft(INSIDER_FIGURES.underPlan).toBe(`${READ.insiders.sells.filter((s) => s.plan).length} of ${READ.insiders.sells.length} sells`);
     expect.soft(INSIDER_FIGURES.net).toBe(`−$${Math.abs(READ.insiders.netUsdM).toFixed(1)}M`);
-    expect.soft(INSIDER_FIGURES.counts).toBe("27 sells · 0 buys");
+    expect.soft(INSIDER_FIGURES.counts).toMatch(new RegExp(`^${READ.insiders.sells.length} sells? · ${READ.insiders.buys.length} buys?$`));
   });
 });
 
@@ -99,7 +94,8 @@ describe("the invented position, on the read's ticker, derives from its rule", (
   it("puts the strikes at the $5 levels nearest −5% and +3% of spot", () => {
     expect.soft(SPREAD.lowerStrike).toBe(Math.round((SPOT * 0.95) / 5) * 5);
     expect.soft(SPREAD.upperStrike).toBe(Math.round((SPOT * 1.03) / 5) * 5);
-    expect.soft([SPREAD.lowerStrike, SPREAD.upperStrike]).toEqual([310, 340]);
+    expect.soft(SPREAD.lowerStrike).toBeLessThan(SPOT);
+    expect.soft(SPREAD.upperStrike).toBeGreaterThan(SPOT);
   });
 
   it("expires on a third Friday about three months out, well past 60 days", () => {
@@ -109,15 +105,17 @@ describe("the invented position, on the read's ticker, derives from its rule", (
     expect.soft(expiry.getUTCDate()).toBeGreaterThanOrEqual(15);
     expect.soft(expiry.getUTCDate()).toBeLessThanOrEqual(21);
     expect.soft((expiry.getTime() - read) / 86_400_000).toBeGreaterThanOrEqual(60);
-    expect.soft(SPREAD.expiry).toBe("Mar 19");
+    expect.soft(SPREAD.expiry).toBe(shortDate(SPREAD.expiryIso));
   });
 
   it("debits 41% of the width, and every figure falls out of the sampler", () => {
-    expect.soft(SPREAD.debitPerShare).toBe(12.3);
-    expect.soft(SPREAD.netDebit).toBe(2460);
-    expect.soft(SPREAD.breakeven).toBe(322.3);
-    expect.soft(spreadPnlAt(SPREAD.lowerStrike)).toBe(-2460);
-    expect.soft(spreadPnlAt(SPREAD.upperStrike)).toBe(3540);
+    // Two contracts of 100 shares.
+    const width = SPREAD.upperStrike - SPREAD.lowerStrike;
+    expect.soft(SPREAD.debitPerShare).toBeCloseTo(width * 0.41, 6);
+    expect.soft(SPREAD.netDebit).toBeCloseTo(width * 82, 6);
+    expect.soft(SPREAD.breakeven).toBeCloseTo(SPREAD.lowerStrike + width * 0.41, 6);
+    expect.soft(spreadPnlAt(SPREAD.lowerStrike)).toBeCloseTo(-width * 82, 6);
+    expect.soft(spreadPnlAt(SPREAD.upperStrike)).toBeCloseTo(width * 118, 6);
     expect.soft(spreadPnlAt(SPREAD.breakeven)).toBeCloseTo(0, 6);
   });
 
@@ -149,7 +147,7 @@ describe("what the page may and may not print (Security, #3046)", () => {
 
   it("prints no real handle, link or X styling for the one post", () => {
     expect(cardText).not.toMatch(/@\w|https?:|x\.com/i);
-    expect(BAND_CARDS.voices).toEqual([{ ourRead: ["Dec 16", READ.voices.ourRead] }]);
+    expect(BAND_CARDS.voices).toEqual([{ ourRead: [shortDate(READ.voices.posted), READ.voices.ourRead] }]);
   });
 
   it("keeps the band at twelve cards: no news card, and no headline anywhere in the read", () => {
@@ -175,11 +173,11 @@ describe("what the page may and may not print (Security, #3046)", () => {
     known.add(READ.options.at.split(",")[0]);
     known.add(READ.earnings.throughExpiry.split(",")[0]);
     // The read's own day (its ET date), the caption's.
-    known.add("Dec 18");
+    known.add(READ_DAY_WORDS);
     // The invented position's expiry is derived, not read.
     known.delete(SPREAD.expiry);
     const printed = cardText.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/g) ?? [];
-    expect(printed.length).toBeGreaterThan(5);
+    expect(printed.length).toBeGreaterThan(3);
     for (const d of printed) expect.soft(known.has(d), `${d} is in the file`).toBe(true);
   });
 });

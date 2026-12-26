@@ -170,6 +170,13 @@ describe("the drawings", () => {
     expect(scoreSvg(series)).toContain("Jan 11: the AI down $2.60, S&amp;P 500 up $3.10");
     expect(tradeSvg(entry("AAA"))).toContain("breakeven $64.50");
     expect(tradeSvg(entry("AAA", { near: undefined }))).toBe("");
+  });
+
+  it("ends our projection at 3 months, for a row that holds a 6-month price and for one that does not", () => {
+    const drawn = tradeSvg(entry("AAA"));
+    expect.soft(drawn).toBe(tradeSvg(entry("AAA", { far: undefined })));
+    expect.soft(drawn).toContain("Apr 1");
+    expect.soft(drawn).not.toMatch(/Jul 1|\$74/);
     expect(scoreSvg([])).toBe("");
     expect(shareSvg({ opened: "2026-12-02", score: [] })).toBe("");
   });

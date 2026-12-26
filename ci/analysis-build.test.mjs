@@ -82,7 +82,8 @@ describe("the built stock page", () => {
 
   it("says whose figure each price is, above it", () => {
     const boxes = [...new JSDOM(html).window.document.querySelectorAll(".h[data-until]")];
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(2);
+    expect.soft(html).not.toMatch(/6-month projection|FAR ·/);
     for (const b of boxes) expect.soft(b.querySelector(".marker").textContent).toBe(W.MARKER);
   });
 
@@ -113,7 +114,7 @@ describe("the built page, served after a price is due off", () => {
   const prices = RECORD.projection.horizons.map((h) => h.price);
   const last = RECORD.projection.horizons.map((h) => h.expiresAt).sort().at(-1);
 
-  it("carries all three a minute before", () => {
+  it("carries both a minute before", () => {
     const served = applyClock(html, new Date(Date.parse(last) - 60_000));
     for (const p of prices) expect.soft(served).toContain(p);
   });

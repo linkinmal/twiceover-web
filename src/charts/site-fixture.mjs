@@ -17,7 +17,6 @@
  */
 import READ from "../data/home-read.json" with { type: "json" };
 import { buildDay, leavesOn, shownOn, spreadExpiry } from "./example.mjs";
-import { axisTick } from "./outlook-chart.mjs";
 
 export { READ };
 
@@ -45,8 +44,6 @@ export const ANALYSIS_TITLE = `${TICKER} analysis`;
 
 /** The price of record: the last close before the read. */
 export const SPOT = Number(READ.price.value);
-export const CLOSE_DAY = shortDate(READ.price.close);
-export const LAST_CLOSE_DATE = CLOSE_DAY.toUpperCase();
 
 /** The four sources the page names, and the FRED notice, verbatim with the ® (FRED API terms;
  *  macro-board-display-rights.md §8(b)(4)). */
@@ -56,7 +53,8 @@ export const MACRO_SOURCE_LINES = READ.macro.sourceLines;
 
 /** MASSIVE: the options cone. `landing` is the date each Outlook horizon ends on; `pct` the move options
  *  price in to it (±). */
-const coneHorizon = (h) => ({ key: h.horizon, pct: h.pct, landing: h.ends, tick: axisTick(h.horizon) });
+const CONE_TICK = { near: "2 WKS", mid: "3 MOS", far: "6 MOS" };
+const coneHorizon = (h) => ({ key: h.horizon, pct: h.pct, landing: h.ends, tick: CONE_TICK[h.horizon] });
 
 /**
  * The example as a build on `day` shows it. While every projection is ahead, it is the read as it stood. Once
@@ -82,8 +80,9 @@ export function exampleOn(day) {
   };
 }
 
-/** The read's day and each day a projection leaves: the days on which the page's example changes. */
-export const EXAMPLE_DAYS = [READ_DAY, ...READ.outlook.horizons.map((h) => leavesOn(h.ends))];
+/** The read's day and each day a projection leaves: the days on which the page's example changes. A 6-month
+ *  price leaves with the 3-month one. */
+export const EXAMPLE_DAYS = [READ_DAY, ...READ.outlook.horizons.filter((h) => h.horizon !== "far").map((h) => leavesOn(h.ends))];
 
 /** What this build shows. The clock is read here and nowhere else. */
 export const EXAMPLE = exampleOn(buildDay(process.env));
@@ -91,29 +90,10 @@ export const ANALYSIS_STAMP = EXAMPLE.stamp;
 export const READ_CAPTION = EXAMPLE.caption;
 export const SHARE_CARD_FILE = EXAMPLE.shareFile;
 
-/**
- * The Outlook's horizon projections still on the page, as the read states them, each with the date its
- * horizon ends. The 2026-08-31 shape decision (a clean climb reads as a promise) is kept by choosing the
- * stock, never by editing a figure; `outlook-chart.test.mjs` asserts "not a straight climb".
- */
-export const HERO_OUTLOOK = {
-  spot: SPOT,
-  asOf: AS_OF,
-  horizons: EXAMPLE.horizons,
-};
-
-/** The horizon cards under the chart: the window label, named by the date it ends. */
-export const horizonCards = (horizons) =>
-  horizons.map((h) => ({ key: h.horizon, label: `${h.horizon.toUpperCase()} · to ${shortDate(h.ends)}` }));
-export const HORIZON_CARDS = horizonCards(HERO_OUTLOOK.horizons);
-
 /** `$328.73`, the form every figure on the page is written in. */
 export function money(v) {
   return `$${v.toFixed(2)}`;
 }
-
-/** The Outlook band's caption above the plot (`price`, never `last close`: ADR 0992). */
-export const PRICE_CAPTION = `price ${money(SPOT)} · ${LAST_CLOSE_DATE}`;
 
 /* ── The trader's book: invented, on the read's ticker ───────────────────────────────────────────── */
 
@@ -359,7 +339,6 @@ export const MACRO_BOARD = {
  * (Security, #3046). Every figure is read from the objects above or the read itself.
  */
 const tech = Object.fromEntries(TECHNICALS_ROWS.map((r) => [r.label, r.value]));
-const trimWhole = (v) => money(v).replace(/\.00$/, "");
 const pctText = (v) => signedPct(Number(v));
 const peers = READ.sector.peers;
 const dell = peers.rows[0];
@@ -399,12 +378,23 @@ export const BAND_CARDS = {
     { ourRead: [shortDate(READ.voices.posted), READ.voices.ourRead] },
   ],
   macro: [{ macroTiles: ["treasury-10y", "inflation"], read: true }, { macroSources: true }],
-  outlook: [
-    {
-      okh: HERO_OUTLOOK.horizons.map((h) => [
-        HORIZON_CARDS.find((c) => c.key === h.horizon).label,
-        trimWhole(h.price),
-      ]),
-    },
-  ],
+  /** Drawn by OutlookPicture, not from blocks. */
+  outlook: [],
 };
+
+/** What the one drawing of the analysis takes (`outlook-picture.mjs`, stock-analyst-platform#4727). */
+const printed = (v) => (typeof v === "number" ? v.toLocaleString("en-US") : v);
+export const pictureOf = (example) => ({
+  ticker: TICKER,
+  readDay: READ_DAY,
+  line: READ.technicals.line,
+  outlook: {
+    word: READ.outlook.word,
+    from: SPOT.toLocaleString("en-US", { minimumFractionDigits: 2 }),
+    change: READ.outlook.change,
+    horizons: example.horizons.map((h) => ({ ...h, price: printed(h.price) })),
+  },
+});
+export const PICTURE = pictureOf(EXAMPLE);
+/** The first sentence of the page's own reason, word for word, or null where Security's list keeps it off. */
+export const PICTURE_REASON = EXAMPLE.horizons.length ? (READ.outlook.reason ?? null) : null;

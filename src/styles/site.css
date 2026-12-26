@@ -578,78 +578,10 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
   font-size: var(--font-size-100);
   color: var(--accent-surface-on-surface-muted);
 }
-/* The chart's ONE figure, as a caption above the plot rather than SVG text inside it — the signed
-   artifact's placement, reached after four in-plot attempts. On the dip shape the path descends into
-   the label's own band and the near dot lands on it; no vertical offset solves furniture placed in
-   the data's own region, so the label leaves the plot. */
-.proof__chartcap {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-100);
-  color: var(--accent-surface-on-surface-muted);
-  margin: var(--space-050) 0 0;
-}
-.proof__hzrow {
-  display: grid;
-  /* minmax(0, 1fr), not bare 1fr: a bare 1fr track's default min-width:auto refuses to shrink
-     below its own content's min-content size, which for the FAR column's nowrap label
-     ("FAR · 6 MONTHS") is wider than this whole row gets on the hero deck's card at a phone
-     viewport — the exact cause of a real horizontal-overflow regression the Designer's PR #89
-     review measured (scrollWidth 392 vs clientWidth 375 at 375px). */
-  /* Equal columns for however many the row holds: the start and the projections still on the page. */
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-150);
-  margin-top: var(--space-150);
-}
-.proof__hz--start .proof__hz-k { color: var(--accent-surface-on-surface-muted); }
-.proof__hz {
-  border-top: 1px solid color-mix(in srgb, var(--accent-surface-border) 45%, transparent);
-  padding-top: var(--space-050);
-  min-width: 0;
-}
-.proof__hz-k {
-  font-family: var(--font-family-serif);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-100);
-  letter-spacing: 0.09em;
-  color: var(--accent-surface-marker);
-}
-/* The label wraps between the window name and its date (e.g. "FAR" / "· 6 MONTHS") when a narrow
-   column won't hold both on one line, rather than the column overflowing: the two parts are their
-   own nodes for exactly this. `.hz-d` stays nowrap so "6 MONTHS" itself never breaks mid-phrase. */
-.hz-d { white-space: nowrap; }
-.proof__hz-v {
-  font-family: var(--font-family-serif);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-400);
-  color: var(--accent-surface-on-surface);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-
-/* The chart. Both of the component's own breakpoint states are emitted (the page runs no layout
-   JavaScript); one is shown, the other is display:none — which also takes it out of the
-   accessibility tree, so the shared aria-label is never announced twice. */
-.k-chart { display: block; width: 100%; height: auto; margin-top: var(--space-100); }
-.k-chart--desk { display: none; }
-/* Selected by the CHART's own rendered width, not the viewport's — the compact state exists for a
-   narrow chart, and this chart sits in a column whose width is not a function of the viewport alone.
-   The threshold is where the desktop state's 8.5px date sub-label reaches the size the signed
-   artifact renders it at (620 * 7.3/8.5 ≈ 532): below that, the desktop geometry's dates fall under
-   7px on screen, while the compact geometry's clear 11px. Measured, not guessed — the hero column
-   tops out near 443px today, so this resolves to the compact state there, and flips on its own if
-   that column is ever widened. Never a transform of one state into the other: the compact state
-   re-spaces the axis and steps its type down, and scaling would squash it off its own metrics. */
-@container (min-width: 532px) {
-  .k-chart--desk { display: block; }
-  .k-chart--phone { display: none; }
-}
-
 /* ── Technicals & levels price line (#2992) ─────────────────────────────────────────────────────
-   Ported from twiceover-app `TechnicalsPriceChart.css`. INK ONLY, and explicitly NOT the
-   `accent-surface.*` bindings the `.k-chart` rules above take: ADR 0008 Amendment 2 reserves that
-   bronze to the Outlook·Paths pair, and §4b names the neighbouring chart as the trap by file. The
-   two charts sitting in one stylesheet is exactly the confusion that rule exists for. */
+   Ported from twiceover-app `TechnicalsPriceChart.css`. INK ONLY, never the
+   `accent-surface.*` bindings of the analysis picture (`.op`): ADR 0008 Amendment 2 reserves that
+   bronze to the Outlook·Paths pair. */
 .t-chart { display: block; width: 100%; height: auto; }
 /* Both placements establish their own inline-size container, so the state above is chosen by the
    CHART's rendered width rather than the viewport's — the band card is ~239px at every breakpoint
@@ -659,8 +591,7 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 /* The compact-only variant has no desktop sibling to hide, so it always shows. */
 .t-chart--only { display: block; }
 .t-chart--desk { display: none; }
-/* Same container-query approach as `.k-chart` above, and the same reason: the compact state exists
-   for a narrow CHART, and neither placement's width is a function of the viewport alone — the band
+/* Chosen by the chart's own width: the compact state exists for a narrow CHART, and neither placement's width is a function of the viewport alone — the band
    card is a fixed ~239px at every breakpoint. Threshold derived the same way: the desktop state's
    smallest type is 8.5px in a 620-unit viewBox, so at container width W it renders at 8.5·W/620;
    holding that at or above 7px gives W >= 510.6, rounded to 512. Below it the compact geometry's
@@ -684,31 +615,6 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
    calls for, so the figure stays legible where it crosses the line or a rule. */
 .t-chart .t-lastv { fill: var(--color-text-primary); font-family: var(--font-family-mono); font-size: 9.5px; paint-order: stroke; stroke: var(--color-bg-canvas); stroke-width: 3px; stroke-linejoin: round; }
 
-/* Ink bindings only — NO signal colour anywhere. The Outlook is indicative by construction, and a
-   green or red path would read as a verdict on a page whose claim is "Depth, never a verdict". */
-.k-spotline { stroke: var(--accent-surface-on-surface-muted); stroke-width: 1; stroke-dasharray: 1 4; opacity: 0.75; }
-.k-today { stroke: var(--accent-surface-on-surface-muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.85; }
-.k-seg { stroke: var(--accent-surface-marker); stroke-width: 2; }
-.k-origin { fill: var(--accent-surface-on-surface); stroke: var(--accent-surface-container); stroke-width: 2; }
-.k-point { fill: var(--accent-surface-marker); stroke: var(--accent-surface-container); stroke-width: 2; }
-.k-dark { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-mono); font-size: 10px; }
-.k-tick { fill: var(--accent-surface-marker); font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 10px; letter-spacing: 0.5px; }
-.k-sub { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-mono); font-size: 8.5px; }
-.k-hit { fill: transparent; }
-/* Recent price history (#3959, read-components-outlook.md v3.68) — real closes, so the origin dot's
-   ink, never the marker's bronze. Stroke weight and the connector's dash are the tryout's own
-   (assets/outlook-history-tryouts-3930.html); the date label takes the horizons' date step and,
-   per the Designer's PR #88 review, the SAME muted binding as every other date on this axis
-   (.k-sub) — the tryout's own label is muted too; read-components-outlook.md v3.68's prose
-   conflated it with the ink line it sits under, and the Designer is correcting that doc separately. */
-.k-hist { fill: none; stroke: var(--accent-surface-on-surface); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
-.k-conn { stroke: var(--accent-surface-on-surface); stroke-width: 1.5; stroke-dasharray: 2 2; opacity: 0.9; }
-.k-hist-date { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-mono); font-size: 8.5px; }
-/* The axis type steps DOWN with the compact viewBox (9 / 7.5 against 10 / 8.5), selected by the
-   chart's own state class — not by a second query, which could disagree with the geometry. */
-.k-chart--phone .k-tick { font-size: 9px; }
-.k-chart--phone .k-sub,
-.k-chart--phone .k-hist-date { font-size: 7.5px; }
 /* The figure's caption (#2520) — carries the hero's illustrative-data disclosure
    (site-prelaunch.md:119, founder-kept). Aligns to the Outlook band's edges by simply sharing the
    column with it: the max-width and auto centering this rule used to carry existed to match
@@ -819,12 +725,6 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 .macro-graph__now { fill: var(--color-accent-default); stroke: var(--color-bg-inset); stroke-width: 2; }
 .band-mini .mb-tile { padding: 8px 10px 6px; }
 .band-mini .mb-tile__value b { font-size: 1.125rem; }
-.band-mini .horizon { border-top: 1px solid var(--color-border-default); padding-block: var(--space-100); }
-.band-mini .horizon:first-child { border-top: 0; }
-.band-mini .horizon b { font-family: var(--font-family-mono); font-weight: var(--font-weight-medium); font-size: var(--font-size-100); letter-spacing: 0.08em; color: var(--color-accent-default); display: block; }
-.band-mini .horizon .proj { display: block; padding-top: var(--space-050); font-size: var(--font-size-100); color: var(--color-text-muted); }
-.band-mini .horizon .proj-v { font-family: var(--font-family-mono); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
-.band-mini .horizon i { display: block; padding-top: var(--space-050); font-style: normal; color: var(--color-text-secondary); }
 .band-mini .handle { font-family: var(--font-family-mono); color: var(--color-text-secondary); }
 .band-mini .src { color: var(--color-accent-default); white-space: nowrap; }
 
@@ -1160,19 +1060,12 @@ a, .btn-quiet { transition: color 150ms, background-color 150ms, border-color 15
 .phone__plot-line { fill: none; stroke: var(--color-text-primary); stroke-width: 1.6; }
 .phone__plot-spot { stroke: var(--color-accent-default); stroke-width: 1; stroke-dasharray: 3 3; }
 .phone__plot-dot { fill: var(--color-accent-default); }
-.phone__plot-today { font-family: var(--font-family-mono); font-size: 8px; fill: var(--color-accent-default); }
-.phone__plot-projection { fill: none; stroke: var(--color-accent-default); stroke-width: 1.6; stroke-dasharray: 4 3; }
-.phone__plot-horizon { fill: var(--color-bg-surface); stroke: var(--color-accent-default); stroke-width: 1.4; }
 .phone__facts { margin: 6px 0 0; font-size: 9px; color: var(--color-text-secondary); }
 .phone__quote { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; }
 .phone__ticker { font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); font-size: 17px; }
 .phone__name { font-size: var(--font-size-100); color: var(--color-text-muted); }
 .phone__price { margin-left: auto; font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); font-size: var(--font-size-200); }
 .phone__stamp { margin: 0 0 var(--space-100); letter-spacing: 0.04em; }
-.phone__horizons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: var(--space-100); }
-.phone__horizon { background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-small); padding: 8px 6px; }
-.phone__horizon-label { margin: 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 8px; letter-spacing: 0.06em; color: var(--color-text-secondary); }
-.phone__horizon-price { margin: 4px 0 0; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 19px; }
 .phone__section { margin: 14px 0 6px; font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-size: 13px; }
 .phone__tech { padding: 0; }
 .phone__tech svg { display: block; width: 100%; height: auto; }
@@ -1840,22 +1733,8 @@ main { padding-block-end: var(--space-800); }
   border-radius: 999px; font: 500 11.5px/1.2 var(--font-family-sans); color: var(--color-text-secondary); background: var(--color-bg-raised);
 }
 
-/* #4410 v5 (v2.52): the Outlook, Insiders and Macro cards. Rules are the build reference's, `.v5` dropped. */
-.dcard--outlook .k-fill{flex:1 1 auto;display:flex;align-items:center;min-height:0}
-.dcard--outlook .k-fill>.k-chart{margin:6px 0 0}
-.dcard--outlook .k-fill .k-seg{stroke-width:2.5}
-.dcard--outlook .k-dp{display:none}
-/* The Analysis card's drawing (analysisCardSvg): on the page and the share image. */
-.k-lead { stroke: var(--accent-surface-marker); stroke-width: 1.4; stroke-dasharray: 2 4; opacity: 0.8; }
-.k-tile { fill: var(--accent-surface-pill); stroke: var(--accent-surface-marker); stroke-width: 1.2; }
-.k-hzk { fill: var(--accent-surface-marker); font-family: var(--font-family-sans); font-weight: var(--font-weight-semibold); }
-.k-hzv { fill: var(--accent-surface-on-surface); font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); font-variant-numeric: lining-nums tabular-nums; }
-.k-now { fill: var(--accent-surface-on-surface-muted); font-family: var(--font-family-sans); font-variant-numeric: tabular-nums; }
-/* The starting price's own label, where it stands in the row of projected prices. */
-.k-start { font-weight: var(--font-weight-semibold); }
+/* #4410 v5 (v2.52): the Insiders and Macro cards. Rules are the build reference's, `.v5` dropped. */
 .dcard--outlook .proof__band-ttl { font-size: var(--font-size-500); }
-.dcard--outlook .k-fill { align-items: flex-start; }
-.dcard--outlook .k-fill > .k-chart { margin-top: var(--space-150); }
 .dcard .ph-only{display:none}
 .dcard--ins .dcard__fill{padding:6px 0 0}
 .dcard--ins .legend{margin-top:4px}
@@ -1889,7 +1768,6 @@ main { padding-block-end: var(--space-800); }
  .dcard--ins .figs3 em{white-space:normal}
 }
 /* the Outlook band is its own container: 413px wide on desktop, 283px on a phone */
-@container (max-width: 360px){.dcard--outlook .k-dk{display:none}.dcard--outlook .k-dp{display:block}}
 
 /* Your Portfolio and one opened position. */
 .pc-head, .pos-hd { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-100); }
@@ -1964,13 +1842,6 @@ main { padding-block-end: var(--space-800); }
   vertical-align: 2px;
 }
 .band-mini .kv-grid--2 { grid-template-columns: repeat(2, 1fr); padding: var(--space-100) 0 0; row-gap: var(--space-100); }
-.band-mini--ok .okh { padding: 5px 0 4px; border-top: 1px solid var(--color-border-default); }
-.band-mini--ok .okh:first-child { padding-top: 0; border-top: 0; }
-.band-mini--ok > .sub { margin: 4px 0 0; }
-.band-mini--ok .okh__r { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-100); }
-.band-mini--ok .okh b { font-family: var(--font-family-mono); font-size: var(--font-size-100); font-weight: var(--font-weight-medium); letter-spacing: 0.08em; color: var(--color-accent-default); }
-.band-mini--ok .proj-v { font-family: var(--font-family-mono); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
-.band-mini--ok .okh i { display: block; padding-top: 2px; font-size: var(--font-size-100); font-style: normal; line-height: 1.35; color: var(--color-text-secondary); }
 
 /* How the sections become a price and a date. */
 .synth__inner { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-600); padding-block: var(--space-600); }
@@ -2082,3 +1953,30 @@ main { padding-block-end: var(--space-800); }
 
 /* /app: the example's own line under the analysis block's words. */
 .app-block__copy .app-block__example { margin-top: var(--space-200); font-size: var(--font-size-200); color: var(--color-text-muted); }
+
+/* ── The analysis, drawn (outlook-picture.mjs, stock-analyst-platform#4727) ─────────────────────── */
+.opic { container-type: inline-size; background: var(--accent-surface-container); border: 1px solid var(--accent-surface-border); border-radius: var(--radius-medium); padding: var(--space-200); color: var(--accent-surface-on-surface); --op-bg: var(--accent-surface-container); }
+.opic .proof__band-hd { margin-bottom: var(--space-200); }
+.opic--bare { background: none; border: 0; border-radius: 0; padding: 0; }
+.opic-credit { white-space: nowrap; }
+.opic__wide { display: none; }
+@container (min-width: 460px) { .opic__wide { display: block; } .opic__narrow { display: none; } }
+.op { display: block; width: 100%; height: auto; }
+.op text { font-family: var(--font-family-sans); fill: var(--accent-surface-on-surface-muted); }
+.op .op-word, .op .op-big { font-family: var(--font-family-serif); font-weight: var(--font-weight-semibold); fill: var(--accent-surface-on-surface); }
+.op .op-label { font-weight: var(--font-weight-semibold); fill: var(--accent-surface-marker); }
+.op .op-pct, .op .op-ax--date { font-weight: var(--font-weight-semibold); fill: var(--accent-surface-on-surface); }
+.op .op-fig { font-weight: var(--font-weight-semibold); fill: var(--accent-surface-on-surface); paint-order: stroke; stroke: var(--op-bg, var(--accent-surface-container)); stroke-width: 4px; stroke-linejoin: round; }
+.op-now { stroke: var(--accent-surface-on-surface-muted); stroke-dasharray: 2 3; }
+.op-hist { fill: none; stroke: var(--accent-surface-on-surface); stroke-linejoin: round; }
+.op-path { fill: none; stroke: var(--accent-surface-marker); }
+.op-start { fill: var(--accent-surface-on-surface); }
+.op-pt { fill: var(--accent-surface-marker); }
+.opic__why { margin: var(--space-150) 0 0; font-family: var(--font-family-serif); font-size: var(--font-size-300); line-height: 1.5; }
+.opic__why b { display: block; font-family: var(--font-family-sans); font-size: 15px; color: var(--accent-surface-marker); }
+.dcard--outlook .opic, .phone .opic { border: 0; }
+.band-mini--ok .opic { --op-bg: var(--color-bg-surface); }
+.phone__outlook { --op-bg: var(--accent-surface-container); background: var(--accent-surface-container); margin: 0 calc(-1 * var(--space-150)); padding: var(--space-150); }
+.phone__outlook .opic__why { font-size: 13.5px; }
+.phone__outlook .opic__why b { font-size: 12.5px; }
+.pic-hero__real { margin: 0; display: flex; flex-direction: column; gap: 10px; }

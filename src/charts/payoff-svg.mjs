@@ -1,7 +1,7 @@
 /**
  * The payoff chart's drawing half — the model from `payoff-chart.mjs` rendered as SVG body markup
  * (stock-analyst-platform#2994; build reference `site-charts-hero-2026-08-30.html` §7). Same builder
- * shape and the same reasons as `outlook-svg.mjs` beside it.
+ * shape and the same reasons as `technicals-svg.mjs` beside it.
  *
  * **The two regions differ by TEXTURE and by WORDS, not by hue.** The loss side is a diagonal hatch,
  * the profit side a flat tint, and each is labelled in words inside the plot. That ordering is the

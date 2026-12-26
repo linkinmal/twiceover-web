@@ -4,7 +4,7 @@
  * `ai-team/design/assets/site-charts-hero-2026-08-30.html` §6).
  *
  * **Upstream:** `twiceover-app` `apps/web/src/read/technicals-chart.ts` at `origin/main` 33598666.
- * Same translation discipline and the same reasons as `outlook-chart.mjs` / `payoff-chart.mjs`
+ * Same translation discipline and the same reasons as `payoff-chart.mjs`
  * beside it: `.mjs` because this repo has no type-check step, and the upstream test suite ported
  * with it as the drift guard.
  *

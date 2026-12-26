@@ -57,8 +57,8 @@ export const fromBefore = (r) =>
     ? `These figures are from before ${r.company}’s ${dayShort(r.report.date)} report.`
     : `${r.company}’s next report is close or already out.`;
 
-/** Names the three spans only while the page holds all three. */
-export const jump = (held) => (held === 3 ? "Our projection: 2 weeks, 3 and 6 months" : "Our projection");
+/** Names the two spans only while the page holds both. */
+export const jump = (held) => (held === 2 ? "Our projection: 2 weeks and 3 months" : "Our projection");
 
 // ── The fixed summary ───────────────────────────────────────────────────────
 export const SUMMARY_HEADING = "What the figures showed";
@@ -145,7 +145,7 @@ export const noFilings = (r) => `No share-issuance filings in the 30 days to ${d
 export const PROJECTION_HEADING = "Our projection";
 /**
  * A Free analysis weighs no news headlines, option prices or report date, and a reader here before earnings
- * would assume the last. The second sentence is the key to the three small graphics.
+ * would assume the last. The second sentence is the key to the two small graphics.
  */
 export const projectionIntro = (r) =>
   `Made by our AI on ${dayLong(etDay(r.asOf))} without news headlines, option prices or the date of the next report. The upright mark is the price then, ${r.price.value}.`;
@@ -156,8 +156,8 @@ export const WRONG = "What would prove this projection wrong";
 export const NOT_YOURS = "This analysis does not consider your positions, rules, or account.";
 export const HOW = "How our analysis works";
 
-const HORIZON_WORDS = { near: "2-week", mid: "3-month", far: "6-month" };
-export const HORIZON_LABELS = { near: "NEAR · 2 WEEKS", mid: "MID · 3 MONTHS", far: "FAR · 6 MONTHS" };
+const HORIZON_WORDS = { near: "2-week", mid: "3-month" };
+export const HORIZON_LABELS = { near: "2 WEEKS", mid: "3 MONTHS" };
 /** The record holds no price for this horizon. No cause is claimed: the record does not say which it was. */
 export const withheld = (horizon) => `No ${HORIZON_WORDS[horizon]} projection on this page.`;
 export const passed = (h) => `Its date, ${dayShort(h.date)}, has passed. We removed the price.`;
@@ -218,7 +218,7 @@ export const INDEX = {
 };
 export const FOOTER_LINK = "Stock analyses";
 
-// ── The app's copy-link control (twiceover-app, under the three projected prices) ──
+// ── The app's copy-link control (twiceover-app, under the projected prices) ──
 export const COPY = {
   button: (t) => `Copy link to ${t}`,
   note: (t) => `Links to ${t}, not to this analysis. What opens may differ.`,

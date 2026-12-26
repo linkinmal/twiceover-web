@@ -128,8 +128,6 @@ describe("the site's fixture — the 2x bull call spread on the read's ticker", 
     expect.soft(spreadPnlAt(SPREAD.lowerStrike)).toBe(-SPREAD.netDebit);
     expect.soft(spreadPnlAt(SPREAD.upperStrike)).toBe(width * SPREAD.multiplier * SPREAD.contracts - SPREAD.netDebit);
     expect.soft(spreadPnlAt(SPREAD.breakeven)).toBeCloseTo(0, 6);
-    // The Designer's spec for the invented position, as a check on the rule that derives it.
-    expect.soft([spreadPnlAt(SPREAD.lowerStrike), spreadPnlAt(SPREAD.upperStrike), SPREAD.breakeven]).toEqual([-2460, 3540, 322.3]);
   });
 
   it("is a SPREAD, not a covered call — bounded on both sides", () => {

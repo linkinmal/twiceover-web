@@ -94,13 +94,9 @@ describe("every fixture figure the deck reads exists", () => {
 });
 
 describe("the v2.52 cards (stock-analyst-platform#4410, #4422)", () => {
-  const band = read("src/components/OutlookBand.astro");
-
-  it("the deck's Outlook is the Analysis drawing, and the synthesis Outlook keeps its row", () => {
+  it("the deck's analysis is the tall drawing, and the synthesis section's the wide one with its reason", () => {
     expect.soft(deck).toContain("<OutlookBand deck />");
-    expect.soft(band).toContain('analysisCardSvg("desk") + analysisCardSvg("phone")');
-    expect.soft(band).toContain("proof__hzrow"); // still rendered for the page's other Outlook
-    expect.soft(read("src/styles/site.css")).not.toContain(".dcard--outlook .proof__hzrow");
+    expect.soft(read("src/components/OutlookBand.astro")).toContain('{deck ? <OutlookPicture wide="desk" narrow="phone" /> : <OutlookPicture why />}');
   });
 
   it("Insiders states each seller's title, amount and share", () => {

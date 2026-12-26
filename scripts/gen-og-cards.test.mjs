@@ -30,8 +30,10 @@ import {
   parseTokens,
 } from "./gen-og-cards.mjs";
 import { APP_COPY } from "../src/app-launch.mjs";
-import { ANALYSIS_SIZES, analysisCardSvg } from "../src/charts/hero-deck-svg.mjs";
-import { ANALYSIS_TITLE, READ_DAY, SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
+import { PLACES, outlookPictureSvg } from "../src/charts/outlook-picture.mjs";
+import { ANALYSIS_TITLE, PICTURE, READ_DAY, SHARE_CARD_FILE, exampleOn } from "../src/charts/site-fixture.mjs";
+import { DATA_CREDIT } from "../src/data-credit.mjs";
+import READ from "../src/data/home-read.json" with { type: "json" };
 import { FACES as BLOG_SHARE_FACES } from "./blog-share/card.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,16 +60,18 @@ describe("the site card is the home page's first screen", () => {
     expect.soft(svg).toContain(`width="${CARD.w}" height="${CARD.h}"`);
     expect.soft(svg).toContain(`>${ANALYSIS_TITLE}</text>`);
     expect.soft(svg).toContain("twiceover.io");
+    expect.soft(svg, "the price data's credit").toContain(`>${DATA_CREDIT}</text>`);
     expect.soft(svg).not.toContain("second look");
     expect.soft(svg).not.toContain("Depth, never a verdict.");
   });
 
   it("is named by the read's day and by the first projection still on it, so a changed picture has a new address", () => {
-    expect.soft(SHARE_CARD_FILE).toBe(`og-card-analysis-${READ_DAY}.png`);
+    const mid = READ.outlook.horizons.find((h) => h.horizon === "mid").ends;
+    expect.soft(exampleOn(READ_DAY).shareFile).toBe(`og-card-analysis-${READ_DAY}.png`);
+    expect.soft(HOME_CARDS.map((c) => c.file), "today's build names one of them").toContain(SHARE_CARD_FILE);
     expect.soft(HOME_CARDS.map((c) => [c.file, c.svg])).toEqual([
       [`og-card-analysis-${READ_DAY}.png`, "analysis.svg"],
-      [`og-card-analysis-${READ_DAY}-to-2027-03-23.png`, "analysis-to-2027-03-23.svg"],
-      [`og-card-analysis-${READ_DAY}-to-2027-06-23.png`, "analysis-to-2027-06-23.svg"],
+      [`og-card-analysis-${READ_DAY}-to-${mid}.png`, `analysis-to-${mid}.svg`],
       [`og-card-analysis-${READ_DAY}-price-only.png`, "analysis-price-only.svg"],
     ]);
   });
@@ -81,21 +85,21 @@ describe("the site card is the home page's first screen", () => {
   });
 
   it("carries every rule the page gives what it draws", () => {
-    const body = analysisCardSvg("share");
+    const body = outlookPictureSvg("share", PICTURE);
     const used = [...new Set([...body.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean))];
-    // `k-chart` only places the drawing in the page's column; the card places it itself.
-    const styledOnThePage = used.filter((c) => c !== "k-chart" && new RegExp(`(?:^|[};])\\s*(?:\\.[\\w-]+ )?\\.${c}\\s*\\{`, "m").test(sources.siteCss));
-    const styledOnTheCard = new Set([...chartStylesheet(sources).matchAll(/(?:^|\n)\.([\w-]+)\{/g)].map((m) => m[1]));
+    // `op` and `op--share` only place the drawing in the page's column; the card places it itself.
+    const styledOnThePage = used.filter((c) => !/^op(--|$)/.test(c) && new RegExp(`\\.${c}(?![\\w-])[^{}]*\\{`).test(sources.siteCss));
+    const styledOnTheCard = new Set([...chartStylesheet(sources).matchAll(/\.(op-[\w-]+)/g)].map((m) => m[1]));
 
     expect(styledOnThePage.length, "the drawing uses classes the page styles").toBeGreaterThan(8);
     expect(styledOnThePage.filter((c) => !styledOnTheCard.has(c))).toEqual([]);
     expect.soft(chartStylesheet(sources), "no unresolved custom property reaches the SVG").not.toContain("var(--");
-    expect.soft(body, "the share size is the drawing's own").toContain(`viewBox="0 0 ${ANALYSIS_SIZES.share.w} ${ANALYSIS_SIZES.share.h}"`);
+    expect.soft(body, "the share size is the drawing's own").toContain(`viewBox="0 0 ${PLACES.share.w} ${PLACES.share.h}"`);
   });
 
   it("refuses to emit a drawing whose rule or token is gone", () => {
-    expect(() => chartStylesheet({ ...sources, siteCss: "/* emptied */" })).toThrow(/no rule for '\.k-spotline'/);
-    expect(() => chartStylesheet({ ...sources, siteCss: ".k-spotline { stroke: var(--nope); }" })).toThrow(/unknown token --nope/);
+    expect(() => chartStylesheet({ ...sources, siteCss: "/* emptied */" })).toThrow(/no rule for '\.op text'/);
+    expect(() => chartStylesheet({ ...sources, siteCss: ".op text { fill: var(--nope); }" })).toThrow(/unknown token --nope/);
   });
 
   it("reads the light theme's tokens and never the dark block's", () => {

@@ -82,12 +82,9 @@ describe("the hero states the product's output instead of naming it", () => {
   const band = read("src/components/OutlookBand.astro");
   const deck = read("src/components/HeroDeck.astro");
 
-  it("draws the projection path chart, not the three-card composition it replaced", () => {
-    expect.soft(band).toContain("OutlookPathChart");
-    expect.soft(band).not.toContain("620 430");
-    expect.soft(band).not.toContain("cardShadow");
-    // Every string in it is real HTML; the chart's own labels come from the SVG builder.
-    expect.soft(band).not.toContain("<text");
+  it("draws the one analysis picture, and nothing of its own", () => {
+    expect.soft(band).toContain("OutlookPicture");
+    expect.soft(band).not.toMatch(/<text|<svg/);
     // The deck opens on the Outlook: it is card 0 in the server-rendered order.
     expect.soft(deck.indexOf("<OutlookBand")).toBeLessThan(deck.indexOf('data-key="technicals"'));
     expect.soft(deck).toMatch(/class="dcard dcard--outlook" data-key="outlook" data-pos="0"/);
@@ -99,7 +96,7 @@ describe("the hero states the product's output instead of naming it", () => {
   });
 
   it("states every figure from the page's one fixture, never a literal", () => {
-    expect.soft(band).toContain("site-fixture.mjs");
+    expect.soft(read("src/components/OutlookPicture.astro")).toContain("site-fixture.mjs");
     // The three projections and the spot have each been corrected twice; a literal here is how the
     // last two corrections left stale copies standing.
     for (const src of [band, deck]) {
@@ -108,18 +105,17 @@ describe("the hero states the product's output instead of naming it", () => {
   });
 
   it("captions the deck with the read alone: the made-up positions left it, with their disclosure, for the block below", () => {
-    expect.soft(deck).toContain('<figcaption class="proof__caption type-caption">{READ_CAPTION}</figcaption>');
+    expect.soft(deck).toContain('<figcaption class="proof__caption type-caption"><PictureCaption /></figcaption>');
+    // The caption and the price data's credit, wherever the picture stands.
+    for (const p of ["src/pages/app.astro", "src/pages/potato.astro", "src/pages/how-our-analysis-works.astro"]) expect.soft(read(p), p).toContain("<PictureCaption />");
     expect.soft(deck).not.toContain("made-up");
     expect.soft(read("src/pages/index.astro")).toContain("Illustrative example with made-up positions.");
   });
 });
 
 describe("the carousel's Outlook card and the hero cannot disagree", () => {
-  it("draws AnalysisMini's projections from the same fixture as the chart", () => {
-    const mini = read("src/components/AnalysisMini.astro");
-    expect.soft(mini).toContain("site-fixture.mjs");
-    // The superseded published figures, which sat here as markup while the hero was corrected.
-    expect.soft(mini).not.toMatch(/proj-v">\$(184|195|210)</);
+  it("draws the same picture in both", () => {
+    expect.soft(read("src/components/AnalysisMini.astro")).toContain('<OutlookPicture wide="mini" narrow="mini" bare />');
   });
 });
 

@@ -13,7 +13,7 @@
 // animation off-screen (battery/CPU courtesy, not a functional requirement).
 import AnalysisMini from "./AnalysisMini.astro";
 import { SECTIONS, planTag } from "../data/sections.mjs";
-import { BAND_CARDS, FRED_NOTICE, READ_CAPTION, SOURCES_LINE } from "../charts/site-fixture.mjs";
+import { BAND_CARDS, EXAMPLE, FRED_NOTICE, READ_CAPTION, SOURCES_LINE } from "../charts/site-fixture.mjs";
 
 // The band shows the sections the real read has a card for. News & catalysts has none: its headline is
 // licensed to End Customers only, so it is not shown to anonymous visitors (Security, #3046). The
@@ -22,7 +22,7 @@ const shown = SECTIONS.filter((sec) => BAND_CARDS[sec.key]);
 const total = shown.length;
 // A card with nothing to draw has no box: the projected prices once every date has arrived (#4746). The card
 // itself is left unwrapped: a condition around its template makes Astro drop the spaces between its words.
-const drawn = (key) => !BAND_CARDS[key].every((b) => b.okh?.length === 0);
+const drawn = (key) => key !== "outlook" || EXAMPLE.horizons.length > 0;
 ---
 <section class="band" aria-labelledby="band-heading">
   <div class="band__head">

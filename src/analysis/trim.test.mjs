@@ -67,10 +67,9 @@ describe("a Free capture of the real page", () => {
     expect.soft(record.projection.horizons.map((h) => [h.horizon, h.price, h.date])).toEqual([
       ["near", "$50.00", "2027-01-19"],
       ["mid", "$53.00", "2027-04-06"],
-      ["far", "$45.00", "2027-07-07"],
     ]);
     // Fourteen days after the analysis comes first here.
-    expect.soft(record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(3).fill("2027-01-18T19:12:00.000Z"));
+    expect.soft(record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(2).fill("2027-01-18T19:12:00.000Z"));
     expect.soft(record.report).toEqual({ date: "2027-02-18", timing: "after the close", source: EXMP.next.source });
     expect.soft(record.credits).toEqual(["prices", "filings", "ai"]);
     // The records are public files of their own: they name no supplier, and clear no sentence of their own.
@@ -186,20 +185,20 @@ describe("prose that may not be published takes its block off, and is never edit
     ["the stock's own level in a sentence that names the index", "Above 46.10, the price would outrun the S&P 500."],
   ])("a thesis carrying %s drops its whole horizon", (_name, text) => {
     const r = run(withThesis(text));
-    expect.soft(horizons(r)).toEqual(["mid", "far"]);
+    expect.soft(horizons(r)).toEqual(["mid"]);
     expect.soft(r.refused).toEqual([expect.objectContaining({ section: "outlook near", text: expect.stringContaining(text) })]);
     expect.soft(JSON.stringify(r.record)).not.toContain(text);
   });
 
   it("keeps a thesis whose dots and fractions fold to other signs: they make no address and no value", () => {
     const r = run(withThesis("Demand holds\u2026AI orders among them\u2026 and the price stays 1\u00BD points above 46.10."));
-    expect.soft(horizons(r)).toEqual(["near", "mid", "far"]);
+    expect.soft(horizons(r)).toEqual(["near", "mid"]);
     expect.soft(r.refused).toEqual([]);
   });
 
   it("keeps a thesis that names an index without stating a figure beside it", () => {
     const r = run(withThesis("The price would outrun the S&P 500 over the next 3 months if the sector holds."));
-    expect.soft(horizons(r)).toEqual(["near", "mid", "far"]);
+    expect.soft(horizons(r)).toEqual(["near", "mid"]);
     expect.soft(r.refused).toEqual([]);
   });
 
@@ -210,14 +209,14 @@ describe("prose that may not be published takes its block off, and is never edit
       return l;
     });
     const r = run({ body });
-    expect.soft(horizons(r)).toEqual(["near", "far"]);
+    expect.soft(horizons(r)).toEqual(["near"]);
     expect.soft(r.record.macro.map((u) => u.source)).toEqual(["Federal Reserve"]);
     expect.soft(r.refused.map((x) => x.why)).toEqual(["links to a host outside the allow-list", "cites a barred reading (vxvcls)"]);
   });
 
   it("keeps a block that names the index with its trade mark", () => {
     const r = run(withThesis("The price would outrun the S&P 500™ over the next 3 months if the sector holds."));
-    expect.soft(horizons(r)).toEqual(["near", "mid", "far"]);
+    expect.soft(horizons(r)).toEqual(["near", "mid"]);
     expect.soft(r.refused).toEqual([]);
   });
 
@@ -265,7 +264,7 @@ describe("when a projection comes off", () => {
   it("is off from the start when the analysis may predate the last report", () => {
     expect(expiryOf({ asOf, date: "2027-04-06", cutAt: far, afterLastReport: false })).toBe(asOf);
     const stale = run({ stock: { ...EXMP, last: { ...EXMP.last, date: "2027-01-04" } } });
-    expect.soft(stale.record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(3).fill(asOf));
+    expect.soft(stale.record.projection.horizons.map((h) => h.expiresAt)).toEqual(Array(2).fill(asOf));
     expect.soft(stale.warnings).toEqual([expect.stringContaining("on or before the last report day")]);
   });
 

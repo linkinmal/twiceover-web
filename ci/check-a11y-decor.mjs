@@ -68,9 +68,9 @@ const EXPECTED = {
   // The mobile app page (§3): the hero's Portfolio phone, the position and analysis blocks, and the
   // small phone beside the web window in the third block.
   "app/index.html": { phone: 4 },
-  // The 13 section cards, the Voices and Macro pair (stock-analyst-platform#4498), and the hero's four
-  // product pictures (site-prelaunch v2.54: analysis, Voices, Large options trades, Macro board).
-  "how-our-analysis-works/index.html": { "xp-card": 15, "pic-card": 4 },
+  // The 13 section cards, the Voices and Macro pair (stock-analyst-platform#4498), and the hero's three
+  // made-up pictures (Voices, Large options trades, Macro board). Its analysis is the real one, and has a label.
+  "how-our-analysis-works/index.html": { "xp-card": 15, "pic-card": 3 },
   // The seven product pictures: the portfolio desk, two row close-ups, the position page, the rules,
   // scenarios and paths cards.
   "your-portfolio/index.html": { app: 7 },

@@ -39,16 +39,6 @@
 .xp-key { font-size:var(--font-size-300) !important }
 .xp-key b { color:var(--color-text-primary);font-weight:600 }
 .xp-plan { border-radius:3px;border:1px solid var(--color-border-strong);color:var(--color-text-muted);display:inline-block;font:600 10px/1 var(--font-family-sans);letter-spacing:.08em;margin-left:6px;padding:3px 5px;text-transform:uppercase;vertical-align:3px;white-space:nowrap }
-.xp-hzrow { border-top:1px solid var(--accent-surface-border);display:grid;gap:0;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px }
-.xp-hz { border-left:1px solid color-mix(in srgb,var(--accent-surface-border) 45%,transparent);padding:10px 12px 4px }
-.xp-hz:first-child { border-left:0;padding-left:0 }
-.xp-hz__k { color:var(--accent-surface-marker);font:500 11px/1.3 var(--font-family-mono);letter-spacing:.08em }
-.xp-hz__p { color:var(--accent-surface-on-surface-muted);font-size:13px;margin-top:4px }
-.xp-hz__p b { color:var(--accent-surface-on-surface);font:500 17px/1 var(--font-family-mono);margin-left:2px }
-.xp-hz__deg { color:var(--accent-surface-on-surface-muted);font-size:13px;font-style:italic;line-height:1.45;margin:6px 0 0 }
-@container (max-width:560px) { .xp-hzrow { grid-template-columns:minmax(0,1fr) } }
-@container (max-width:560px) { .xp-hz { border-left:0;border-top:1px solid color-mix(in srgb,var(--accent-surface-border) 45%,transparent);padding-left:0 } }
-@container (max-width:560px) { .xp-hz:first-child { border-top:0 } }
 .xp-flow { counter-reset:none;display:grid;gap:var(--space-400);grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:0;padding:0 }
 .xp-stage { background:var(--color-bg-surface);border-radius:var(--radius-medium);border:1px solid var(--color-border-strong);display:flex;flex-direction:column;padding:var(--space-200);position:relative }
 .xp-stage:not(:last-child)::after { color:var(--color-text-muted);content:"→";font:500 22px/1 var(--font-family-sans);position:absolute;right:calc(-1 * var(--space-400) + 7px);top:62px }
@@ -301,3 +291,6 @@
    smaller cards do not (build references explainer-pages-3818 and homepage-3818-v3 respectively). */
 .xp-card .narr--news { padding-bottom: 4px; }
 .xp-card .narr--post { padding-bottom: 6px; }
+
+/* The analysis picture in step 3 stands clear of its label. */
+.xp-pts .opic { margin-top: 8px; }

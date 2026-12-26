@@ -430,10 +430,10 @@ export const CARRIED_IN_TEXT = `Opened before the record opened on ${longDate(RE
 export const carriedCloseText = (row) =>
   row.out != null ? `Closed for ${usd(row.out)}. The position was opened before the record opened on ${longDate(RECORD_OPENED)}, so no result is shown for it.` : CARRIED_IN_TEXT;
 
-/** The projections the row holds, in display order. */
+/** The projections the page lists, in display order. Our analysis ends at 3 months; a 6-month price in an older row is
+ *  not listed (stock-analyst-platform#4727). */
 export const projections = (row) =>
   [
-    ["Near", row.near],
-    ["Mid", row.mid],
-    ["Far", row.far],
+    ["2 weeks", row.near],
+    ["3 months", row.mid],
   ].filter(([, point]) => point);

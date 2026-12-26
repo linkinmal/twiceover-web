@@ -271,10 +271,9 @@ function filingsOf(frame, check, refused) {
 }
 
 const HORIZONS = [
-  // [horizon, label, fewest and most calendar days to its date: 10, 63 and 126 trading days]
-  ["near", "NEAR · 2 WEEKS", 12, 22],
-  ["mid", "MID · 3 MONTHS", 85, 100],
-  ["far", "FAR · 6 MONTHS", 175, 195],
+  // [horizon, label, fewest and most calendar days to its date: 10 and 63 trading days]
+  ["near", "2 WEEKS", 12, 22],
+  ["mid", "3 MONTHS", 85, 100],
 ];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 

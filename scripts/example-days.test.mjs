@@ -10,7 +10,9 @@ import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { oneBuildAtATime, runNode } from "../ci/one-build.mjs";
-import { exampleOn } from "../src/charts/site-fixture.mjs";
+import { leavesOn } from "../src/charts/example.mjs";
+import { ANALYSIS_TITLE, EXAMPLE_DAYS, exampleOn, money, READ_DAY, READ_DAY_WORDS, SPOT } from "../src/charts/site-fixture.mjs";
+import READ from "../src/data/home-read.json" with { type: "json" };
 
 const root = new URL("..", import.meta.url).pathname;
 const run = (args, env) => runNode(args, { cwd: root, env: { ...process.env, ...env }, timeout: 120000 });
@@ -31,9 +33,13 @@ function build(day) {
 const page = (dir, p) => new JSDOM(readFileSync(join(dir, p), "utf8")).window.document;
 /** What a reader is told: the text and the labels read aloud. */
 const told = (doc) => [doc.body.textContent, ...[...doc.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join(" \n ");
+/** The past reports' own average is no range to a date ahead, and it can be the same figure. */
+const PAST_IMPLIED = /Average implied\s*±[\d.]+%/g;
 const all = (doc, selector) => [...doc.querySelectorAll(selector)].map((e) => e.textContent.replace(/\s+/g, " ").trim());
 
-const DAYS = ["2027-01-04", "2027-03-23", "2027-06-22"];
+/** The day 2 weeks leaves, the day every price has left, and the day the last options range has. */
+const DAYS = [EXAMPLE_DAYS[1], EXAMPLE_DAYS[2], leavesOn(READ.options.cone.at(-1).ends)];
+const words = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const built = {};
 beforeAll(async () => {
   for (const day of DAYS) built[day] = await build(day);
@@ -54,28 +60,40 @@ describe.each(DAYS)("the build of %s", (day) => {
       expect.soft(page(built[day], p).querySelector('meta[property="og:image"]').content, p).toBe(`https://twiceover.io/${example.shareFile}`);
     }
     expect.soft(existsSync(join(built[day], example.shareFile))).toBe(true);
-    expect.soft(existsSync(join(built[day], "og-card-analysis-2026-12-18.png"))).toBe(true);
+    expect.soft(existsSync(join(built[day], exampleOn(READ_DAY).shareFile))).toBe(true);
   });
 
   it("shows no price, range or TODAY for a date that has arrived, on the home page or /app", () => {
-    const left = exampleOn("2026-12-24").horizons.filter((h) => !example.horizons.some((e) => e.horizon === h.horizon));
+    const left = exampleOn(READ_DAY).horizons.filter((h) => !example.horizons.some((e) => e.horizon === h.horizon));
     for (const p of ["index.html", "app/index.html"]) {
-      const words = told(page(built[day], p)).replaceAll(example.caption, "");
-      expect.soft(words, `${p}: the caption stands`).not.toBe(told(page(built[day], p)));
-      for (const h of left) expect.soft(words, `${p}: $${h.price}`).not.toContain(`$${h.price}`);
-      for (const t of ["±5.5%", "TODAY", "· · ·", "Jan 5", "JAN 5"]) expect.soft(words, `${p}: ${t}`).not.toContain(t);
+      const said = told(page(built[day], p)).replaceAll(example.caption, "").replace(PAST_IMPLIED, "");
+      expect.soft(told(page(built[day], p)), `${p}: the caption stands`).toContain(example.caption);
+      const first = READ.outlook.horizons[0].ends;
+      for (const h of left) expect.soft(said, `${p}: $${h.price}`).not.toMatch(new RegExp(`\\$${h.price}(?![\\d.,])`));
+      for (const t of [`±${READ.options.cone[0].pct.toFixed(1)}%`, "TODAY", "· · ·", words(first), words(first).toUpperCase()]) expect.soft(said, `${p}: ${t}`).not.toContain(t);
     }
   });
 
-  it("states the starting price where the first projection stood, and one column or box per price left", () => {
+  it("draws the price for 3 months while its date is ahead, then the starting price alone, in every picture", () => {
+    const mid = example.horizons.find((h) => h.horizon === "mid");
+    for (const [p, least] of [["index.html", 4], ["app/index.html", 1], ["potato/index.html", 1], ["how-our-analysis-works/index.html", 3]]) {
+      const pictures = [...page(built[day], p).querySelectorAll("svg.op")];
+      expect.soft(pictures.length, p).toBeGreaterThanOrEqual(least);
+      for (const svg of pictures) {
+        const where = `${p} ${svg.getAttribute("class")}`;
+        expect.soft(svg.querySelectorAll(".op-pt").length, where).toBe(example.horizons.length);
+        expect.soft(svg.textContent, where).toContain(money(SPOT));
+        if (mid) expect.soft(svg.querySelector(".op-line")?.textContent, where).toContain(`$${mid.price} by ${words(mid.ends)}`);
+        else expect.soft(svg.querySelector(".op-line"), where).toBeNull();
+      }
+    }
     const home = page(built[day], "index.html");
-    const prices = example.horizons.map((h) => `$${h.price}`);
-    expect.soft(all(home, ".proof__hz-v")).toEqual(["$328.73", ...prices.map((p) => `${p}.00`)]);
-    expect.soft(all(home, ".phone__horizon-price")).toEqual(prices);
-    expect.soft(all(home, ".proof__band-note")).toEqual(["Example, Dec 18", "Example, Dec 18"]);
-    expect.soft(all(home, ".proof__chartcap")).toEqual([]);
+    const notes = all(home, ".opic .proof__band-note");
+    expect.soft(notes.length).toBeGreaterThan(0);
+    expect.soft(new Set(notes)).toEqual(new Set([`Example, ${READ_DAY_WORDS}`]));
+    expect.soft(new Set(all(home, ".opic .proof__band-ttl"))).toEqual(new Set([ANALYSIS_TITLE]));
     expect.soft(all(home, "figcaption").at(-1)).toBe("Any US-listed stock's analysis, opening with its projected prices");
-    expect.soft(all(page(built[day], "app/index.html"), ".app-block__example")).toEqual([example.caption.replace("\u00a0", " ")]);
+    expect.soft(all(page(built[day], "app/index.html"), ".app-block__example")).toEqual([expect.stringContaining(example.caption.replace("\u00a0", " "))]);
   });
 
   it("boxes the projected prices in the band only while there is one to show", () => {
@@ -97,11 +115,5 @@ describe.each(DAYS)("the build of %s", (day) => {
       for (const text of after) expect.soft(text, `${p}: after the bold words`).toMatch(/^\s/);
       for (const text of before) expect.soft(text, `${p}: before the source or median`).toMatch(/\s$/);
     }
-  });
-
-  it("leaves the explainer's made-up pictures as they are, TODAY included", () => {
-    const body = (dir) => page(dir, "how-our-analysis-works/index.html").body.innerHTML;
-    expect.soft(body(built[day])).toContain(">TODAY<");
-    expect.soft(body(built[day]) === body(built[DAYS[0]]), "the same on every day").toBe(true);
   });
 });

@@ -51,7 +51,7 @@ const last = horizons.reduce((a: any, h: any) => (!a || h.expiresAt > a.expiresA
 const then = W.num(r.price.value);
 const prices = [then, ...horizons.map((h: any) => W.num(h.price))];
 const trackScale = { min: Math.min(...prices), max: Math.max(...prices) };
-const KEYS = ["near", "mid", "far"] as const;
+const KEYS = ["near", "mid"] as const;
 ---
 <div class="stock-page">
   <div class="lead">

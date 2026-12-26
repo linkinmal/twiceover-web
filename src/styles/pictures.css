@@ -34,31 +34,6 @@
 .pic__title { font: var(--font-weight-semibold) 17px/1.2 var(--font-family-serif); }
 .pic__meta { font: 11px/1.2 var(--font-family-mono); color: var(--pic-muted); white-space: nowrap; }
 
-/* ── Analysis card ── */
-.pic-analysis { gap: 4px; height: auto; padding: 16px 20px 18px; }
-.pic-analysis .pic__title { font-size: 20px; }
-.pic-analysis .pic__meta { font-size: 11.5px; }
-.pic-analysis__v--narrow { display: none; }
-@container (max-width: 480px) { .pic-analysis__v--wide { display: none; } .pic-analysis__v--narrow { display: block; } }
-.pic-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.pic-chart__axis { stroke: var(--pic-border); stroke-width: 1.5; }
-.pic-chart__hist { fill: none; stroke: var(--pic-ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.pic-chart__proj { fill: none; stroke: var(--pic-accent); stroke-width: 2; stroke-dasharray: 1.5 6; stroke-linecap: round; }
-.pic-chart__today { stroke: var(--pic-border-strong); stroke-width: 1.5; }
-.pic-chart__today-label { font: 500 10px var(--font-family-mono); fill: var(--pic-muted); }
-.pic-chart__drop { stroke: var(--pic-accent); stroke-width: 1.2; stroke-dasharray: 1.5 5; }
-.pic-chart__pt { fill: var(--pic-accent); stroke: var(--pic-raised); stroke-width: 2; }
-/* Each tile centred under its own point, its width capped by the tightest gap between points (ruling 2). */
-.pic-tiles { position: relative; height: 76px; }
-.pic-tile {
-  position: absolute; top: 2px; width: var(--tw); left: clamp(0px, calc(var(--x) - var(--tw) / 2), calc(100% - var(--tw)));
-  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 5px 4px 6px; white-space: nowrap;
-  border: 1.2px solid var(--pic-accent); border-radius: 10px; background: color-mix(in srgb, var(--pic-accent) 8%, var(--pic-raised));
-}
-.pic-tile__w { font: var(--font-weight-semibold) 11px/1.3 var(--font-family-serif); letter-spacing: .12em; color: var(--pic-accent); }
-.pic-tile__p { font: var(--font-weight-semibold) 21px/1.15 var(--font-family-serif); font-variant-numeric: lining-nums tabular-nums; }
-.pic-tile__d { font: 10.5px/1.3 var(--font-family-mono); color: var(--pic-secondary); }
-
 /* ── Voices ── */
 .pic-voice { margin: 0; padding-top: 8px; border-top: 1px solid var(--pic-border); font-size: 13px; line-height: 1.4; color: var(--pic-secondary); }
 .pic-voice__d { color: var(--pic-muted); }
@@ -109,7 +84,7 @@
 .pic-swipe > * { flex: 0 0 262px; scroll-snap-align: start; }
 
 /* ── /how-our-analysis-works hero ── */
-.pic-hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "h1" "main" "lede" "cta" "row"; gap: 14px; padding-block: var(--space-300) var(--space-500); }
+.pic-hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "h1" "main" "lede" "cta" "row"; gap: 14px; padding-block: var(--space-300) var(--space-400); }
 .pic-hero__h1 { grid-area: h1; margin: 0; }
 @media (max-width: 639px) { .pic-hero .pic-hero__h1 { font-size: var(--font-size-700); } }
 .pic-hero__main { grid-area: main; min-width: 0; }

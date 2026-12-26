@@ -6,11 +6,11 @@
 // so the two pages draw each section the same way. Every figure is the fixture's; nothing is typed here.
 //
 // Block vocabulary: kv / kv2 (label-over-value grid), row (label · value), sub, narr, chips (subject vs
-// median), news, post, macroTiles (Macro board tiles), okh (the Outlook's three horizons), outlookChart (EXMP's month and projection path), chart.
+// median), news, post, macroTiles (Macro board tiles), chart. `outlook` is the one
+// analysis picture (OutlookPicture), and takes no blocks.
 import TechnicalsPriceChart from "./TechnicalsPriceChart.astro";
-import OutlookPathChart from "./OutlookPathChart.astro";
+import OutlookPicture from "./OutlookPicture.astro";
 import MacroTile from "./MacroTile.astro";
-import { EXMP_OUTLOOK_CHART } from "../charts/exmp-fixture.mjs";
 import { BAND_CARDS, MACRO_SOURCE_LINES, READ_MACRO_BOARD } from "../charts/site-fixture.mjs";
 
 interface Props {
@@ -25,15 +25,11 @@ const { kind, cards = BAND_CARDS, macroWidth = 184, macroPhoneWidth } = Astro.pr
 const blocks = cards[kind];
 ---
 <div class={kind === "outlook" ? "band-mini band-mini--ok" : "band-mini"}>
-  {blocks.map((b) => (
+  {kind === "outlook" ? <OutlookPicture wide="mini" narrow="mini" bare /> : blocks.map((b) => (
     <>
       {b.chart === "technicals" && (
         /* Its own compact state, never a shrunk desktop chart: this card is a fixed ~239px slot. */
         <div class="band-mini__chart"><TechnicalsPriceChart variant="compact" /></div>
-      )}
-      {b.outlookChart && (
-        /* The Outlook's own compact state in a fixed slot, like the Technicals card above it. */
-        <div class="band-mini__chart"><OutlookPathChart {...EXMP_OUTLOOK_CHART} /></div>
       )}
       {b.kv && (
         <div class="kv-grid">
@@ -78,12 +74,6 @@ const blocks = cards[kind];
           {b.macroTiles.map((row) => <MacroTile row={row} width={macroWidth} phoneWidth={macroPhoneWidth} range={false} board={b.read ? READ_MACRO_BOARD : undefined} />)}
         </div>
       )}
-      {b.okh && b.okh.map(([label, value, cond]) => (
-        <div class="okh">
-          <div class="okh__r"><b>{label}</b><span class="proj-v">{value}</span></div>
-          {cond && <i>{cond}</i>}
-        </div>
-      ))}
     </>
   ))}
 </div>

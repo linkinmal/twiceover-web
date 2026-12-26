@@ -6,7 +6,7 @@
  * ending with it, leaves the page by itself the day before its date (`src/charts/example.mjs`, ADR 1211
  * Decision 3). Two other dates do not: the expiry the Earnings card's implied move runs through, and the
  * made-up position's. This check reads every date the page still shows. With `--due-days N` it fails from N
- * days before the earliest one, and before fewer than two projected prices are left; without it, once a date
+ * days before the earliest one, and before the 3-month price leaves, which takes every price with it; without it, once a date
  * has passed. `--live` reads the live home page and fails unless it is the page a build made today shows, so a
  * morning build that did not ship on the day a price leaves is seen.
  *
@@ -41,7 +41,7 @@ function remedy({ what, leaves }) {
 
 /**
  * @returns {{ ok: boolean, message: string }} not ok once a date the page shows has passed, when one is
- * `dueDays` away or fewer, when fewer than two projected prices will be left by then, or when the file does
+ * `dueDays` away or fewer, when no projected price will be left by then, or when the file does
  * not state a date it should.
  */
 export function exampleDate(read, today, dueDays = 0) {
@@ -70,7 +70,7 @@ export function exampleDate(read, today, dueDays = 0) {
 
   if (dueDays > 0) {
     const then = shownOn(read, addDays(today, dueDays)).horizons.length;
-    if (then < 2) return { ok: false, message: `${example} is due: within ${dueDays} day(s) of ${today} it has ${then} projected price(s) left. Commit a newer read, or decide what stands there.` };
+    if (then === 0) return { ok: false, message: `${example} is due: within ${dueDays} day(s) of ${today} its 3-month price leaves, and no projected price is left. Commit a newer read, or decide what stands there.` };
   }
   return { ok: true, message: `${example}: the earliest date it shows is ${sorted[0].iso}, ${left(sorted[0].iso)} day(s) from ${today}.` };
 }

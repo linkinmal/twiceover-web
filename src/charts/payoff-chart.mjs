@@ -4,7 +4,7 @@
  * `ai-team/design/assets/site-charts-hero-2026-08-30.html` §7).
  *
  * **Upstream:** `twiceover-app` `apps/web/src/read/payoff-chart.ts` at `origin/main` 5d72e2c9. Same
- * translation discipline and the same reasons as `outlook-chart.mjs` beside it: `.mjs` because this
+ * translation discipline and the same reasons as `technicals-chart.mjs` beside it: `.mjs` because this
  * repo has no type-check step, and the upstream test suite ported with it as the drift guard.
  *
  * **Corner points, not dense sampling.** A structure's expiry payoff is provably piecewise-linear in
