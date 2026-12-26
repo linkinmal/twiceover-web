@@ -174,7 +174,7 @@ export const APP_COPY = Object.freeze({
   // With S7 saying plans are also sold in the iPhone app, an unscoped "sold by Dodo", "prices in USD" or
   // "cancel anytime" is false for an iPhone buyer (Terms, "Who bills you"). HTML, rendered with set:html.
   morLineHtml: "Web subscriptions are sold by <strong>Dodo Payments</strong>, our merchant of record; TwiceOver is the software and service you're using. Web prices are in USD. You can cancel a web subscription anytime; see the <a href=\"/refunds\">Refund Policy</a>.",
-  cancelWebHtml: "On the web, cancel in one click in Settings, with no retention flow, call or form. Cancelling during a trial means no charge. On a paid plan, your plan stays on until the end of the period you've paid for, then the account moves to Free. Your rules, broker connection and analysis history are kept. Web refunds are handled by Dodo Payments, our merchant of record. See the <a href=\"/refunds\">Refund Policy</a>.",
+  cancelWebHtml: "On the web, cancel in one click in Settings, with no retention flow, call or form. Cancelling during a trial means no charge. On a paid plan, your plan stays on until the end of the period you've paid for, then the account moves to Free. Your rules and broker connection are kept. Web refunds are handled by Dodo Payments, our merchant of record. See the <a href=\"/refunds\">Refund Policy</a>.",
   // Appended after the web part only where the iPhone app is live.
   cancelIphone: "If you subscribed in the iPhone app, cancel in your iPhone's Settings under Subscriptions at least 24 hours before the renewal. Apple handles refunds for those purchases.",
   closing: "Get TwiceOver on your phone.",
