@@ -849,7 +849,7 @@ describe("the explainer's analysis picture (stock-analyst-platform#4727)", () =>
   // One build per run: astro builds in this repo share a content store, so a second build file races this one.
   it("is the real example, named and credited beside each large one, and no drawing of three equal prices", () => {
     const d = dom(dist, "how-our-analysis-works/index.html");
-    expect.soft([...d.querySelectorAll("svg.op--wide")].length, "at the top and in how the prices are made").toBe(2);
+    expect.soft([...d.querySelectorAll("svg.op--wide")].length, "at the top, in step 3 and in how the prices are made").toBe(3);
     expect.soft([...d.querySelectorAll("svg.op--mini")].length, "the section's own card").toBe(1);
     expect.soft([...d.querySelectorAll(".opic .proof__band-ttl")].every((n) => n.textContent === ANALYSIS_TITLE)).toBe(true);
     expect.soft(d.querySelectorAll(".opic-credit").length, "the price data's credit").toBeGreaterThan(0);
