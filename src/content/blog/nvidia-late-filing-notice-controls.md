@@ -2,7 +2,7 @@
 title: "Nvidia says its auditor’s sign-off on its controls should no longer be relied on"
 description: "Nvidia’s late-filing notice of 4 December admits two serious failures in its financial controls and withdraws its earlier findings that they worked. It says these failures caused no misstatement in the accounts it has already filed. The quarterly report is now due by 9 December."
 publishAt: "2026-12-09T07:00:00-05:00"
-updatedAt: "2026-12-22T10:45:00-05:00"
+updatedAt: "2026-12-26T06:00:00-05:00"
 topic: "reading-the-document"
 lens: "actuality"
 build: "chart-led"
@@ -71,7 +71,7 @@ Nvidia has disclosed no such letter, and none would come before the extension en
 
 Friday’s fall came during the session, before the notice was filed. Reuters tied it to a Semafor report that the 10-Q would likely be late. The day before, Huang had testified to the Senate Banking Committee. Monday’s fall came after traders had read the notice. The stock closed 45.3% below its highest close, on 6 October.
 
-The picture above is the way TwiceOver’s technicals section draws Nvidia at Monday’s close, the last before this post was written. The stock sits 35% under its 200-day average of $201.48. The 50-day average, $192.83, crossed under the 200-day on 27 November, the pattern chart readers call a death cross. The RSI of 39.39 weighs the last 14 sessions’ gains against their losses on a scale of 0 to 100, and traders read under 30 as oversold. The 52-week range, from intraday lows and highs, runs from $124.50 on 20 November to $243.37.
+The picture above is the way TwiceOver’s technicals section draws Nvidia at Monday’s close, the last before this post was written. The stock sits 35% under its 200-day average of $201.48. The 50-day average, $192.83, crossed under the 200-day on 27 November, the pattern chart readers call a death cross. The RSI of 31.81 weighs recent gains against recent losses on a scale of 0 to 100, and traders read under 30 as oversold. The 52-week range, from intraday lows and highs, runs from $124.50 on 20 November to $243.37.
 
 ## 5. What we expect
 
