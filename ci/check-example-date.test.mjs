@@ -17,9 +17,17 @@ import READ from "../src/data/home-read.json" with { type: "json" };
 const script = fileURLToPath(new URL("./check-example-date.mjs", import.meta.url));
 const repo = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-/** The committed read with its two other dates moved far out, so one date can be read at a time. */
-const clear = () => ({ ...structuredClone(READ), earnings: { impliedMove: "±1.0%", throughExpiry: "Dec 17, 2027" } });
-const on = (today, due = 3, read = READ) => exampleDate(read, today, due);
+/** A read whose dates never change: two prices, as the page has with no 6-month one. */
+const DATED = {
+  ticker: "ABC",
+  readAsOf: "2026-12-18T15:00:00Z",
+  outlook: { horizons: [{ horizon: "near", price: 334, ends: "2027-01-05" }, { horizon: "mid", price: 312, ends: "2027-03-23" }] },
+  options: { cone: [{ horizon: "near", pct: 5.5, ends: "2027-01-05" }, { horizon: "mid", pct: 14.1, ends: "2027-03-23" }, { horizon: "far", pct: 20.1, ends: "2027-06-23" }] },
+  earnings: { impliedMove: "±4.0%", throughExpiry: "Jan 29, 2027" },
+};
+/** The same with its two other dates moved far out, so one date can be read at a time. */
+const clear = () => ({ ...structuredClone(DATED), earnings: { impliedMove: "±1.0%", throughExpiry: "Dec 17, 2027" } });
+const on = (today, due = 3, read = DATED) => exampleDate(read, today, due);
 
 describe("exampleDate", () => {
   it("is red from three days before the earliest date shown, and says a projection leaves by itself", () => {
@@ -45,7 +53,7 @@ describe("exampleDate", () => {
 
   it("reads the made-up position's expiry, the date the page draws it with", () => {
     expect.soft(spreadExpiry(READ)).toBe(SPREAD.expiryIso);
-    expect.soft(SPREAD.expiryIso).toBe("2027-03-19");
+    expect.soft(spreadExpiry(DATED)).toBe("2027-03-19");
     expect.soft(on("2027-03-15", 3, clear()).ok).toBe(true);
     const due = on("2027-03-16", 3, clear());
     expect.soft(due.ok).toBe(false);
@@ -57,20 +65,25 @@ describe("exampleDate", () => {
     expect.soft(both.message).toMatch(/has passed: .*2027-01-29.* It also is due, 3 day\(s\) .*2027-03-19/);
   });
 
-  it("is red before fewer than two projected prices are left, whatever else is in order", () => {
-    // Without the position in the way: Mar 23 leaves on Mar 22, so from Mar 19 the warning is the count.
-    const read = { ...clear(), readAsOf: "2027-03-18T12:00:00Z" };
-    expect.soft(on("2027-03-18", 3, read).ok).toBe(true);
-    const due = on("2027-03-19", 3, read);
-    expect.soft(due.ok).toBe(false);
-    expect.soft(due.message).toContain("has 1 projected price(s) left");
-    expect.soft(on("2027-03-22", 0, read).ok, "a push is held only by a date that has passed").toBe(true);
+  it("stays green on one price, and is red from three days before the 3-month price leaves", () => {
+    // Without the position in the way. The 3-month price is for Mar 23 and leaves on Mar 22.
+    const late = { ...clear(), readAsOf: "2027-03-18T12:00:00Z" };
+    const withFar = structuredClone(late);
+    withFar.outlook.horizons.push({ horizon: "far", price: 306, ends: "2027-06-23" });
+    for (const [name, read] of [["to 3 months", late], ["with 6 months", withFar]]) {
+      expect.soft(on("2027-01-04", 3, read).ok, `${name}: 2 weeks has left, one price is enough`).toBe(true);
+      expect.soft(on("2027-03-18", 3, read).ok, name).toBe(true);
+      const due = on("2027-03-19", 3, read);
+      expect.soft(due.ok, name).toBe(false);
+      expect.soft(due.message, name).toContain("its 3-month price leaves, and no projected price is left");
+      expect.soft(on("2027-03-22", 0, read).ok, `${name}: a push is held only by a date that has passed`).toBe(true);
+    }
   });
 
   it("fails on a file that states no dates, so it cannot pass by being empty", () => {
-    const noCone = { ...READ, options: { cone: [] } };
-    const words = { ...READ, earnings: { throughExpiry: "next month" } };
-    for (const bad of [{}, noCone, words, { ...READ, outlook: { horizons: [] } }, { ...READ, readAsOf: undefined }]) {
+    const noCone = { ...DATED, options: { cone: [] } };
+    const words = { ...DATED, earnings: { throughExpiry: "next month" } };
+    for (const bad of [{}, noCone, words, { ...DATED, outlook: { horizons: [] } }, { ...DATED, readAsOf: undefined }]) {
       expect.soft(on("2026-12-22", 3, bad).ok, JSON.stringify(Object.keys(bad))).toBe(false);
     }
     expect.soft(on("soon").ok).toBe(false);
@@ -102,7 +115,7 @@ describe("the command", () => {
     const dir = mkdtempSync(join(tmpdir(), "example-date-"));
     try {
       const file = join(dir, "read.json");
-      writeFileSync(file, JSON.stringify(READ));
+      writeFileSync(file, JSON.stringify(DATED));
       const run = (...args) => spawnSync(process.execPath, [script, "--file", file, ...args], { encoding: "utf8" });
 
       const passed = run("--today", "2027-02-01");

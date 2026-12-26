@@ -28,8 +28,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { APP_COPY } from "../src/app-launch.mjs";
-import { ANALYSIS_SIZES, analysisCardSvg } from "../src/charts/hero-deck-svg.mjs";
-import { ANALYSIS_TITLE, EXAMPLE, EXAMPLE_DAYS, PORTFOLIO, READ_DAY, RULE_MARK, exampleOn, signedMoney } from "../src/charts/site-fixture.mjs";
+import { DATA_CREDIT } from "../src/data-credit.mjs";
+import { PLACES, outlookPictureSvg } from "../src/charts/outlook-picture.mjs";
+import { ANALYSIS_TITLE, EXAMPLE, EXAMPLE_DAYS, PORTFOLIO, READ_DAY, RULE_MARK, exampleOn, pictureOf, signedMoney } from "../src/charts/site-fixture.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -47,7 +48,8 @@ export const PHONE_CARD_WIDTH_PX = 350;
  *  `gen-og-cards.test.mjs` holds the other end: a class the drawing uses and `site.css` styles must
  *  be on the card too. */
 const DRAWING_SELECTORS = [
-  ".k-spotline", ".k-today", ".k-hist", ".k-conn", ".k-seg", ".k-origin", ".k-point", ".k-lead", ".k-tile", ".k-now", ".k-start", ".k-hzk", ".k-hzv",
+  ".op text", ".op .op-word, .op .op-big", ".op .op-label", ".op .op-pct, .op .op-ax--date", ".op .op-fig",
+  ".op-now", ".op-hist", ".op-path", ".op-start", ".op-pt",
 ];
 
 /** Reads `src/styles/tokens.css` and `src/styles/site.css`, building tokens.css first if the
@@ -93,6 +95,7 @@ export function chartStylesheet({ siteCss, tokens }) {
   const rules = DRAWING_SELECTORS.map((selector) => {
     const declarations = declarationsFor(siteCss, selector).map((d) =>
       d
+        .replace(/var\(--op-bg, (var\(--[\w-]+\))\)/g, "$1")
         .replace(/var\(--([\w-]+)\)/g, (_m, name) => {
           const v = tokens.get(name);
           if (v === undefined) throw new Error(`site.css '${selector}' reads unknown token --${name}`);
@@ -261,10 +264,11 @@ export function homeCardSvg(sources = loadStyleSources(), example = EXAMPLE) {
     `.o{fill:${t("color-accent-default")}}`,
     `.headline{font-family:${t("font-family-serif")};font-weight:600;font-size:57px;letter-spacing:-1.14px;fill:${t("color-text-primary")}}`,
     `.foot{font-family:${t("font-family-sans")};font-weight:600;font-size:28px;fill:${t("text-link")}}`,
+    `.credit{font-family:${t("font-family-sans")};font-size:22px;fill:${t("color-text-secondary")}}`,
     `.ttl{font-family:${t("font-family-serif")};font-weight:600;font-size:36px;fill:${t("accent-surface-on-surface")}}`,
   ].join("\n");
-  const { w, h } = ANALYSIS_SIZES.share;
-  const drawing = analysisCardSvg("share", example).replace("<svg ", `<svg x="${k.pad}" y="${k.h - k.pad - h}" width="${w}" height="${h}" `);
+  const { w, h } = PLACES.share;
+  const drawing = outlookPictureSvg("share", pictureOf(example)).replace("<svg ", `<svg x="${k.pad}" y="${k.h - k.pad - h}" width="${w}" height="${h}" `);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD.w}" height="${CARD.h}" viewBox="0 0 ${CARD.w} ${CARD.h}">`,
     `<style>`,
@@ -281,6 +285,7 @@ export function homeCardSvg(sources = loadStyleSources(), example = EXAMPLE) {
     `<text class="ttl" x="${k.pad}" y="${k.title}">${esc(ANALYSIS_TITLE)}</text>`,
     drawing,
     `</g>`,
+    `<text class="credit" x="1140" y="604" text-anchor="end">${esc(DATA_CREDIT)}</text>`,
     `</svg>`,
     ``,
   ].join("\n");

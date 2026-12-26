@@ -38,7 +38,7 @@ describe("loadRecords", () => {
 
   it("reads every committed record in a preview, released or not", () => {
     expect(load().map((r) => r.ticker)).toEqual(["EXMP"]);
-    expect(load()[0].projection.horizons).toHaveLength(3);
+    expect(load()[0].projection.horizons).toHaveLength(2);
   });
 
   it("removes a stock that is switched off, whatever its record holds", () => {

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM as Jsdom } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DEGRADED_FAR_LINE, EXMP_OUTLOOK } from "../src/charts/exmp-fixture.mjs";
+import { ANALYSIS_TITLE } from "../src/charts/site-fixture.mjs";
 import { SHARE_CARD_FILE } from "../src/charts/site-fixture.mjs";
 import { readdirSync } from "node:fs";
 import { carriesItsStyles } from "../src/styles-in-page.mjs";
@@ -845,46 +845,16 @@ describe("outbound links from the blog shell (Security ruling, stock-analyst-pla
   });
 });
 
-describe("the explainer's Outlook picture draws every card folded (stock-analyst-platform#4392, Designer ruling #4388, site-prelaunch.md v2.48)", () => {
+describe("the explainer's analysis picture (stock-analyst-platform#4727)", () => {
   // One build per run: astro builds in this repo share a content store, so a second build file races this one.
-  const page = () => read(dist, "how-our-analysis-works/index.html");
-  const doc = () => dom(dist, "how-our-analysis-works/index.html");
-
-  it("carries no condition text in either of its two placements: no note element, none of the fixture's note strings", () => {
-    const d = doc();
-    const html = page();
-    expect.soft(d.querySelectorAll(".xp-hz__n").length, "condition elements").toBe(0);
-    for (const h of EXMP_OUTLOOK.horizons) {
-      expect.soft(typeof h.note === "string" && h.note.length > 0, `${h.key} fixture note exists`).toBe(true);
-      expect.soft(html.includes(h.note), `${h.key} note in the page`).toBe(false);
-    }
-  });
-
-  // The stale-horizon step and its dark far card left the page on 2026-10-24 (#4498): no volunteered limitation.
-  // One placement since the hero draws the analysis card instead (site-prelaunch v2.54).
-  it("draws no chevron on any card and no dark, degraded card", () => {
-    const d = doc();
-    const rows = [...d.querySelectorAll(".xp-hzrow")];
-    expect.soft(rows.length, "placements").toBe(1);
-    const healthy = rows.map((row) => row.querySelectorAll(".xp-hz:not(.xp-hz--dark)").length);
-    expect.soft(healthy).toEqual([3]);
-    expect.soft(d.querySelectorAll(".xp-hz__ch").length, "chevrons").toBe(0);
-    expect.soft(d.querySelectorAll(".xp-hz--dark").length, "dark cards").toBe(0);
-    expect.soft(page()).not.toContain(DEGRADED_FAR_LINE);
-  });
-
-  it("draws EXMP's last month of closes into every projection chart on the page (one large, two in cards, the hero's two), up to the TODAY mark", () => {
-    const d = doc();
-    const charts = [...d.querySelectorAll(".k-chart--desk")];
-    expect.soft(charts.length, "desktop charts").toBe(3);
-    for (const c of charts) {
-      expect.soft(c.getAttribute("aria-label"), "label names the history").toContain("Recent daily closes leading into today");
-      expect.soft(c.textContent, "TODAY mark").toContain("TODAY");
-    }
-    // The hero's analysis card, a wide and a narrow drawing (site-prelaunch v2.54).
-    const hero = [...d.querySelectorAll(".pic-hero .pic-chart")];
-    expect.soft(hero.length, "hero analysis drawings").toBe(2);
-    for (const c of hero) expect.soft(c.textContent, "TODAY mark").toContain("TODAY");
+  it("is the real example, named and credited beside each large one, and no drawing of three equal prices", () => {
+    const d = dom(dist, "how-our-analysis-works/index.html");
+    expect.soft([...d.querySelectorAll("svg.op--wide")].length, "at the top and in how the prices are made").toBe(2);
+    expect.soft([...d.querySelectorAll("svg.op--mini")].length, "the section's own card").toBe(1);
+    expect.soft([...d.querySelectorAll(".opic .proof__band-ttl")].every((n) => n.textContent === ANALYSIS_TITLE)).toBe(true);
+    expect.soft(d.querySelectorAll(".opic-credit").length, "the price data's credit").toBeGreaterThan(0);
+    expect.soft(d.querySelectorAll(".xp-hz, .k-chart, .pic-chart").length).toBe(0);
+    expect.soft(d.body.textContent).not.toMatch(/\b(NEAR|MID|FAR)\b/);
   });
 
   // Site-prelaunch v2.54 ruling 1 (#4498): public pages say analysis, never Outlook. Read from the built page,

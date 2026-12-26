@@ -145,7 +145,7 @@
   .stock-page .lead .summary { border-top: 0; padding-top: 0; margin-top: 0; }
   .stock-page .run--side { display: grid; grid-template-columns: 1fr; row-gap: 8px; margin-top: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong); border-radius: 12px; padding: 16px; }
   .stock-page .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start; margin-top: 28px; }
-  .stock-page .hz { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .stock-page .hz { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .stock-page .proj { padding: 24px; }
   .stock-page .h .val { grid-template-columns: 1fr; }
   .stock-page .run--bar { position: static; margin: 0 0 40px; padding: 16px 20px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-bg-raised); box-shadow: none; max-width: 34rem; }

@@ -7,10 +7,7 @@ import {
   AS_OF,
   AS_OF_CLOCK,
   COMPANY_NAME,
-  EXAMPLE,
-  horizonCards,
   OPTION_TARGET_PCT,
-  OUTLOOK_HISTORY,
   SPOT,
   SPREAD,
   SPREAD_ROW,
@@ -60,36 +57,15 @@ export function positionScreen() {
   };
 }
 
-/** An analysis: the stock's price line into the read, then each projected price still on the page. */
-export function analysisScreen(example = EXAMPLE) {
-  // A 256×118 plot: the price range of the closes and projections, with a tenth of it spare each side,
-  // onto y 94–12; the last 21 sessions across x 8–146, near, mid and far at x 176, 212 and 246.
-  const prices = [SPOT, ...OUTLOOK_HISTORY.map((s) => Number(s.close)), ...example.horizons.map((h) => h.price)];
-  const spare = (Math.max(...prices) - Math.min(...prices)) / 10;
-  const lo = Math.min(...prices) - spare;
-  const hi = Math.max(...prices) + spare;
-  const y = (price) => round(94 - ((price - lo) * 82) / (hi - lo));
-  const history = OUTLOOK_HISTORY.map((s, i) => `${round(8 + (i * 138) / (OUTLOOK_HISTORY.length - 1))},${y(Number(s.close))}`);
-  const today = { x: 146, y: y(SPOT) };
-  const horizonX = { near: 176, mid: 212, far: 246 };
-  const projected = example.horizons.map((h) => ({ x: horizonX[h.horizon], y: y(h.price) }));
+/** What stands around the analysis picture on the phone: the masthead's lines and the Technicals card's plot. */
+export function analysisScreen() {
   return {
     ticker: TICKER,
     name: COMPANY_NAME,
     price: money(SPOT),
     stamp: `Analysis · ${stampDate(AS_OF)}, ${AS_OF_CLOCK}`,
-    history: history.join(" "),
     // The Technicals card's own line: every close of the read's series across a 232×40 plot (x 12–244, y 4–44).
     technicals: technicalsLine(),
-    today,
-    // The start's mark on the plot. Once a projection has left the example, the read's day is no longer today.
-    day: example.dated ? stampDate(AS_OF).toUpperCase() : "TODAY",
-    projection: [today, ...projected].map((p) => `${p.x},${p.y}`).join(" "),
-    projected,
-    horizons: horizonCards(example.horizons).map((card) => ({
-      label: card.label,
-      price: `$${example.horizons.find((h) => h.horizon === card.key).price}`,
-    })),
   };
 }
 

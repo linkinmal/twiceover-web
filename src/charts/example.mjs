@@ -11,7 +11,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const DAY_MS = 86_400_000;
 
 /** A projection leaves the day before the date it ends on, so a late or missed build still shows none that has
- *  arrived. For this read: two prices from Monday 4 January 2027. */
+ *  arrived. */
 export const LEAVES_DAYS_BEFORE = 1;
 
 /** The day a projection for `ends` leaves the page. */
@@ -27,13 +27,17 @@ export function buildDay(env, now = new Date()) {
 
 /**
  * The read's projections and option ranges as the page shows them on `day`. One the day has reached is absent
- * from the list, which is not the same as one listed with a null price (withheld).
+ * from the list, which is not the same as one listed with a null price (withheld). The 3-month price is the
+ * picture: with it every other price leaves (stock-analyst-platform#4727). The options ranges are the market's
+ * dates, not ours, and each leaves on its own.
  */
 export function shownOn(read, day) {
-  const shows = (h) => day < leavesOn(h.ends);
+  const ahead = (h) => day < leavesOn(h.ends);
+  const main = read.outlook.horizons.find((h) => h.horizon === "mid");
+  const shows = (h) => ahead(h) && (!main || ahead(main));
   return {
     horizons: read.outlook.horizons.filter(shows),
-    cone: read.options.cone.filter(shows),
+    cone: read.options.cone.filter(ahead),
     /** The projections that have left, in the read's order. */
     gone: read.outlook.horizons.filter((h) => !shows(h)),
   };

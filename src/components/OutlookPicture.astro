@@ -1,0 +1,20 @@
+---
+/**
+ * The analysis, drawn (stock-analyst-platform#4727). One component for every place on the site: the hero deck,
+ * the synthesis section, /potato and the explainer. `wide` and `narrow` name rows of PLACES; the card's own
+ * width picks one. `why` adds the reason's first sentence.
+ */
+import { outlookPictureSvg } from "../charts/outlook-picture.mjs";
+import { ANALYSIS_STAMP, ANALYSIS_TITLE, PICTURE, PICTURE_REASON } from "../charts/site-fixture.mjs";
+
+const { wide = "wide", narrow = "small", why = false, bare = false } = Astro.props;
+---
+<div class:list={["opic", { "opic--bare": bare }]}>
+  {!bare && <div class="proof__band-hd"><span class="proof__band-ttl">{ANALYSIS_TITLE}</span><span class="proof__band-note">{ANALYSIS_STAMP}</span></div>}
+  <div class="opic__fit">
+    {wide === narrow
+      ? <Fragment set:html={outlookPictureSvg(wide, PICTURE)} />
+      : <><div class="opic__wide"><Fragment set:html={outlookPictureSvg(wide, PICTURE)} /></div><div class="opic__narrow"><Fragment set:html={outlookPictureSvg(narrow, PICTURE)} /></div></>}
+  </div>
+  {why && PICTURE_REASON && <p class="opic__why"><b>Why</b> {PICTURE_REASON}</p>}
+</div>

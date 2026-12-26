@@ -1,10 +1,10 @@
 /**
- * The drawings behind the hero deck's cards 1 and 5–7 (stock-analyst-platform#4411; site-prelaunch.md v2.51
+ * The drawings behind the hero deck's cards 5–7 (stock-analyst-platform#4411; site-prelaunch.md v2.51
  * §2 "Hero deck"; build reference `hero-deck-8-cards-4410-2026-10-18.html`, which is what was signed
- * off and what the numbers below were measured from). v2.52 (#4410, #4422) redrew card 1 (the deck's
- * own Outlook) and card 7 (Insiders) from `hero-deck-cards-v5-4410-2026-10-18.html`.
+ * off and what the numbers below were measured from). v2.52 (#4410, #4422) redrew card 7 (Insiders)
+ * from `hero-deck-cards-v5-4410-2026-10-18.html`.
  *
- * String builders, like `outlook-svg.mjs` beside it, so each drawing is a module this repo can test
+ * String builders, like `outlook-picture.mjs` beside it, so each drawing is a module this repo can test
  * in isolation. Every figure comes from the page's one fixture (`site-fixture.mjs`); the only numbers
  * typed here are the drawing's own geometry (scales, offsets, label positions).
  *
@@ -21,9 +21,7 @@
  *
  * Card 8 draws the Macro board's tiles, built in `macro-board-svg.mjs`.
  */
-import { projectionChartModel } from "./outlook-chart.mjs";
 import {
-  AS_OF,
   DECK_CLOSE_ISO,
   EARNINGS_HISTORY,
   EXAMPLE,
@@ -32,8 +30,6 @@ import {
   OPTIONS_CARD,
   OUTLOOK_HISTORY,
   SPOT,
-  TICKER,
-  money as usd,
 } from "./site-fixture.mjs";
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -50,7 +46,7 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
 const monthDay = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 const money = (usd) => `$${Math.abs(usd).toFixed(1)}M`;
 /** A horizon is named by its key, never by its place in a list that loses rows. */
-const HORIZON_WORDS = { near: "Near", mid: "Mid", far: "Far" };
+const HORIZON_WORDS = { near: "2 weeks", mid: "3 months", far: "6 months" };
 
 const svgOpen = (phone, label, w, h) =>
   `<svg class="hc ${phone ? "hc--phone" : "hc--desk"}" viewBox="0 0 ${w} ${h}" ${
@@ -115,7 +111,7 @@ export function coneSvg({ phone = false, example = EXAMPLE } = {}) {
   const ranges = horizons
     .map((h) => `${HORIZON_WORDS[h.key]}, plus or minus ${h.pct.toFixed(1)}% through ${monthDay(h.landing).replace(/^(\w)(\w+)/, (_, a, b) => a + b.toLowerCase())}`)
     .join("; ");
-  const label = `Price over ${into} $${SPOT.toFixed(2)}${ranges ? `, then the range options price in to each horizon: ${ranges}` : ""}.`;
+  const label = `Price over ${into} $${SPOT.toFixed(2)}${ranges ? `, then the range options price in: ${ranges}` : ""}.`;
 
   // The cone: every 3 days out to the last whole step inside the far horizon, mirrored below.
   const upper = [[g.x0, g.yc]];
@@ -177,8 +173,7 @@ export function coneSvg({ phone = false, example = EXAMPLE } = {}) {
 
 /** The five-session skew line under card 5's Skew row (62×16). The read's last session has no value
  *  (`null`): that slot stays empty, with no point and no dot, never a value made up for it. */
-export function skewSparkSvg() {
-  const s = OPTIONS_CARD.skew.fiveSession;
+export function skewSparkSvg(s = OPTIONS_CARD.skew.fiveSession) {
   const held = s.filter((v) => v !== null);
   const lo = Math.min(...held);
   const hi = Math.max(...held);
@@ -246,6 +241,7 @@ const INS = {
 /** Space kept clear of the window's two ends, so a bar on the first or last day stays in the box. */
 const INS_PAD = 6;
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayWords = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 
 /** Sells hang below the line, buys stand above it (when the window holds any); height is √dollars,
  *  the largest sell the tallest. The window is the read's own, month ticks at each 1st inside it. */
@@ -293,84 +289,6 @@ export function insidersSvg({ phone = false } = {}) {
   // The largest sale's label is the desktop twin's; a phone-width card has no room for it.
   if (!phone) {
     out.push(t(X(largest.date) - g.bar / 2 - 5, g.axis + H(largest.usd) - 1, "end", `${largest.title ? `${largest.title} ` : ""}−${money(largest.usd)}`));
-  }
-  out.push(`</svg>`);
-  return out.join("");
-}
-
-/* ── Card 1: the Analysis card's drawing (stock-analyst-platform#4746) ───────────────────────────── */
-
-/**
- * A price and a date for each horizon, in a row across the top, each joined to its own point on the
- * projection path beneath. One drawing for every place the analysis is shown: the hero card's two
- * twins (swapped at 360px of band width, `k-dk` / `k-dp`) and the share image. A place differs only
- * by its row in ANALYSIS_SIZES. The scale math is `projectionChartModel`'s.
- */
-export const ANALYSIS_SIZES = {
-  desk: { cls: "k-dk", w: 496, h: 400, start: { w: 116, price: 30 }, tile: { w: 136, h: 78, gap: 16, date: 16, price: 36 }, axis: 13, r: 6, line: [1.6, 2.5], inset: [14, 58] },
-  phone: { cls: "k-dp", w: 300, h: 405, start: { w: 84, price: 21 }, tile: { w: 88, h: 56, gap: 9, date: 13, price: 24 }, axis: 12, r: 4.5, line: [1.5, 2.5], inset: [8, 34] },
-  share: { cls: "k-share", w: 500, h: 372, start: { w: 152, price: 38 }, tile: { w: 152, h: 100, gap: 14, date: 25, price: 46 }, axis: 23, r: 8, line: [3, 4.5], inset: [32, 66] },
-};
-
-const dayWords = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-/** A projection is a whole-dollar figure; it never prints cents it does not have. */
-const wholeUsd = (v) => (Number.isInteger(v) ? `$${v.toLocaleString("en-US")}` : usd(v));
-
-/**
- * The price of record sits under the dot it belongs to while every projection is still ahead. Once one has left
- * (`example.dated`), it takes that place in the row across the top, with no box because it is not a projection.
- */
-export function analysisCardSvg(place, example = EXAMPLE) {
-  const g = ANALYSIS_SIZES[place];
-  const { dated } = example;
-  const m = projectionChartModel({
-    spot: SPOT, asOf: AS_OF, horizons: example.horizons, history: OUTLOOK_HISTORY, compact: place === "phone",
-    frame: { width: g.w, height: g.h, padLeft: 6, padRight: 6, padTop: g.tile.h + 8, padBottom: dated ? 8 : g.axis + 8, insetLeft: g.inset[0], insetRight: g.inset[1] },
-  });
-  const horizonOf = (key) => example.horizons.find((h) => h.horizon === key);
-  const axisY = g.h - g.axis * 0.3;
-  const plotBottom = g.h - g.axis - 4;
-  // The price of record and the close it is: the one figure the projected prices are read against.
-  const closeDay = dayWords(OUTLOOK_HISTORY[OUTLOOK_HISTORY.length - 1].date);
-  const now = `price $${SPOT.toLocaleString("en-US", { minimumFractionDigits: 2 })} · ${closeDay}`;
-  const words = m.points.map((p) => `${dayWords(horizonOf(p.key).ends)}, ${wholeUsd(horizonOf(p.key).price)}`).join("; ");
-  const label = dated
-    ? `Daily closes to ${closeDay}, price ${usd(SPOT)}${words ? `, then our projection for ${TICKER}: ${words}` : ""}.`
-    : `Daily closes to ${closeDay}, then our projection for ${TICKER}: ${words}.`;
-  const startX = Math.max(m.origin.x, g.start.w / 2);
-  const out = [
-    `<svg class="k-chart ${g.cls}" viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">`,
-    `<line class="k-spotline" x1="${m.padLeft}" y1="${f2(m.spotLine.y)}" x2="${m.width - m.padRight}" y2="${f2(m.spotLine.y)}"/>`,
-    ...(dated
-      ? [
-          `<line class="k-today" x1="${f2(m.origin.x)}" y1="${g.tile.h}" x2="${f2(m.origin.x)}" y2="${f2(m.origin.y - g.r - 2)}"/>`,
-          `<text class="k-now k-start" x="${f2(startX)}" y="${f2(g.tile.h * 0.33)}" text-anchor="middle" style="font-size:${g.tile.date}px">Price ${closeDay}</text>`,
-          `<text class="k-hzv" x="${f2(startX)}" y="${f2(g.tile.h * 0.82)}" text-anchor="middle" style="font-size:${g.start.price}px">${usd(SPOT)}</text>`,
-        ]
-      : [
-          `<line class="k-today" x1="${f2(m.origin.x)}" y1="${f2(m.origin.y)}" x2="${f2(m.origin.x)}" y2="${f2(plotBottom)}"/>`,
-          `<text class="k-now" x="${m.padLeft}" y="${f2(axisY)}" style="font-size:${g.axis}px">${esc(now)}</text>`,
-        ]),
-    `<polyline class="k-hist" style="stroke-width:${g.line[0]}" points="${m.history.points.map((p) => `${f2(p.x)},${f2(p.y)}`).join(" ")}"/>`,
-    `<line class="k-conn" x1="${f2(m.history.connector.from.x)}" y1="${f2(m.history.connector.from.y)}" x2="${f2(m.history.connector.to.x)}" y2="${f2(m.history.connector.to.y)}"/>`,
-    ...m.segments.map((sg) => `<line class="k-seg" style="stroke-width:${g.line[1]}" x1="${f2(sg.from.x)}" y1="${f2(sg.from.y)}" x2="${f2(sg.to.x)}" y2="${f2(sg.to.y)}"/>`),
-    `<circle class="k-origin" cx="${f2(m.origin.x)}" cy="${f2(m.origin.y)}" r="${g.r}"/>`,
-  ];
-  // Each tile sits over its own point. Near is only days out, so the row is nudged right until no two
-  // touch, then pulled back inside the frame; every tile still spans the point it is joined to.
-  const { w: tw, h: th, gap } = g.tile;
-  const cx = m.points.map((p) => Math.max(p.x, tw / 2 + 1));
-  for (let i = 1; i < cx.length; i += 1) cx[i] = Math.max(cx[i], cx[i - 1] + tw + gap);
-  for (let i = cx.length - 1; i >= 0; i -= 1) cx[i] = Math.min(cx[i], i === cx.length - 1 ? g.w - 1 - tw / 2 : cx[i + 1] - tw - gap);
-  for (const [i, p] of m.points.entries()) {
-    const h = horizonOf(p.key);
-    out.push(
-      `<line class="k-lead" x1="${f2(p.x)}" y1="${th}" x2="${f2(p.x)}" y2="${f2(p.y - g.r - 2)}"/>`,
-      `<circle class="k-point" cx="${f2(p.x)}" cy="${f2(p.y)}" r="${g.r}"/>`,
-      `<rect class="k-tile" x="${f2(cx[i] - tw / 2)}" y="1" width="${tw}" height="${th - 1}" rx="${f2(th * 0.13)}"/>`,
-      `<text class="k-hzk" x="${f2(cx[i])}" y="${f2(th * 0.33)}" text-anchor="middle" style="font-size:${g.tile.date}px">${dayWords(h.ends)}</text>`,
-      `<text class="k-hzv" x="${f2(cx[i])}" y="${f2(th * 0.82)}" text-anchor="middle" style="font-size:${g.tile.price}px">${wholeUsd(h.price)}</text>`,
-    );
   }
   out.push(`</svg>`);
   return out.join("");

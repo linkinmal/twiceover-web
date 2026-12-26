@@ -20,6 +20,7 @@
  * section's note is `section · <data kind>`.
  */
 import OutlookBand from "./OutlookBand.astro";
+import PictureCaption from "./PictureCaption.astro";
 import TechnicalsPriceChart from "./TechnicalsPriceChart.astro";
 import MacroTile from "./MacroTile.astro";
 import { coneSvg, earningsSvg, insidersSvg, skewSparkSvg } from "../charts/hero-deck-svg.mjs";
@@ -30,7 +31,6 @@ import {
   INSIDER_ROWS,
   MACRO_SOURCE_LINES,
   OPTIONS_CARD,
-  READ_CAPTION,
   READ_MACRO_BOARD,
   TECHNICALS_ROWS,
   plural,
@@ -76,7 +76,7 @@ const CARDS = [
     </div>
     <div role="group" aria-roledescription="slide" aria-label="Options & short interest" class="dcard dcard--cone" data-key="cone">
       <div class="dcard__hd"><span class="dcard__ttl">Options &amp; short interest</span><span class="dcard__note">section · options data</span></div>
-      <div class="chartk">WHAT OPTIONS PRICE IN, TO THE END OF EACH HORIZON</div>
+      <div class="chartk">WHAT OPTIONS PRICE IN</div>
       <div class="dcard__fill"><Fragment set:html={coneSvg() + coneSvg({ phone: true })} /></div>
       <div class="figs3 figs3--rows">
         <div>
@@ -135,7 +135,7 @@ const CARDS = [
     </div>
     <span class="deck-name" id="deckName" aria-live="polite"></span>
   </div>
-  <figcaption class="proof__caption type-caption">{READ_CAPTION}</figcaption>
+  <figcaption class="proof__caption type-caption"><PictureCaption /></figcaption>
 </figure>
 
 <script src="/js/hero-deck.js" defer></script>

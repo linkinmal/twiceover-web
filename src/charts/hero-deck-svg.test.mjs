@@ -1,19 +1,17 @@
 /**
- * The hero deck's cards 1 and 5–7 drawings and the fixture behind them (stock-analyst-platform#4411,
+ * The hero deck's cards 5–7 drawings and the fixture behind them (stock-analyst-platform#4411,
  * #3046). The drawings' own geometry (viewBox sizes, scales, the shape of the marks) is the Designer's
  * signed-off build reference; every figure and date they state comes from `home-read.json` and is
  * checked against it, so a monthly refresh of the read changes no test.
  */
 import { describe, expect, it } from "vitest";
 import READ from "../data/home-read.json" with { type: "json" };
-import { axisTick } from "./outlook-chart.mjs";
-import { ANALYSIS_SIZES, analysisCardSvg, coneHalfWidthPct, coneSvg, earningsSvg, insidersSvg, skewSparkSvg } from "./hero-deck-svg.mjs";
+import { coneHalfWidthPct, coneSvg, earningsSvg, insidersSvg, skewSparkSvg } from "./hero-deck-svg.mjs";
 import {
   BAND_CARDS,
   DECK_CLOSE_ISO,
   EARNINGS_AVERAGES,
   EARNINGS_HISTORY,
-  HERO_OUTLOOK,
   INSIDERS,
   INSIDER_FIGURES,
   INSIDER_ROWS,
@@ -52,9 +50,11 @@ describe("the fixture's derived figures", () => {
     expect.soft(JSON.stringify(BAND_CARDS.insiders)).toContain(INSIDER_FIGURES.underPlan);
   });
 
-  it("keeps the three horizons the Outlook states, ending on the same dates", () => {
+  it("keeps the file's three option ranges, and our own prices end on the same dates", () => {
     expect.soft(OPTIONS_CARD.horizons.map((h) => h.pct)).toEqual(READ.options.cone.map((h) => h.pct));
-    expect.soft(OPTIONS_CARD.horizons.map((h) => h.landing)).toEqual(HERO_OUTLOOK.horizons.map((h) => h.ends));
+    expect.soft(OPTIONS_CARD.horizons.map((h) => h.landing)).toEqual(READ.options.cone.map((h) => h.ends));
+    // A range and our price for the same window end on the same day.
+    for (const h of READ.outlook.horizons) expect.soft(READ.options.cone.find((c) => c.horizon === h.horizon)?.ends, h.horizon).toBe(h.ends);
   });
 
   it("states no report date or short interest: those vendors' figures are not on this site", () => {
@@ -113,16 +113,19 @@ describe("card 5: the cone drawing", () => {
     expect.soft(pts[20].startsWith("104.0,")).toBe(true);
   });
 
-  it("draws the five-session skew line over the sessions it holds, and leaves the empty slot empty", () => {
-    const held = OPTIONS_CARD.skew.fiveSession.filter((v) => v !== null);
-    expect.soft(OPTIONS_CARD.skew.fiveSession.at(-1)).toBeNull(); // no value for the last session
-    const spark = skewSparkSvg();
+  it.each([
+    ["the example's own five", OPTIONS_CARD.skew.fiveSession],
+    ["a last session with no value", [5.5, 5.1, 4.6, 4.4, null]],
+  ])("draws the skew line over the sessions it holds, and leaves an empty slot empty: %s", (_, sessions) => {
+    const held = sessions.filter((v) => v !== null);
+    const lastHeld = sessions.findLastIndex((v) => v !== null);
+    const spark = skewSparkSvg(sessions);
     const pts = spark.match(/<polyline points="([^"]+)"/)[1].split(" ");
     expect.soft(pts).toHaveLength(held.length);
-    // The dot sits on the last HELD session (x = 2 + 14 × its slot), never on the empty fifth slot.
-    expect.soft(spark).toContain(`<circle cx="${(2 + 14 * (held.length - 1)).toFixed(1)}"`);
+    // The dot sits on the last HELD session (x = 2 + 14 × its slot), never on an empty one.
+    expect.soft(spark).toContain(`<circle cx="${(2 + 14 * lastHeld).toFixed(1)}"`);
     expect.soft(spark).not.toContain("NaN");
-    expect.soft(pts.at(-1).startsWith(`${(2 + 14 * (held.length - 1)).toFixed(1)},`)).toBe(true);
+    expect.soft(pts.at(-1).startsWith(`${(2 + 14 * lastHeld).toFixed(1)},`)).toBe(true);
   });
 });
 
@@ -134,8 +137,6 @@ describe("both twins name the chart", () => {
       expect.soft(label(draw({ phone: true })), draw.name).toBe(label(draw()));
       expect.soft(draw({ phone: true }), draw.name).not.toContain("aria-hidden");
     }
-    expect.soft(label(analysisCardSvg("phone"))).toBeTruthy();
-    expect.soft(label(analysisCardSvg("phone"))).toBe(label(analysisCardSvg("desk")));
   });
 });
 
@@ -229,74 +230,13 @@ describe("card 7: the By insider rows follow from the file", () => {
   });
 });
 
-describe("card 1: the Analysis drawing, a price and a date per horizon (#4746)", () => {
-  const PLACES = Object.keys(ANALYSIS_SIZES);
-  const drawn = Object.fromEntries(PLACES.map((place) => [place, analysisCardSvg(place)]));
-  const pts = (svg, cls) => [...svg.matchAll(new RegExp(`<circle class="${cls}" cx="([\\d.]+)" cy="([\\d.]+)"`, "g"))].map((m) => [Number(m[1]), Number(m[2])]);
-  const texts = (svg, cls) => [...svg.matchAll(new RegExp(`class="${cls}"[^>]*>([^<]+)<`, "g"))].map((m) => m[1]);
-  const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  const readDay = HERO_OUTLOOK.asOf.slice(0, 10);
-
-  it("draws the three places at their own size, each with the history, the origin and three points", () => {
-    expect.soft(PLACES).toEqual(["desk", "phone", "share"]);
-    for (const place of PLACES) {
-      const g = ANALYSIS_SIZES[place];
-      expect.soft(drawn[place], place).toContain(`viewBox="0 0 ${g.w} ${g.h}"`);
-      expect.soft(drawn[place], place).toContain(`class="k-chart ${g.cls}"`);
-      expect.soft(pts(drawn[place], "k-origin"), place).toHaveLength(1);
-      expect.soft(pts(drawn[place], "k-point"), place).toHaveLength(3);
-      expect.soft(drawn[place].match(/<polyline class="k-hist"[^>]* points="([^"]+)"/)[1].split(" "), place).toHaveLength(21);
-    }
-  });
-
-  it("spaces the three points by the real days to each horizon's end date", () => {
-    for (const place of PLACES) {
-      const [[ox]] = pts(drawn[place], "k-origin");
-      const p = pts(drawn[place], "k-point").map(([x]) => x);
-      const d = HERO_OUTLOOK.horizons.map((h) => days(readDay, h.ends));
-      near((p[0] - ox) / (p[2] - ox), d[0] / d[2]);
-      near((p[1] - ox) / (p[2] - ox), d[1] / d[2]);
-    }
-  });
-
-  it("states each horizon's date and whole-dollar price in a tile over its own point, inside the frame and clear of its neighbour", () => {
-    for (const place of PLACES) {
-      const svg = drawn[place];
-      const g = ANALYSIS_SIZES[place];
-      const tiles = [...svg.matchAll(/<rect class="k-tile" x="([\d.]+)" y="[\d.]+" width="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
-      const xs = pts(svg, "k-point").map(([x]) => x);
-      expect.soft(tiles, place).toHaveLength(3);
-      tiles.forEach(([x, tw], i) => {
-        expect.soft(tw).toBe(g.tile.w);
-        expect.soft(xs[i], `${place}: the point is under its own tile`).toBeGreaterThan(x);
-        expect.soft(xs[i]).toBeLessThan(x + tw);
-        expect.soft(x).toBeGreaterThanOrEqual(0);
-        expect.soft(x + tw).toBeLessThanOrEqual(g.w);
-        if (i > 0) expect.soft(x - (tiles[i - 1][0] + tiles[i - 1][1]), `${place}: tiles never touch`).toBeGreaterThanOrEqual(g.tile.gap - 0.1);
-      });
-      expect.soft(texts(svg, "k-hzk"), place).toEqual(HERO_OUTLOOK.horizons.map((h) => day(h.ends)));
-      expect.soft(texts(svg, "k-hzv"), place).toEqual(HERO_OUTLOOK.horizons.map((h) => `$${h.price}`));
-    }
-  });
-
-  it("states the price of record under the chart and the three projections in its label", () => {
-    const close = READ.technicals.line[READ.technicals.line.length - 1][0];
-    const words = HERO_OUTLOOK.horizons.map((h) => `${day(h.ends)}, $${h.price}`).join("; ");
-    for (const place of PLACES) {
-      expect.soft(texts(drawn[place], "k-now"), place).toEqual([`price $${SPOT.toFixed(2)} · ${day(close)}`]);
-      expect.soft(drawn[place], place).toContain(`our projection for ${READ.ticker}: ${words}."`);
-    }
-  });
-});
-
 describe("a horizon's axis tick is its name, with the real end date beneath (the near horizon is 18 days out, not three weeks)", () => {
   it("reads 2 WKS / 3 MOS / 6 MOS over each horizon's own end date on the Options cone", () => {
-    const ticks = HERO_OUTLOOK.horizons.map((h) => axisTick(h.horizon));
-    expect.soft(ticks).toEqual(["2 WKS", "3 MOS", "6 MOS"]);
+    const ticks = ["2 WKS", "3 MOS", "6 MOS"];
     expect.soft(OPTIONS_CARD.horizons.map((h) => h.tick)).toEqual(ticks);
     const cone = coneSvg();
     for (const t of ticks) expect.soft(cone).toContain(`>${t}</text>`);
     expect.soft(cone).not.toContain(">3 WKS<");
-    for (const h of HERO_OUTLOOK.horizons) expect.soft(cone).toContain(`>${upperDay(h.ends)}</text>`);
+    for (const h of READ.options.cone) expect.soft(cone).toContain(`>${upperDay(h.ends)}</text>`);
   });
 });

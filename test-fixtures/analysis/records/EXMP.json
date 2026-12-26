@@ -522,7 +522,7 @@
     "horizons": [
       {
         "horizon": "near",
-        "label": "NEAR · 2 WEEKS",
+        "label": "2 WEEKS",
         "price": "$50.00",
         "date": "2027-01-19",
         "thesis": "The price holds above the 50-day average of 46.10 and the three-month return of 12.4% leads the peer median.",
@@ -531,20 +531,11 @@
       },
       {
         "horizon": "mid",
-        "label": "MID · 3 MONTHS",
+        "label": "3 MONTHS",
         "price": "$53.00",
         "date": "2027-04-06",
         "thesis": "A P/E of 19.20 sits under the peer median of 21.40 while earnings stay steady.",
         "condition": "Two quarters of falling orders would undo it.",
-        "expiresAt": "2027-01-18T19:12:00.000Z"
-      },
-      {
-        "horizon": "far",
-        "label": "FAR · 6 MONTHS",
-        "price": "$45.00",
-        "date": "2027-07-07",
-        "thesis": "The sector's order data is flat, and a beta of 1.31 cuts both ways over six months.",
-        "condition": "A close under the 200-day average of 41.75 would undo it.",
         "expiresAt": "2027-01-18T19:12:00.000Z"
       }
     ]

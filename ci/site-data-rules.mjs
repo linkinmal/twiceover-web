@@ -132,7 +132,7 @@ const PROSE = text(3000);
 const NAME = text(160);
 const median = orNull(shape({ median: maybe, n: count }));
 const unit = shape({ text: PROSE, "scenarios?": list(PROSE, 6), source: NAME, url: link("a source on the list", isAllowedLink), date: day });
-const HORIZONS = { near: "NEAR · 2 WEEKS", mid: "MID · 3 MONTHS", far: "FAR · 6 MONTHS" };
+const HORIZONS = { near: "2 WEEKS", mid: "3 MONTHS" };
 const SECTION = matches("a section's name", /^[a-z][a-z-]*$/);
 
 const recordShape = shape({
@@ -163,7 +163,7 @@ const recordShape = shape({
   leftOut: list(SECTION, 40),
   credits: list(oneOf(...Object.keys(CREDITS)), Object.keys(CREDITS).length),
   "projection?": shape({
-    horizons: list(shape({ horizon: oneOf(...Object.keys(HORIZONS)), label: text(40), price: figure, date: day, thesis: PROSE, condition: PROSE, expiresAt: instant }), 3),
+    horizons: list(shape({ horizon: oneOf(...Object.keys(HORIZONS)), label: text(40), price: figure, date: day, thesis: PROSE, condition: PROSE, expiresAt: instant }), 2),
   }),
 });
 

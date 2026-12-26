@@ -52,65 +52,6 @@ export const EXMP_TECHNICALS = {
 };
 
 /**
- * EXMP's last 21 sessions (Jul 31 – Aug 28), made up: the line the Outlook picture draws up to its
- * TODAY mark. It ends on EXMP_PRICE and stays inside the card's own 52-week range, so the chart and the
- * Technicals numbers cannot disagree (asserted in the test). Not a vendor series, so nothing licensed is
- * drawn on a public page (R8). The homepage draws a slice of its own series for its own made-up stock.
- */
-export const EXMP_OUTLOOK_HISTORY = [
-  ["2026-07-31", "46.20"], ["2026-08-03", "46.45"], ["2026-08-04", "46.10"], ["2026-08-05", "46.70"],
-  ["2026-08-06", "47.15"], ["2026-08-07", "47.40"], ["2026-08-10", "47.05"], ["2026-08-11", "47.60"],
-  ["2026-08-12", "48.20"], ["2026-08-13", "48.65"], ["2026-08-14", "49.30"], ["2026-08-17", "49.10"],
-  ["2026-08-18", "48.55"], ["2026-08-19", "48.90"], ["2026-08-20", "49.70"], ["2026-08-21", "49.20"],
-  ["2026-08-24", "48.45"], ["2026-08-25", "47.95"], ["2026-08-26", "48.40"], ["2026-08-27", "47.90"],
-  ["2026-08-28", "48.30"],
-].map(([date, close]) => ({ date, close }));
-
-/**
- * The Outlook. Each horizon's price sits INSIDE the move options price in for that horizon — the
- * notes' own check, asserted in the test rather than trusted.
- */
-export const EXMP_OUTLOOK = {
-  horizons: [
-    {
-      key: "near",
-      label: "NEAR · 2 WEEKS",
-      date: "SEP 14",
-      price: 46.6,
-      impliedMovePct: 7.2,
-      note: "A return to $51.80 would break the call.",
-    },
-    {
-      key: "mid",
-      label: "MID · 3 MONTHS",
-      date: "NOV 30",
-      price: 50.25,
-      impliedMovePct: 22.0,
-      note: "A miss against estimates in the Nov 18 report would break the call.",
-    },
-    {
-      key: "far",
-      label: "FAR · 6 MONTHS",
-      date: "MAR 1",
-      price: 53.65,
-      impliedMovePct: 31.8,
-      note: "A turn in the macro regime to cautious would break the call.",
-    },
-  ],
-};
-
-/** What the Outlook chart draws for EXMP: the spot, the as-of, the three prices and the month before. */
-export const EXMP_OUTLOOK_CHART = {
-  outlook: {
-    spot: EXMP_PRICE,
-    asOf: EXMP_AS_OF,
-    horizons: EXMP_OUTLOOK.horizons.map((h) => ({ horizon: h.key, price: h.price })),
-  },
-  cards: EXMP_OUTLOOK.horizons,
-  history: EXMP_OUTLOOK_HISTORY,
-};
-
-/**
  * Premium in EXMP's large options trades, in $ millions, over its last five sessions (made up). The
  * Large options trades picture draws them (site-prelaunch v2.54 ruling 3, read-components §4l): calls
  * above the line, puts below. They sum to the flow card's $38M, asserted in the test.
@@ -122,9 +63,6 @@ export const EXMP_LARGE_TRADES = [
   { label: "Aug 28", calls: 7.8, puts: 1.9 },
   { label: "today", calls: 3.6, puts: 1.6 },
 ];
-
-/** twiceover-app's `degradedProjectionLine('far')`, copied exactly (ADR 0993), never paraphrased. */
-export const DEGRADED_FAR_LINE = "No far projection right now — it needs inputs that aren't all live.";
 
 /**
  * The thirteen band cards, EXMP edition — the SAME block vocabulary `AnalysisMini.astro` renders for
@@ -178,10 +116,8 @@ export const EXMP_BAND_CARDS = {
     { sub: "Each post named, dated and linked in a real analysis." },
   ],
   macro: [{ macroTiles: ["vix", "treasury-10y"] }],
-  outlook: [
-    { outlookChart: true },
-    { okh: EXMP_OUTLOOK.horizons.map((h) => [h.label, usd(h.price).replace(/\.00$/, "")]) },
-  ],
+  /** Drawn by OutlookPicture: the real example, not EXMP. */
+  outlook: [],
 };
 
 // ── Page 2: Your Portfolio ───────────────────────────────────────────────────────────────────────

@@ -3,13 +3,12 @@
  * as SVG body markup. Ported from `twiceover-app` `apps/web/src/read/TechnicalsPriceChart.tsx`
  * (origin/main 33598666), stock-analyst-platform#2992.
  *
- * A string builder rather than markup inside the `.astro` component, for the same two reasons
- * `outlook-svg.mjs` documents: this repo's tests assert against modules rather than rendered
+ * A string builder rather than markup inside the `.astro` component for two reasons: this repo's tests assert against modules rather than rendered
  * components, and a builder is the form that can be exercised in isolation.
  *
  * **Ink only — deliberately NOT `accent-surface.*`.** ADR 0008 Amendment 2 reserves the bronze accent
- * surface to the Outlook·Paths pair, and `outlook-svg.mjs` sitting beside this file is the nearest
- * chart in the repo and specifically NOT the token precedent here. §4b names that trap by file.
+ * surface to the Outlook·Paths pair, and `outlook-picture.mjs` beside this
+ * file is NOT the token precedent here.
  *
  * **Level rules draw BEFORE the price line**, so the line paints over them: the line must read as the
  * subject and a rule as context, which stacking order carries as much as weight does.

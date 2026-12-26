@@ -102,15 +102,6 @@ describe("the explainer's News entry sells what it shows and names no newsroom (
   });
 });
 
-describe("the Outlook's marker reads 'points to' wherever the explainer draws the card (consult 1148, ADR 0231 Amendment 9, #4499)", () => {
-  it("says it on the three horizon cards, and nowhere says 'lands at'", () => {
-    const card = read("../components/ExplainerOutlook.astro");
-    expect.soft(card).toContain("Our projection points to <b>{usd(h.price)}</b>");
-    expect.soft(explainer).not.toContain("lands at");
-    expect.soft(card).not.toContain("lands at");
-  });
-});
-
 describe("the homepage's meta description and the no-positions rule (#3842, ADR 0959 Decisions 4-5)", () => {
   it("uses Growth's meta title and description (#4506)", () => {
     expect.soft(index).toContain('title="TwiceOver: stock and options analysis and your portfolio"');

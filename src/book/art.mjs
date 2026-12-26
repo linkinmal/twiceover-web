@@ -220,9 +220,10 @@ ${ticks.map((p, i) => `<text x="${x(p.date)}" y="${h - fs * 0.4}" font-size="${f
 // ── The trade laid over the analysis it started from ─────────────────────────
 export function tradeSvg(r, { w = 319, h = 168, fs = 11.5, k = 1 } = {}) {
   // An add's price is not the position's, so a breakeven drawn from it would be wrong.
-  if (r.event === "adjust" || r.event === "add" || r.byHand || !r.near || !r.mid || !r.far || !r.kind) return "";
+  if (r.event === "adjust" || r.event === "add" || r.byHand || !r.near || !r.mid || !r.kind) return "";
   const m = math(r);
-  const horizons = [r.near, r.mid, r.far];
+  // Our analysis ends at 3 months; a 6-month price in an older row is not drawn.
+  const horizons = [r.near, r.mid];
   const levels = [];
   if (m) breakevens(m).forEach((v) => levels.push({ v, text: `breakeven ${usd(v)}`, kind: "be" }));
   else levels.push({ v: r.unit, text: `${r.paid === false ? "sold" : "bought"} ${usd(r.unit)}`, kind: "be" });
@@ -233,15 +234,17 @@ export function tradeSvg(r, { w = 319, h = 168, fs = 11.5, k = 1 } = {}) {
   const lo = Math.min(...values), hi = Math.max(...values), pad = (hi - lo) * 0.1 || 1;
   const right = 108 * k, top = fs * 2.6, bottom = fs * 1.9, left = 4;
   const y = (v) => top + ((hi + pad - v) / (hi - lo + 2 * pad)) * (h - top - bottom);
-  const stops = [r.date, ...horizons.map((p) => p[0])];
-  const step = (w - right - left - 18 * k) / 3;
+  // A trade that expires later gets a third step, up to its expiry: the projection ends before it.
+  const stops = [r.date, ...horizons.map((p) => p[0]), ...(r.exp && r.exp > r.mid[0] ? [r.exp] : [])];
+  const last = stops.length - 1;
+  const step = (w - right - left - 18 * k) / last;
   const x = (d) => {
     let i = 0;
-    while (i < 2 && d > stops[i + 1]) i++;
+    while (i < last - 1 && d > stops[i + 1]) i++;
     const a = utc(stops[i]).getTime(), b = utc(stops[i + 1]).getTime();
     return left + step * (i + Math.min(1, Math.max(0, (utc(d).getTime() - a) / (b - a || 1))));
   };
-  const xe = r.exp ? x(r.exp) : left + step * 3;
+  const xe = r.exp ? x(r.exp) : left + step * last;
   const above = (v) => ({ y: top, h: y(v) - top }), below = (v) => ({ y: y(v), h: h - bottom - y(v) });
   // Where the trade gains: between a condor's breakevens, else one side of the breakeven or the price.
   const edge = m ? breakevens(m)[0] : r.unit;

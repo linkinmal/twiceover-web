@@ -300,7 +300,7 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
       await until("the page to finish drawing", () => evaluate(READY), { timeoutMs: 30_000 });
       await sleep(1500);
       ({ page, sections } = await evaluate(READ_PAGE));
-      for (const h of ["near", "mid", "far"]) horizons[h] = await evaluate(openCard(h));
+      for (const h of ["near", "mid"]) horizons[h] = await evaluate(openCard(h));
     } catch (e) {
       pageError = e;
       ({ page, sections } = await evaluate(READ_PAGE).catch(() => ({ page: "", sections: {} })));

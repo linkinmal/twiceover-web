@@ -406,6 +406,8 @@ describe("every row the desk can write", () => {
     expect(rollOpenText(SHAPES.rollByHand)).toBe("Opened a new position.");
     expect(partsText(rollOutParts(SHAPES.rollNoHistory))).toBe("Closed the earlier position for $3. The earlier position was opened before the record opened, so no result is shown for it.");
     expect(projections(SHAPES.entryThin)).toEqual([]);
+    const row = { near: ["2027-01-04", 61], mid: ["2027-04-01", 68], far: ["2027-07-01", 74] };
+    expect(projections(row)).toEqual([["2 weeks", row.near], ["3 months", row.mid]]); // never the 6-month price
     expect(structureText(SHAPES.entryThin)).toBe("");
   });
 
