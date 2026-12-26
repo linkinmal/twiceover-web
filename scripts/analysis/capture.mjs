@@ -15,6 +15,9 @@
  *
  * Raw captures hold licensed data and never enter git (Security, 22 December). Run by a person or an approved
  * routine, never from a build, CI, deploy or Worker. It does not retry.
+ *
+ * What it prints and what it writes to the ledger is in our own words (Security's C1, stock-analyst-platform#4766).
+ * What the app or the page said instead of an analysis is kept beside the raw captures, in failed.txt.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -23,6 +26,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OFF, SPEND_CAP_USD } from "../../src/analysis/config.mjs";
+import { Fault, detailOf, saidOf } from "../../src/analysis/fault.mjs";
 import { stockFor } from "../../src/analysis/stocks.mjs";
 import { nyDate } from "../../src/analysis/time.mjs";
 import { CHROME_DEFAULT, readAnalysis } from "./browser.mjs";
@@ -46,6 +50,30 @@ export function insideGit(dir, exists = existsSync) {
 export function refusedEnvironment(env) {
   const set = ["CI", "GITHUB_ACTIONS", "WORKERS_CI", "CF_PAGES"].find((k) => env[k] && env[k] !== "false");
   return set ? `${set} is set. Captures are never run from a build, CI, deploy or Worker (ADR 1201).` : null;
+}
+
+/** The raw capture's files. `pageError` is said in our words, as everywhere; the page's own stand beside it, here alone. */
+export function keepCapture(out, { ticker, at, got }) {
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "admission.ndjson"), got.body);
+  const pageError = got.pageError && saidOf(got.pageError);
+  const screen = { ticker, capturedAt: at, url: got.url, page: got.page, sections: got.sections, horizons: got.horizons, pageError, ...(pageError ? { pageErrorDetail: detailOf(got.pageError) } : {}) };
+  writeFileSync(join(out, "screen.json"), JSON.stringify(screen, null, 1) + "\n");
+  return pageError;
+}
+
+/** What came instead of an analysis, kept for a person to read. Never throws: the reason itself is still to be told. */
+function keepFailure(out, e) {
+  const detail = detailOf(e);
+  if (!detail) return "";
+  const file = join(out, "failed.txt");
+  try {
+    mkdirSync(out, { recursive: true });
+    writeFileSync(file, detail);
+    return `. What came instead is in ${file}`;
+  } catch (e2) {
+    return `. What came instead could not be kept (${saidOf(e2)})`;
+  }
 }
 
 export async function main(argv, { env = process.env, now = () => new Date(), read = readAnalysis, log = console.log, stocks = DATED_STOCKS } = {}) {
@@ -103,23 +131,23 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
     }
     const at = now().toISOString();
     append(dir, { type: "attempt", at, ticker: stock.ticker, app: a.app });
+    const out = join(dir, stock.ticker, at.replace(/[:.]/g, "-"));
+    let pageError;
     try {
       const got = await read({ appOrigin: a.app, ticker: stock.ticker, chromePath: a.chrome, headed: a.headed });
-      const out = join(dir, stock.ticker, at.replace(/[:.]/g, "-"));
-      mkdirSync(out, { recursive: true });
-      writeFileSync(join(out, "admission.ndjson"), got.body);
-      const screen = { ticker: stock.ticker, capturedAt: at, url: got.url, page: got.page, sections: got.sections, horizons: got.horizons, pageError: got.pageError };
-      writeFileSync(join(out, "screen.json"), JSON.stringify(screen, null, 1) + "\n");
-      append(dir, { type: "result", at: now().toISOString(), ticker: stock.ticker, ok: !got.pageError, ...(got.pageError ? { error: got.pageError } : {}) });
-      log(`Captured ${stock.ticker} into ${out}`);
-      if (got.pageError) log(`WARNING: the page text is incomplete (${got.pageError}). The response was kept; the trim will refuse it if a figure cannot be checked.`);
-      const spend = monthSpend(readLedger(dir), now());
-      log(`Spend this month: $${spend.usd} of $${SPEND_CAP_USD} (${spend.attempts} attempts at $${spend.price}).`);
-      log(`Next, free: node scripts/analysis/trim.mjs --ticker ${stock.ticker}${a.captures === DEFAULT_CAPTURES ? "" : ` --captures ${dir}`}`);
+      pageError = keepCapture(out, { ticker: stock.ticker, at, got });
     } catch (e) {
-      append(dir, { type: "result", at: now().toISOString(), ticker: stock.ticker, ok: false, error: e.message.slice(0, 300) });
-      throw e;
+      // Nothing of `e` goes further than here: it may quote what was read.
+      const error = saidOf(e);
+      append(dir, { type: "result", at: now().toISOString(), ticker: stock.ticker, ok: false, error });
+      throw new Fault(`${error}${keepFailure(out, e)}`);
     }
+    append(dir, { type: "result", at: now().toISOString(), ticker: stock.ticker, ok: !pageError, ...(pageError ? { error: pageError } : {}) });
+    log(`Captured ${stock.ticker} into ${out}`);
+    if (pageError) log(`WARNING: the page text is incomplete (${pageError}). The response was kept; the trim will refuse it if a figure cannot be checked.`);
+    const spend = monthSpend(readLedger(dir), now());
+    log(`Spend this month: $${spend.usd} of $${SPEND_CAP_USD} (${spend.attempts} attempts at $${spend.price}).`);
+    log(`Next, free: node scripts/analysis/trim.mjs --ticker ${stock.ticker}${a.captures === DEFAULT_CAPTURES ? "" : ` --captures ${dir}`}`);
   });
 }
 

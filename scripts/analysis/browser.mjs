@@ -4,12 +4,16 @@
  * profile survives the run (Security P-2). Everything read is data: nothing on the page or in the response is
  * ever run or followed (P-5).
  *
+ * An error made here is a Fault: its message is ours, and what the app or the page said goes into its `detail`, which
+ * no log and no ledger is given (src/analysis/fault.mjs).
+ *
  * Chrome is driven over its DevTools protocol with Node's own WebSocket, so the site gains no dependency.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Fault, saidOf } from "../../src/analysis/fault.mjs";
 
 export const CHROME_DEFAULT = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const ADMISSION_PATH = "/api/public/admission";
@@ -24,9 +28,48 @@ export async function until(what, fn, { timeoutMs, everyMs = 250 }) {
   for (;;) {
     const v = await fn();
     if (v) return v;
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() > end) throw new Fault(`timed out waiting for ${what}`);
     await sleep(everyMs);
   }
+}
+
+/**
+ * What the app's server says when it turns an analysis away. Only these words are repeated: any other is somebody
+ * else's text (a challenge page, a proxy's error).
+ */
+const REFUSALS = [
+  "invalid-ticker",
+  "unknown-symbol",
+  "rate-limited",
+  "abuse",
+  "read-cap-reached",
+  "daily-build-limit",
+  "visitor-build-limit",
+  "global-budget-unavailable",
+  "synthesis-not-live",
+  "synthesis-unavailable",
+  "synthesis-failed",
+  "symbol-table-unavailable",
+  "public-admission-not-configured",
+  "credential-on-public-route",
+  "gateway-unreachable",
+  "internal-error",
+  "run-starting",
+  "too-many-streams",
+  "update-required",
+];
+
+/** An answer that is not an analysis, as a Fault: whether the app or Cloudflare refused, and for which known reason. */
+export function refusedAnswer({ status, challenged = false, body }) {
+  let said = null;
+  try {
+    said = JSON.parse(body);
+  } catch {
+    // Not JSON, so not the app's own refusal.
+  }
+  const known = REFUSALS.find((r) => r === said?.reason) ?? REFUSALS.find((r) => r === said?.error);
+  const why = challenged ? "a Cloudflare challenge" : (known ?? "not a refusal this code knows");
+  return new Fault(`the analysis request answered ${status}: ${why}`, body);
 }
 
 function connect(url) {
@@ -35,16 +78,24 @@ function connect(url) {
     let id = 0;
     const pending = new Map();
     const listeners = [];
-    ws.addEventListener("message", (m) => {
-      const msg = JSON.parse(m.data);
+    const take = (data) => {
+      const msg = JSON.parse(data);
       if (msg.id !== undefined) {
         const p = pending.get(msg.id);
         pending.delete(msg.id);
-        if (msg.error) p?.reject(new Error(`${p.method}: ${msg.error.message}`));
+        if (msg.error) p?.reject(new Fault(`the browser refused ${p.method}`, msg.error.message));
         else p?.resolve(msg.result);
       } else for (const fn of listeners) fn(msg.method, msg.params);
+    };
+    ws.addEventListener("message", (m) => {
+      try {
+        take(m.data);
+      } catch (e) {
+        // Thrown out of here it would end the process, with the browser left running and the message printed whole.
+        console.error(`WARNING: a message from the browser was not read (${saidOf(e)}).`);
+      }
     });
-    ws.addEventListener("error", () => reject(new Error(`could not reach the browser at ${url}`)));
+    ws.addEventListener("error", () => reject(new Fault(`could not reach the browser at ${url}`)));
     ws.addEventListener("open", () =>
       resolve({
         send: (method, params = {}) =>
@@ -108,7 +159,7 @@ const openCard = (horizon) => `(async () => {
  * @param {{ chromePath?: string, headed?: boolean, chromeArgs?: string[] }} o
  */
 export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false, chromeArgs = [] } = {}) {
-  if (!existsSync(chromePath)) throw new Error(`no browser at ${chromePath}; pass --chrome <path>`);
+  if (!existsSync(chromePath)) throw new Fault(`no browser at ${chromePath}; pass --chrome <path>`);
   const profile = mkdtempSync(join(tmpdir(), "analysis-capture-"));
   // Chrome on Linux leaves folders of its own in the temp folder, so it gets one that goes with the profile.
   const temp = join(profile, "tmp");
@@ -168,7 +219,7 @@ export async function openBrowser({ chromePath = CHROME_DEFAULT, headed = false,
 /** Run an expression in the page and return its value. */
 export async function evaluateIn(cdp, expression) {
   const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(`page read failed: ${r.exceptionDetails.text}`);
+  if (r.exceptionDetails) throw new Fault("the page threw an error while it was read", JSON.stringify(r.exceptionDetails));
   return r.result.value;
 }
 
@@ -177,7 +228,8 @@ export async function evaluateIn(cdp, expression) {
  * every `/api/` request inside the browser, so against the real app nothing reaches its server.
  *
  * @param {{ appOrigin: string, ticker: string, chromePath?: string, headed?: boolean, timeoutMs?: number, chromeArgs?: string[], stub?: (method: string, pathname: string) => { status: number, type: string, body: string } }} o
- * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object }>}
+ * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object, pageError: Error | null }>}
+ *   `pageError` is the error itself: saidOf() makes it fit to print
  */
 export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
   const { cdp, close } = await openBrowser({ chromePath, headed, chromeArgs });
@@ -185,6 +237,7 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     let admissions = 0;
     let requestId = null;
     let status = null;
+    let challenged = false;
     let finished = false;
     let failed = null;
     let reached = 0;
@@ -207,7 +260,10 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
       // An `/api/` answer without the mark came from a server: the stub did not hold.
       if (stub && method === "Network.responseReceived" && new URL(p.response.url).pathname.startsWith("/api/") && !Object.keys(p.response.headers).some((h) => h.toLowerCase() === "x-rehearsal")) reached++;
       if (p.requestId !== requestId || requestId === null) return;
-      if (method === "Network.responseReceived") status = p.response.status;
+      if (method === "Network.responseReceived") {
+        status = p.response.status;
+        challenged = Object.entries(p.response.headers).some(([h, v]) => h.toLowerCase() === "cf-mitigated" && v === "challenge");
+      }
       if (method === "Network.loadingFinished") finished = true;
       if (method === "Network.loadingFailed") failed = p.errorText;
     });
@@ -230,10 +286,10 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
 
     await until("the analysis request", () => requestId, { timeoutMs: 60_000 });
     await until("the analysis to finish", () => finished || failed, { timeoutMs });
-    if (failed) throw new Error(`the analysis request failed: ${failed}`);
+    if (failed) throw new Fault(`the analysis request failed: ${/^net::ERR_[A-Z0-9_]+$/.test(failed) ? failed : "no network error named"}`, failed);
     const got = await cdp.send("Network.getResponseBody", { requestId });
     const body = got.base64Encoded ? Buffer.from(got.body, "base64").toString("utf8") : got.body;
-    if (status !== 200) throw new Error(`the analysis request answered ${status}: ${body.slice(0, 200)}`);
+    if (status !== 200) throw refusedAnswer({ status, challenged, body });
 
     // The response is kept even if the page never settles: it is what was paid for.
     let page = "";
@@ -246,10 +302,10 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
       ({ page, sections } = await evaluate(READ_PAGE));
       for (const h of ["near", "mid", "far"]) horizons[h] = await evaluate(openCard(h));
     } catch (e) {
-      pageError = e.message;
+      pageError = e;
       ({ page, sections } = await evaluate(READ_PAGE).catch(() => ({ page: "", sections: {} })));
     }
-    if (reached) throw new Error(`${reached} request(s) reached the app's server in a run that must reach none`);
+    if (reached) throw new Fault(`${reached} request(s) reached the app's server in a run that must reach none`);
     return { url: url.href, body, page, sections, horizons, pageError };
   } finally {
     await close();

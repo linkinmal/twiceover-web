@@ -153,6 +153,8 @@ describe("a stock page's record", () => {
     ["one in full-width letters", (r) => (r.macro[0].text = "\uFF22\uFF55\uFF59 now."), /not text/],
     ["one with a loose accent in it", (r) => (r.macro[0].text = "Bu\u0332y now."), /not text/],
     ["one in circled letters", (r) => (r.macro[0].text = "\u24B7\u24E4\u24E8 now."), /banned term/],
+    ["one in circled letters with a trade mark after it", (r) => (r.macro[0].text = "\u24B7\u24E4\u24E8™ now."), /banned term/],
+    ["words in a figure's place that the shape lets by", (r) => (r.technicals.rsi = "$-$14K"), /technicals hold a figure that is not one/],
     ["one with a unit's sign for two of its letters", (r) => (r.macro[0].text = "We reco\u339Cend it."), /banned term/],
     ["one in bracketed letters", (r) => (r.macro[0].text = "\u249D\u24B0\u24B4 now."), /not text/],
     ["one in boxed letters", (r) => (r.macro[0].text = "\u{1F171}\u{1F184}\u{1F188} now."), /not text/],

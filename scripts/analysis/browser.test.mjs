@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHROME_DEFAULT, evaluateIn, openBrowser } from "./browser.mjs";
+import { createServer } from "node:http";
+import { saidOf } from "../../src/analysis/fault.mjs";
+import { ADMISSION_PATH, CHROME_DEFAULT, evaluateIn, openBrowser, readAnalysis, refusedAnswer } from "./browser.mjs";
 
 const fake = fileURLToPath(new URL("../../test-fixtures/analysis/fake-browser.mjs", import.meta.url));
 const chrome = [CHROME_DEFAULT, "/usr/bin/google-chrome"].find((p) => existsSync(p));
@@ -84,5 +86,59 @@ describe("closing the browser", () => {
       process.kill(process.pid, ${JSON.stringify(signal)});`;
     expect(spawnSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 20_000 }).signal).toBe(signal);
     await expect.poll(processes, { timeout: 5_000 }).toEqual([]);
+  });
+});
+
+// Security's C1 (stock-analyst-platform#4766): the log and the ledger are public.
+describe("an answer that is not an analysis", () => {
+  it.each([
+    ["the app's own refusal, by its reason", { status: 429, body: '{"ok":false,"reason":"visitor-build-limit"}' }, "answered 429: visitor-build-limit"],
+    ["the app's own refusal, by its error", { status: 400, body: '{"ok":false,"error":"invalid-ticker"}' }, "answered 400: invalid-ticker"],
+    ["a challenge", { status: 403, challenged: true, body: "<html>SECRET</html>" }, "answered 403: a Cloudflare challenge"],
+    ["a page", { status: 502, body: "<html>SECRET</html>" }, "answered 502: not a refusal this code knows"],
+    ["a reason nobody listed", { status: 500, body: '{"reason":"SECRET","error":"SECRET"}' }, "answered 500: not a refusal this code knows"],
+    ["nothing", { status: 500, body: "null" }, "answered 500: not a refusal this code knows"],
+  ])("is named, and not repeated: %s", (_name, answer, said) => {
+    const e = refusedAnswer(answer);
+    expect.soft(e.message).toBe(`the analysis request ${said}`);
+    expect.soft(e.detail, "kept for the raw capture's folder").toBe(answer.body);
+  });
+
+  it("nor is an error the page throws while it is read", async () => {
+    const cdp = { send: async () => ({ exceptionDetails: { text: "Uncaught (in promise) Error: SECRET" } }) };
+    const e = await evaluateIn(cdp, "1").catch((x) => x);
+    expect.soft(e.message).toBe("the page threw an error while it was read");
+    expect.soft(e.detail).toContain("SECRET");
+  });
+});
+
+// As above, the real Chrome is for a pull request's own checks.
+describe.skipIf(!chrome || ["push", "schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME))("a whole read in the real Chrome", { timeout: 90_000 }, () => {
+  /** A page that asks for its analysis, and an app that answers with `status` and `body`. */
+  const readFrom = async ({ status, body, script = "" }) => {
+    const app = createServer((req, res) => {
+      if (req.url === ADMISSION_PATH) return res.writeHead(status, { "content-type": "application/json" }).end(body);
+      res.writeHead(200, { "content-type": "text/html" }).end(`<main>SECRET</main><script>${script}; fetch(${JSON.stringify(ADMISSION_PATH)}, { method: "POST" })</script>`);
+    });
+    await new Promise((r) => app.listen(0, "127.0.0.1", r));
+    try {
+      return await readAnalysis({ appOrigin: `http://127.0.0.1:${app.address().port}`, ticker: "EXMP", chromePath: chrome, timeoutMs: 20_000 });
+    } finally {
+      app.closeAllConnections();
+      app.close();
+    }
+  };
+
+  it("a refusal leaves the answer's text out of what is said", async () => {
+    const e = await readFrom({ status: 503, body: "SECRET" }).catch((x) => x);
+    expect.soft(saidOf(e)).toBe("the analysis request answered 503: not a refusal this code knows");
+    expect.soft(e.detail).toBe("SECRET");
+  });
+
+  it("a page that throws keeps the answer that was paid for, and leaves its own words out", async () => {
+    const got = await readFrom({ status: 200, body: '{"kind":"done"}', script: "document.querySelector = () => { throw new Error('SECRET') }" });
+    expect.soft(got.body).toBe('{"kind":"done"}');
+    expect.soft(saidOf(got.pageError)).toBe("the page threw an error while it was read");
+    expect.soft(got.pageError.detail).toContain("SECRET");
   });
 });

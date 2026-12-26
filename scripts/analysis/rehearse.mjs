@@ -15,13 +15,15 @@
  * server and nothing is spent. It fails if one `/api/` answer comes from the server.
  */
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { main as trimMain } from "./trim.mjs";
+import { Fault, saidOf } from "../../src/analysis/fault.mjs";
 import { CHROME_DEFAULT, readAnalysis } from "./browser.mjs";
+import { keepCapture } from "./capture.mjs";
+import { main as trimMain } from "./trim.mjs";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "../..");
 export const FIXTURE = join(root, "test-fixtures/analysis/EXMP.admission.ndjson");
@@ -62,7 +64,7 @@ export function server(dist, stream) {
 
 /** Against a local build (`dist`), or against a deployed app (`live`) with every `/api/` call answered in the browser. */
 export async function rehearse({ dist, live, out, chromePath = CHROME_DEFAULT, stream = readFileSync(FIXTURE, "utf8"), read = readAnalysis, log = console.log }) {
-  if (!live && !existsSync(join(dist, "index.html"))) throw new Error(`no built app at ${dist}`);
+  if (!live && !existsSync(join(dist, "index.html"))) throw new Fault(`no built app at ${dist}`);
   const s = live ? null : server(dist, stream);
   if (s) await new Promise((r) => s.listen(0, "127.0.0.1", r));
   try {
@@ -75,11 +77,9 @@ export async function rehearse({ dist, live, out, chromePath = CHROME_DEFAULT, s
     });
     const at = "2027-01-04T19:13:00.000Z";
     const dir = join(out, "captures", EXMP.ticker, at.replace(/[:.]/g, "-"));
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "admission.ndjson"), got.body);
-    writeFileSync(join(dir, "screen.json"), JSON.stringify({ ticker: EXMP.ticker, capturedAt: at, url: got.url, page: got.page, sections: got.sections, horizons: got.horizons, pageError: got.pageError }, null, 1) + "\n");
+    const pageError = keepCapture(dir, { ticker: EXMP.ticker, at, got });
     log(`Captured the rehearsal into ${dir}`);
-    if (got.pageError) throw new Error(`the page text is incomplete: ${got.pageError}`);
+    if (pageError) throw new Fault(`the page text is incomplete: ${pageError}`);
     trimMain(["--ticker", EXMP.ticker, "--captures", join(out, "captures"), "--out", join(out, "records")], { stocks: [EXMP], log });
     return { dir, record: JSON.parse(readFileSync(join(out, "records", "EXMP.json"), "utf8")) };
   } finally {
@@ -95,7 +95,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   rehearse({ ...(a.live ? { live: "https://app.twiceover.io" } : { dist: resolve(a["app-dist"]) }), out: a.out ? resolve(a.out) : mkdtempSync(join(tmpdir(), "analysis-rehearsal-")), chromePath: a.chrome }).catch((e) => {
-    console.error(`Rehearse: ${e.message}`);
+    console.error(`Rehearse: ${saidOf(e)}`);
     process.exit(1);
   });
 }

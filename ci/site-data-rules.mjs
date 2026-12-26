@@ -199,7 +199,7 @@ export function recordFailures(file, record, stocks = STOCKS) {
     // What is refused is named by its place. Its words are not repeated into a log.
     if (banned) out.push(`${file}: ${at} holds a banned term`);
     const reason = contactReason(sentence) ?? barredReason(sentence);
-    if (reason) out.push(`${file}: ${at} ${reason.replace(/\(.*\)|"[^"]*"/g, "").trim()}`);
+    if (reason) out.push(`${file}: ${at} ${reason}`);
   }
   try {
     checkRecord(file, record, stocks);
