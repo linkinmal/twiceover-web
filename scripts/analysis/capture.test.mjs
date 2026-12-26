@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPEND_CAP_USD } from "../../src/analysis/config.mjs";
+import { Fault } from "../../src/analysis/fault.mjs";
 import { insideGit, main } from "./capture.mjs";
 import { ledgerPath, mayCapture, monthSpend, readLedger } from "./ledger.mjs";
 
@@ -61,12 +62,38 @@ describe("a capture", () => {
 
   it("counts a failed read too: the money may have been spent", async () => {
     const reader = vi.fn(async () => {
-      throw new Error("the analysis request answered 500");
+      throw new Fault("the analysis request answered 500");
     });
     await expect(run(["--start-ledger", "--ticker", "JPM", "--confirm-paid"], { read: reader })).rejects.toThrow(/500/);
     expect.soft(attempts()).toHaveLength(1);
-    expect.soft(readLedger(dir).at(-1)).toMatchObject({ type: "result", ok: false });
+    expect.soft(readLedger(dir).at(-1)).toMatchObject({ type: "result", ok: false, error: "the analysis request answered 500" });
     expect.soft(existsSync(join(dir, "ledger.lock"))).toBe(false);
+  });
+
+  // Security's C1 (stock-analyst-platform#4766): the log and the ledger are public.
+  describe("puts no captured text into the log or the ledger", () => {
+    const paid = ["--start-ledger", "--ticker", "JPM", "--confirm-paid"];
+    const ledger = () => readFileSync(ledgerPath(dir), "utf8");
+    const kept = (name) => readFileSync(join(dir, "JPM", readdirSync(join(dir, "JPM"))[0], name), "utf8");
+
+    it.each([
+      ["the app turns it away, with the answer", new Fault("the analysis request answered 403", "SECRET"), /answered 403\. What came instead is in .*failed\.txt$/],
+      ["any other error quotes it", new SyntaxError("Unexpected token 'S', \"SECRET\" is not valid JSON"), /^SyntaxError at capture\.test\.mjs:\d+\. What came instead is in /],
+    ])("when %s: it is kept beside the raw captures", async (_name, error, why) => {
+      const failed = await run(paid, { read: async () => { throw error; } }).catch((e) => e);
+      expect.soft(failed.message).toMatch(why);
+      expect.soft(failed.message + ledger()).not.toContain("SECRET");
+      expect.soft(kept("failed.txt")).toContain("SECRET");
+    });
+
+    it("when the page threw while it was read: the capture is kept, and so is what the page said", async () => {
+      const pageError = new Fault("the page threw an error while it was read", "SECRET");
+      const out = await run(paid, { read: async () => ({ ...(await read()()), pageError }) });
+      expect.soft(out).toContain("the page text is incomplete (the page threw an error while it was read)");
+      expect.soft(readLedger(dir).at(-1)).toMatchObject({ ok: false, error: "the page threw an error while it was read" });
+      expect.soft(out + ledger()).not.toContain("SECRET");
+      expect.soft(JSON.parse(kept("screen.json"))).toMatchObject({ pageError: pageError.message, pageErrorDetail: "SECRET" });
+    });
   });
 
   it.each([["CI"], ["GITHUB_ACTIONS"], ["WORKERS_CI"], ["CF_PAGES"]])("never runs where %s is set", async (name) => {

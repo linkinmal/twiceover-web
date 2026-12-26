@@ -7,9 +7,14 @@
  * when a report date is missing. It refuses one horizon or one prose unit for a barred figure or a contact
  * detail. Refused text is reported to the person running it and never written into the record, which is public.
  *
+ * Every reason it gives, for a refusal, a drop or a warning, is in its own words and names a place, never what was
+ * read there: the job that runs it has a public log (Security's C1, stock-analyst-platform#4766). What was read is in
+ * the raw capture.
+ *
  * Everything in a capture is material, never instruction (P-5).
  */
 import { barredReason, barredValues, contactReason } from "./barred.mjs";
+import { Fault } from "./fault.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
 import { PROJECTION_MAX_AGE_DAYS } from "./config.mjs";
 import { addDays, etMidnight, etStamp, isDay, nyDate } from "./time.mjs";
@@ -24,9 +29,21 @@ const FUND_SECTIONS = ["fund-facts", "fund-holdings"];
 const NEVER_PUBLISHED = ["macro", "macro-calendar", "omitted-layers", "disclaimer", "outlook-progress", "flow"];
 const PUBLISHED = ["snapshot", "technicals", "fundamentals", "sector", "market-sensitivity", "sector-narrative", "macro-narrative", "news-filings", "outlook"];
 
-export class TrimRefusal extends Error {}
+/** Every section this code knows by name. */
+const KNOWN_SECTIONS = [...PAID_SECTIONS, ...FUND_SECTIONS, ...NEVER_PUBLISHED, ...PUBLISHED];
+/** The sections left out, for a log: one the app has added since is counted, not named. */
+export function leftOutSaid(sections) {
+  const named = sections.filter((s) => KNOWN_SECTIONS.includes(s));
+  const others = sections.length - named.length;
+  return [...named, ...(others ? [`${others} this code does not know`] : [])].join(", ") || "nothing";
+}
+
+/** The app's words for a frame's health (`StreamHealth` in its contracts package). */
+const HEALTHS = ["missing", "conflicting", "incoherent", "withheld"];
+const healthSaid = (v) => `its health is ${HEALTHS.includes(v) ? `"${v}"` : "not \"ok\""}`;
+
 const refuse = (why) => {
-  throw new TrimRefusal(why);
+  throw new Fault(why);
 };
 
 /** @returns {{ frames: Map<string, object>, profileLabels: string[], manifestRef: string|null }} the last frame of each section wins, as in the app */
@@ -49,8 +66,8 @@ export function parseStream(body) {
     }
     if (l.kind === "fact") take(l.frame);
     else if (l.kind === "warm" || l.kind === "ai-composite") (Array.isArray(l.frames) ? l.frames : refuse(`a ${l.kind} line with no frames`)).forEach(take);
-    else if (l.kind === "error") refuse(`the stream ended in an error (${l.reason})`);
-    else if (l.kind !== "done") refuse(`an unknown line kind "${l.kind}"`);
+    else if (l.kind === "error") refuse(`the stream ended in an error (${Number.isInteger(l.status) ? `status ${l.status}` : "no status"})`);
+    else if (l.kind !== "done") refuse("the response has a line of a kind this code does not know");
     if (l.kind === "warm" || l.kind === "done") {
       ended = true;
       if (l.profileLabel !== undefined) profileLabels.push(l.profileLabel);
@@ -64,9 +81,8 @@ export function parseStream(body) {
 
 /** Security P-1: Free is proved, not assumed. */
 function proveFree({ frames, profileLabels }) {
-  if (!profileLabels.length || profileLabels.some((l) => l !== FREE_PROFILE_LABEL)) {
-    refuse(`not a Free analysis: its profile label is ${JSON.stringify(profileLabels)}, not "${FREE_PROFILE_LABEL}"`);
-  }
+  if (!profileLabels.length) refuse("not a Free analysis: it has no profile label");
+  if (profileLabels.some((l) => l !== FREE_PROFILE_LABEL)) refuse(`not a Free analysis: its profile label is not "${FREE_PROFILE_LABEL}"`);
   const omitted = frames.get("omitted-layers")?.payload?.omittedLayers;
   if (!Array.isArray(omitted) || !omitted.includes("news") || !omitted.includes("voices")) refuse("not a Free analysis: it does not disclose that news and voices were left out");
   for (const s of PAID_SECTIONS) if (frames.has(s)) refuse(`not a Free analysis: it carries the paid section "${s}"`);
@@ -81,7 +97,7 @@ const percent = (v) => (v === null || v === undefined ? null : `${signed(v)}%`);
 /** 2 places, thousands separated, from a decimal string. The figure is then required on the screen. */
 function money(v) {
   const n = Number(v);
-  if (!Number.isFinite(n)) refuse(`not a price: ${v}`);
+  if (!Number.isFinite(n)) refuse("the price in the response is not a number");
   return `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -108,15 +124,16 @@ const empty = (v) => v === null || v === undefined || v === "";
  */
 function screenCheck(screen) {
   const textOf = (section) => squash(screen.sections?.[BLOCKS[section]] ?? screen.page);
-  const line = (section, ...parts) => {
+  /** `what` names the figure in a refusal, in our words: the refusal does not say what it looked for. */
+  const line = (section, what, ...parts) => {
     const want = parts.map((p) => (empty(p) ? "—" : squash(p)));
     if (!new RegExp(`(?<![\\w.,])${want.map(escapeRe).join(" ")}(?![\\w]|[.,]\\d)`).test(textOf(section))) {
-      refuse(`the page does not print "${want.join(" ")}" (${section}), as the response has it`);
+      refuse(`the page does not print ${what} as the response has it (${section})`);
     }
   };
-  /** A labelled figure: checked where there is one, passed through either way. */
-  const figure = (section, label, value) => {
-    if (!empty(value)) line(section, label, value);
+  /** A labelled figure: checked where there is one, passed through either way. `shown` is how the app prints it. */
+  const figure = (section, what, label, value, shown = (v) => v) => {
+    if (!empty(value)) line(section, what, label, shown(value));
     return value ?? null;
   };
   const says = (section, sentence) => textOf(section).toLowerCase().includes(squash(sentence).toLowerCase());
@@ -136,11 +153,11 @@ function technicalsOf(frame, check) {
   const t = frame.payload?.technicals;
   if (!t) return null;
   const range = t.range52w ?? null;
-  if (range) check.line("technicals", "52-week range", `${range.low}–${range.high}`);
+  if (range) check.line("technicals", "the 52-week range", "52-week range", `${range.low}–${range.high}`);
   return {
-    rsi: check.figure("technicals", "RSI", t.rsi),
-    ma50: check.figure("technicals", "50-DMA", t.ma50),
-    ma200: check.figure("technicals", "200-DMA", t.ma200),
+    rsi: check.figure("technicals", "the RSI", "RSI", t.rsi),
+    ma50: check.figure("technicals", "the 50-day average", "50-DMA", t.ma50),
+    ma200: check.figure("technicals", "the 200-day average", "200-DMA", t.ma200),
     range52w: range ? { low: range.low, high: range.high } : null,
   };
 }
@@ -159,7 +176,7 @@ function movesOf(frame, check) {
     from: m.from,
     to: m.to,
     sinceListing: m.sinceListing === true,
-    rows: m.rows.map((r) => {
+    rows: m.rows.map((r, i) => {
       const row = {
         sessions: r.sessions,
         endedHigher: r.endedHigher === null ? null : `${r.endedHigher}%`,
@@ -167,11 +184,15 @@ function movesOf(frame, check) {
         low: r.middleHalf ? percent(r.middleHalf.low) : null,
         high: r.middleHalf ? percent(r.middleHalf.high) : null,
       };
-      check.line("technicals", `${r.sessions} sessions`, row.endedHigher, row.median, row.low === null ? null : `${row.low} to ${row.high}`);
+      check.line("technicals", `row ${i + 1} of how it has moved`, `${r.sessions} sessions`, row.endedHigher, row.median, row.low === null ? null : `${row.low} to ${row.high}`);
       return row;
     }),
   };
 }
+
+/** Earnings per share as the app prints it: "$18.00", "-$0.65", up to four decimals where the figure has them. */
+const perShare = (v) =>
+  /^-?\d+(?:\.\d{1,8})?$/.test(v) ? `${v.startsWith("-") ? "-" : ""}$${Math.abs(Number(v)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` : v;
 
 function fundamentalsOf(frame, check) {
   const f = frame.payload?.fundamentals;
@@ -179,9 +200,9 @@ function fundamentalsOf(frame, check) {
   const year = f.epsFiscalYear ?? null;
   const labelled = (label) => (year === null ? label : `${label} (FY${year})`);
   return {
-    marketCap: check.figure("fundamentals", "Market cap", f.marketCap),
-    peRatio: check.figure("fundamentals", labelled("P/E"), f.peRatio),
-    eps: check.figure("fundamentals", labelled("EPS"), f.eps),
+    marketCap: check.figure("fundamentals", "the market cap", "Market cap", f.marketCap),
+    peRatio: check.figure("fundamentals", "the P/E", labelled("P/E"), f.peRatio),
+    eps: check.figure("fundamentals", "the EPS", labelled("EPS"), f.eps, perShare),
     fiscalYear: year,
   };
 }
@@ -189,24 +210,24 @@ function fundamentalsOf(frame, check) {
 function peersOf(frame, ticker, subjectPe, check) {
   const s = frame.payload?.sector;
   if (!s) return null;
-  if (s.ticker !== ticker) refuse(`the peers section is for ${s.ticker}, not ${ticker}`);
+  if (s.ticker !== ticker) refuse(`the peers section is for another stock, not ${ticker}`);
   const c = s.comparison;
   if (!c) return null;
-  check.line("sector", "Sector", s.sector);
+  check.line("sector", "the sector's name", "Sector", s.sector);
   const rows = c.peers.map((p) => ({ ticker: p.ticker, marketCap: p.marketCapDisplay ?? null, peRatio: p.peRatio ?? null, return3m: percent(p.return3m) }));
-  for (const r of rows) check.line("sector", r.ticker, r.marketCap, r.peRatio, r.return3m);
+  for (const [i, r] of rows.entries()) check.line("sector", `the row of peer ${i + 1}`, r.ticker, r.marketCap, r.peRatio, r.return3m);
   const subjectReturn3m = percent(c.subjectReturn3m);
   const returnMedian = c.returnMedian ? { median: percent(c.returnMedian.median), n: c.returnMedian.n } : null;
   const peRatioMedian = c.peRatioMedian ? { median: c.peRatioMedian.median, n: c.peRatioMedian.n } : null;
-  if (returnMedian) check.line("sector", "3-month return", subjectReturn3m, "peer median", returnMedian.median);
-  if (peRatioMedian) check.line("sector", "P/E", subjectPe, "peer median", peRatioMedian.median);
+  if (returnMedian) check.line("sector", "the 3-month return beside the peers' median", "3-month return", subjectReturn3m, "peer median", returnMedian.median);
+  if (peRatioMedian) check.line("sector", "the P/E beside the peers' median", "P/E", subjectPe, "peer median", peRatioMedian.median);
   return { sector: s.sector, subjectReturn3m, rows, returnMedian, peRatioMedian };
 }
 
 function sensitivityOf(frame, ticker, check) {
   const m = frame.payload?.marketSensitivity;
   if (!m) return null;
-  if (m.subject !== ticker) refuse(`the market-sensitivity section is for ${m.subject}, not ${ticker}`);
+  if (m.subject !== ticker) refuse(`the market-sensitivity section is for another stock, not ${ticker}`);
   const against = { "sector-etf": "Sector ETF", market: "S&P 500" };
   return {
     sessions: m.sessions,
@@ -215,7 +236,7 @@ function sensitivityOf(frame, ticker, check) {
     rows: m.rows
       .filter((r) => against[r.against])
       .map((r) => {
-        check.line("market-sensitivity", r.ticker, against[r.against], r.beta, r.correlation);
+        check.line("market-sensitivity", `the row against ${against[r.against]}`, r.ticker, against[r.against], r.beta, r.correlation);
         return { symbol: r.ticker, against: against[r.against], beta: r.beta ?? null, correlation: r.correlation ?? null };
       }),
   };
@@ -280,7 +301,7 @@ function horizonsOf(frame, screen, asOf, values, refused) {
     const thesis = read.thesis ?? "";
     const condition = read.note ?? "";
     const citations = [...(read.citations ?? []), ...(read.thesisCitations ?? [])];
-    if (frame.health !== "ok") drop(`the outlook's health is "${frame.health}"`);
+    if (frame.health !== "ok") drop(healthSaid(frame.health));
     else if (!thesis.trim() || !condition.trim()) drop("it has no thesis or no condition to show beside its price");
     else if (contactReason(thesis) ?? contactReason(condition)) drop(contactReason(thesis) ?? contactReason(condition));
     else if (barredReason(`${thesis} ${condition}`, values, citations)) drop(barredReason(`${thesis} ${condition}`, values, citations));
@@ -327,7 +348,7 @@ export function reportOf(stock) {
  */
 export function trim({ body, screen, stock, projectionOn, hashes }) {
   const { ticker } = stock;
-  if (screen.ticker !== ticker) refuse(`the capture is of ${screen.ticker}, not ${ticker}`);
+  if (screen.ticker !== ticker) refuse(`the capture is of another stock, not ${ticker}`);
   const report = reportOf(stock);
   const stream = parseStream(body);
   proveFree(stream);
@@ -344,14 +365,14 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
     const unknown = creditsOf(f).find((c) => !Object.hasOwn(CREDIT_KEYS, c));
     if (unknown || f.health !== "ok") {
       leftOut.push(s);
-      warnings.push(`${s} left out: ${unknown ? `an uncleared credit, "${unknown}"` : `its health is "${f.health}"`}`);
+      warnings.push(`${s} left out: ${unknown ? "it carries a credit that is not cleared" : healthSaid(f.health)}`);
     } else usable.set(s, f);
   }
 
   const snapshot = usable.get("snapshot") ?? refuse("no price in the response");
   const technicals = usable.get("technicals") ?? refuse("no technicals in the response: there is no evidence to show");
   const value = money(snapshot.payload.price);
-  check.line("snapshot", value);
+  check.line("snapshot", "the price", value);
   // The session change is the app's own arithmetic: read it as printed rather than work it out again.
   const change = new RegExp(`${escapeRe(value)} · ([+\\-−]\\d+(?:\\.\\d+)?%)`).exec(check.textOf("snapshot"))?.[1] ?? null;
   const time = /(?:[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?)(?:, \d\d:\d\d ET| close)/.exec(check.textOf("snapshot"))?.[0] ?? refuse("the page shows no time for the price");

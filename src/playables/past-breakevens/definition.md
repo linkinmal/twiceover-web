@@ -66,7 +66,11 @@ The count is made only when all of this holds, checked in this order; otherwise 
 - Under every count: "Each past move is laid on today's price. Options were priced differently before those reports, so this does not say how this trade would have done then. Breakevens apply at expiration."
 - A stock just picked, before its trade is typed: "How `SOFI` moved after its last `4` reports. Type `SOFI`'s price and your trade to see your breakevens over them."
 
-Notes about the report date (not yet in the count; not announced on the day it was checked, for 14 days after; may have reported again; or only "Check that your options expire after its next report.") come from the shared module as they are, under the sentence.
+Notes about the report date come from the shared module as they are, under the sentence, whether there is a count or not:
+
+- **A report is not in the count yet**: its announced date is today or past and its move is not in, or it is listed and its move is still waited for. "The `14 January` report is not in this count yet." Then, on that report's own day, "If it is already out, check that your options expire after the next one.", whatever time the company gave; and on a later day, "Check that your options expire after the next one." The second sentence is left out when the company has announced the date of the report after it, because *Too early* checks that date.
+- **No date is announced**, one of: "`Delta` may have reported again since `9 October`. Check that your options expire after its next report.", from 358 days after the oldest of its four reports; "On `22 December`, `Delta` had not announced its next report date. Check that your options expire after that report.", for 14 days after the day that was checked; otherwise "Check that your options expire after its next report."
+- **The next report is announced and still ahead:** none.
 
 ## The trade line
 
@@ -95,7 +99,12 @@ Every box is judged on its own, as far as the boxes it is compared with are fill
 | Price per share at or above the stock price | "Type the price for one share, like 1.50." |
 | Price per share (below the stock's) that leaves a breakeven at or below $0 | "This leaves no breakeven. Check the price." |
 
-**Is that per share?** For the four spreads and the condor, when the price per share is more than a tenth of the stock price, the page adds under that box: "Is that per share? A 1.50 credit is typed 1.50, not 150." It hides nothing: the count stays. A typed price of $0.004, which rounds to nothing, is under $0.01 and refused.
+**Is that per share?** The page adds under that box "Is that per share? A price of 1.50 is typed 1.50, not 150." when the price per share is more than:
+
+- for the four spreads and the condor, a tenth of the stock price;
+- for a long call and a long put, a quarter of the stock price, after taking off what the option is already in the money by (stock price − strike for a call, strike − stock price for a put, and nothing when that is below zero).
+
+Exactly a tenth or a quarter is not asked. A straddle is never asked. It hides nothing: the count stays. A typed price of $0.004, which rounds to nothing, is under $0.01 and refused.
 
 **Picking another stock** empties the price, the date, the strikes and the price per share, and shows its moves alone. **Picking another trade** empties the strikes and the price per share, keeps the date and the stock price the reader typed (while the price is still ours it is emptied too, and so is the date unless the reader set it), and shows the moves alone until the new trade is complete. A reload returns the opening example.
 

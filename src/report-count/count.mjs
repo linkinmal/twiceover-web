@@ -42,7 +42,7 @@ export const KINDS = Object.freeze(
 const CHECK_HOLDS_DAYS = 14;
 /** A company with no announced date may have reported from a week before a year after the oldest of four. */
 const DUE_AGAIN_DAYS = 358;
-const PER_SHARE_HINT = "Is that per share? A 1.50 credit is typed 1.50, not 150.";
+const PER_SHARE_HINT = "Is that per share? A price of 1.50 is typed 1.50, not 150.";
 
 const LIMIT = 1_000_000;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -69,24 +69,33 @@ export function reportNotYetIn(stock, today) {
   return stock.reports.find((r) => r.pending)?.date ?? (next && today >= next.date ? next.date : null);
 }
 
-/** What a trader has to check about the report dates: one or two sentences, or none. The one about a report
- * not in the count, when there is one, is first. */
+/**
+ * What a trader has to check about the report dates: one or two sentences, or none. The one about a report not in the
+ * count, when there is one, is first.
+ *
+ * On that report's day nobody here knows whether it is out, whatever time the company gave. Once it is, this trade's
+ * report is the one after it, whose date is not known unless it was announced (PM, 26 December,
+ * stock-analyst-platform#4764).
+ */
 function notesFor(stock, today) {
-  const notes = [];
   const name = stock.short ?? stock.company;
   const next = nextReport(stock);
   const notIn = reportNotYetIn(stock, today);
-  if (notIn) notes.push(`The ${dayMonth(notIn)} report is not in this count yet.`);
-  if (next) return notes;
+  if (notIn) {
+    const missing = `The ${dayMonth(notIn)} report is not in this count yet.`;
+    // The date after it is announced, and "too-early" checks the trade against that one.
+    if (next?.date > notIn) return [missing];
+    return [missing, today === notIn ? "If it is already out, check that your options expire after the next one." : "Check that your options expire after the next one."];
+  }
+  if (next) return [];
   const checkedOn = stock.next?.announced ? null : stock.next?.checkedOn;
   if (stock.reports[3] && today >= addDays(stock.reports[3].date, DUE_AGAIN_DAYS)) {
-    notes.push(`${name} may have reported again since ${dayMonth(stock.reports[0].date)}. Check that your options expire after its next report.`);
-  } else if (checkedOn && today <= addDays(checkedOn, CHECK_HOLDS_DAYS)) {
-    notes.push(`On ${dayMonth(checkedOn)}, ${name} had not announced its next report date. Check that your options expire after that report.`);
-  } else {
-    notes.push("Check that your options expire after its next report.");
+    return [`${name} may have reported again since ${dayMonth(stock.reports[0].date)}. Check that your options expire after its next report.`];
   }
-  return notes;
+  if (checkedOn && today <= addDays(checkedOn, CHECK_HOLDS_DAYS)) {
+    return [`On ${dayMonth(checkedOn)}, ${name} had not announced its next report date. Check that your options expire after that report.`];
+  }
+  return ["Check that your options expire after its next report."];
 }
 
 /**
@@ -130,6 +139,22 @@ export function words(r, { breakevens = false } = {}) {
   }
 }
 
+/** How far a single option is already in the money, for the kinds that are one option. */
+const inTheMoney = { "long-call": (price, strike) => price - strike, "long-put": (price, strike) => strike - price };
+
+/**
+ * Whether a price per share looks like the price of a contract (PM, 26 December, stock-analyst-platform#4764): over a
+ * tenth of the stock's for a spread or a condor, and over a quarter for a single option, less what it is in the money
+ * by, since a long-dated option honestly costs more. Not asked of a straddle: a contract's price there is nearly always
+ * over the stock's, which is refused, and the question would mostly reach honest long-dated ones.
+ */
+function looksPerContract(trade, kind, price) {
+  const net = micro(trade.net);
+  if (kind.spread) return net * 10 > micro(price);
+  const deep = inTheMoney[trade.kind];
+  return Boolean(deep) && (net - Math.max(0, deep(micro(price), micro(trade.strikes[0])))) * 4 > micro(price);
+}
+
 /** The trade's breakevens in cents, lowest first, and what the form of the trade says about them. */
 function readTrade(trade, price) {
   if (!Object.hasOwn(KINDS, trade.kind)) return { field: "kind" };
@@ -148,7 +173,7 @@ function readTrade(trade, price) {
   const bes = kind.breakevens(strikes.map(micro), micro(net)).map(cents);
   // A price per share of nothing, or one as large as the stock's, or one that leaves a breakeven at or below zero.
   if (cents(micro(net)) === 0 || micro(net) >= micro(price) || bes.some((b) => b <= 0)) return { kind, bes: null };
-  return { kind, bes, hint: kind.spread && micro(net) * 10 > micro(price) ? PER_SHARE_HINT : null };
+  return { kind, bes, hint: looksPerContract(trade, kind, price) ? PER_SHARE_HINT : null };
 }
 
 /**

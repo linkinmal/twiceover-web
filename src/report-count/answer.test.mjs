@@ -91,8 +91,16 @@ describe("without the figures, once a report may be out", () => {
   const LIST = "The last four JPM reports we have were on 13 Oct, 14 Jul, 14 Apr and 13 Jan 2026.";
   const dates = (more, today) => off({ expiration: "2027-02-19", ...more }, { today }).split("\n")[1];
 
-  it.each(["2027-01-14", "2027-01-20"])("on %s, with the move not added: the reports we have, and which one is not among them", (today) => {
-    expect(dates({}, today)).toBe(`${LIST} The 14 January report is not one of them yet.`);
+  // What to check goes last: before the list, "the next one" would point at nothing (PM, 26 December).
+  it.each([
+    ["2027-01-14", "If it is already out, check that your options expire after the next one."],
+    ["2027-01-20", "Check that your options expire after the next one."],
+  ])("on %s, with the move not added: the reports we have, which one is not among them, and what to check", (today, check) => {
+    expect(dates({}, today)).toBe(`${LIST} The 14 January report is not one of them yet. ${check}`);
+  });
+
+  it("with the figures, the page's two sentences as they are", () => {
+    expect(on({ expiration: "2027-02-19" }, { today: "2027-01-14" })).toContain("\nThe 14 January report is not in this count yet.\nIf it is already out, check that your options expire after the next one.\n");
   });
 
   it("a report still waiting for its move is not listed among the last ones, and the number says how many are", () => {

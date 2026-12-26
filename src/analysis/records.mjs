@@ -29,27 +29,21 @@ export function checkRecord(file, r, stocks) {
   if (stocks && !stocks.some((s) => s.ticker === r.ticker)) bad(file, "its stock is not in src/analysis/stocks.mjs");
   if (!instant(r.asOf) || !instant(r.reportNoticeFrom) || !r.asOfDisplay || !r.company || !r.price?.value) bad(file, "a required field is missing");
   for (const u of [...(r.sectorRegime ?? []), ...(r.macro ?? [])]) {
-    if (!isAllowedLink(u.url)) bad(file, `a link outside the allow-list: ${u.url}`);
+    if (!isAllowedLink(u.url)) bad(file, "a narrative that links outside the allow-list");
     if (!isDay(u.date)) bad(file, "a narrative with no date");
   }
-  for (const row of r.filings?.rows ?? []) if (!isSecLink(row.url) || !isDay(row.date)) bad(file, `a filing that does not link sec.gov with its date: ${row.url}`);
+  for (const row of r.filings?.rows ?? []) if (!isSecLink(row.url) || !isDay(row.date)) bad(file, "a filing that does not link sec.gov with its date");
   if (!Array.isArray(r.credits) || !r.credits.every((c) => Object.hasOwn(CREDITS, c))) bad(file, "a credit src/analysis/credits.mjs does not hold");
   if (r.report && (!isReportSource(r.report.source) || !isDay(r.report.date))) bad(file, "its report date has no source");
   for (const [d, close] of r.chart ?? []) if (!isDay(d) || !Number.isFinite(close)) bad(file, "a price line point that is not a date and a number");
-  const figures = [
-    r.price.value,
-    r.technicals?.rsi,
-    r.technicals?.ma50,
-    r.technicals?.ma200,
-    r.technicals?.range52w?.low,
-    r.technicals?.range52w?.high,
-    r.peers?.subjectReturn3m,
-    r.peers?.returnMedian?.median,
-    ...(r.peers?.rows ?? []).map((x) => x.return3m),
-    ...(r.moves?.rows ?? []).flatMap((x) => [x.low, x.high, x.median, x.endedHigher]),
-  ];
-  const wrong = figures.find((v) => !figure(v));
-  if (wrong !== undefined) bad(file, `a figure that is not one: ${wrong}`);
+  // What is refused is named by its place. Its words are not repeated into a log.
+  const figures = {
+    "price fields": [r.price.value],
+    technicals: [r.technicals?.rsi, r.technicals?.ma50, r.technicals?.ma200, r.technicals?.range52w?.low, r.technicals?.range52w?.high],
+    peers: [r.peers?.subjectReturn3m, r.peers?.returnMedian?.median, ...(r.peers?.rows ?? []).map((x) => x.return3m)],
+    moves: (r.moves?.rows ?? []).flatMap((x) => [x.low, x.high, x.median, x.endedHigher]),
+  };
+  for (const [place, values] of Object.entries(figures)) if (!values.every(figure)) bad(file, `its ${place} hold a figure that is not one`);
   for (const h of r.projection?.horizons ?? []) {
     if (!instant(h.expiresAt) || !isDay(h.date) || !figure(h.price) || !h.price || !h.thesis || !h.condition) bad(file, `the ${h.horizon} projection is incomplete`);
   }

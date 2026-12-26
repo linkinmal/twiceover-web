@@ -66,9 +66,10 @@ export function answerFor(input, { today, link, figures = PAST_REPORTS_FIGURES_O
   const next = nextReport(stock);
   // There is no count here, so a report that is out is not "missing from the count": it is not one of those listed.
   const out = reportNotYetIn(stock, today);
-  const when = next && today < next.date ? [`${stock.symbol} reports on ${dayMonth(next.date, LONG_MONTHS)}${next.timing ? `, ${next.timing}` : ""}.`] : r.notes.slice(out ? 1 : 0);
+  const when = next && today < next.date ? [`${stock.symbol} reports on ${dayMonth(next.date, LONG_MONTHS)}${next.timing ? `, ${next.timing}` : ""}.`] : out ? [] : r.notes;
   const dates = stock.reports.filter((x) => !x.pending).map((x) => x.date);
   const list = `The last ${COUNT_WORDS[dates.length]} ${stock.symbol} reports we have were on ${days(dates)}.`;
-  const after = out ? [`The ${dayMonth(out, LONG_MONTHS)} report is not one of them yet.`] : [];
+  // What to check about it comes after it: before the list, "the next one" would point at nothing.
+  const after = out ? [`The ${dayMonth(out, LONG_MONTHS)} report is not one of them yet.`, ...r.notes.slice(1)] : [];
   return { ok: true, text: [distances, [...when, list, ...after].join(" "), `See how far it moved after each one: ${link}`].join("\n") };
 }

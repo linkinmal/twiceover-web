@@ -3,6 +3,7 @@
  * stock (EXMP): its stream is written by hand to the frame contract, and its screen text is what the real app
  * printed for that stream (scripts/analysis/rehearse.mjs). Nothing in either is licensed data.
  */
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,8 +11,10 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { EXMP } from "../../scripts/analysis/rehearse.mjs";
 import { main as trimMain } from "../../scripts/analysis/trim.mjs";
+import { Fault } from "./fault.mjs";
 import { expiryOf, reportOf, trim } from "./trim.mjs";
 
+const trimScript = fileURLToPath(new URL("../../scripts/analysis/trim.mjs", import.meta.url));
 const fixtures = fileURLToPath(new URL("../../test-fixtures/analysis/", import.meta.url));
 const BODY = readFileSync(join(fixtures, "EXMP.admission.ndjson"), "utf8");
 const SCREEN = JSON.parse(readFileSync(join(fixtures, "EXMP.screen.json"), "utf8"));
@@ -96,17 +99,76 @@ describe("the whole capture is refused", () => {
     ["a fund", { body: BODY + JSON.stringify({ kind: "fact", frame: { section: "fund-facts", health: "ok", payload: {} } }) + "\n" }, /operating companies only/],
     ["an unfinished response", { body: BODY.split("\n").slice(0, 5).join("\n") }, /incomplete/],
     ["a stream that ended in an error", { body: BODY + '{"kind":"error","reason":"synthesis"}\n' }, /ended in an error/],
-    ["a capture of another stock", { screen: { ...SCREEN, ticker: "JPM" } }, /capture is of JPM/],
-    ["a price the page printed differently", { screen: screenSays("$48.20", "$48.25") }, /does not print "\$48\.20"/],
-    ["two averages the page printed the other way round", { screen: screenSays("50-DMA\n46.10", "50-DMA\n41.75") }, /50-DMA 46\.10/],
-    ["a peer's row that does not match", { screen: screenSays("$3.4B\t17.85", "$3.4B\t19.85") }, /PEERB \$3\.4B 17\.85/],
-    ["a moves row that does not match", { screen: screenSays("54%\t+0.6%", "54%\t+6.0%") }, /10 sessions/],
+    ["a capture of another stock", { screen: { ...SCREEN, ticker: "JPM" } }, /capture is of another stock, not EXMP/],
+    ["a price the page printed differently", { screen: screenSays("$48.20", "$48.25") }, /does not print the price/],
+    ["two averages the page printed the other way round", { screen: screenSays("50-DMA\n46.10", "50-DMA\n41.75") }, /does not print the 50-day average/],
+    ["a peer's row that does not match", { screen: screenSays("$3.4B\t17.85", "$3.4B\t19.85") }, /does not print the row of peer 2/],
+    ["a moves row that does not match", { screen: screenSays("54%\t+0.6%", "54%\t+6.0%") }, /does not print row 1 of how it has moved/],
+    ["earnings per share the page printed differently", { screen: screenSays("$2.51", "$2.15") }, /does not print the EPS/],
     ["a date on the outlook that is not the analysis's", { screen: screenSays("as of 4 Jan 2027, 14:12 ET", "as of 3 Jan 2027, 14:12 ET") }, /analysis's own time/],
     ["no source for the next report date", { stock: { ...EXMP, next: { ...EXMP.next, source: null } } }, /no next report date/],
     ["a report source on a host that is not listed", { stock: { ...EXMP, next: { ...EXMP.next, source: "https://example.com/ir" } } }, /no next report date/],
     ["no last report date", { stock: { ...EXMP, last: null } }, /no last report date/],
   ])("%s", (_name, input, why) => {
     expect(() => run(input)).toThrow(why);
+  });
+});
+
+// The app prints it as money since 26 December; the response and the record hold the bare figure.
+describe("earnings per share, as the app prints it", () => {
+  it.each([
+    ["18", "$18.00"],
+    ["-0.65", "-$0.65"],
+    ["0.4175", "$0.4175"],
+    ["1234.5", "$1,234.50"],
+  ])("%s is found as %s", (eps, printed) => {
+    const r = run({ body: frameOf("fundamentals", (f) => (f.payload.fundamentals.eps = eps)), screen: screenSays("$2.51", printed) });
+    expect(r.record.fundamentals.eps).toBe(eps);
+  });
+});
+
+// Security's C1 (stock-analyst-platform#4766): the job that runs the trim has a public log.
+describe("no reason repeats what was captured", () => {
+  const S = "zzSECRETzz";
+  const add = (l) => ({ body: `${BODY}${JSON.stringify(l)}\n` });
+  it.each([
+    ["the reason a stream ended", add({ kind: "error", status: 502, reason: S })],
+    ["a line's kind", add({ kind: S })],
+    ["a profile label", { body: stream((l) => (l.kind === "done" ? { ...l, profileLabel: S } : l)) }],
+    ["another stock's name", { screen: { ...SCREEN, ticker: S } }],
+    ["the price", { body: frameOf("snapshot", (f) => (f.payload.price = S)) }],
+    ["an average", { body: frameOf("technicals", (f) => (f.payload.technicals.ma50 = S)) }],
+    ["the 52-week range", { body: frameOf("technicals", (f) => (f.payload.technicals.range52w.low = S)) }],
+    ["a row of moves", { body: frameOf("technicals", (f) => (f.payload.moveProfile.rows[0].sessions = S)) }],
+    ["earnings per share", { body: frameOf("fundamentals", (f) => (f.payload.fundamentals.eps = S)) }],
+    ["the peers' stock", { body: frameOf("sector", (f) => (f.payload.sector.ticker = S)) }],
+    ["the sector", { body: frameOf("sector", (f) => (f.payload.sector.sector = S)) }],
+    ["a peer", { body: frameOf("sector", (f) => (f.payload.sector.comparison.peers[0].ticker = S)) }],
+    ["the sensitivity's stock", { body: frameOf("market-sensitivity", (f) => (f.payload.marketSensitivity.subject = S)) }],
+    ["a sensitivity row", { body: frameOf("market-sensitivity", (f) => (f.payload.marketSensitivity.rows[0].ticker = S)) }],
+    ["a paragraph the page does not show", { body: frameOf("macro-narrative", (f) => (f.payload.units[0].text = S)) }],
+  ])("when it refuses the capture over %s", (_name, input) => {
+    let said;
+    try {
+      run(input);
+    } catch (e) {
+      said = e;
+    }
+    expect(said).toBeInstanceOf(Fault);
+    expect(said.message).not.toContain(S);
+  });
+
+  it.each([
+    ["a section's health", { body: frameOf("news-filings", (f) => (f.health = S)) }],
+    ["a credit", { body: frameOf("news-filings", (f) => (f.attribution = S)) }],
+    ["a citation", { body: frameOf("outlook", (f) => (f.payload.outlook[0].citations = [{ role: `vix-${S}` }])) }],
+    ["a thesis", withThesis(`The VIX${S} is at 14.`)],
+    ["a filing's link", { body: frameOf("news-filings", (f) => (f.payload.filings[0].url = `https://${S}.example`)) }],
+  ])("when it leaves out a part over %s", (_name, input) => {
+    const { refused, warnings } = run(input);
+    const said = [...refused.map((r) => `${r.section}: ${r.why}`), ...warnings];
+    expect(said).not.toEqual([]);
+    expect(said.join("\n")).not.toContain(S);
   });
 });
 
@@ -150,7 +212,13 @@ describe("prose that may not be published takes its block off, and is never edit
     const r = run({ body });
     expect.soft(horizons(r)).toEqual(["near", "far"]);
     expect.soft(r.record.macro.map((u) => u.source)).toEqual(["Federal Reserve"]);
-    expect.soft(r.refused.map((x) => x.why)).toEqual(["links to a host outside the allow-list", "cites a barred reading (vxvcls-level)"]);
+    expect.soft(r.refused.map((x) => x.why)).toEqual(["links to a host outside the allow-list", "cites a barred reading (vxvcls)"]);
+  });
+
+  it("keeps a block that names the index with its trade mark", () => {
+    const r = run(withThesis("The price would outrun the S&P 500™ over the next 3 months if the sector holds."));
+    expect.soft(horizons(r)).toEqual(["near", "mid", "far"]);
+    expect.soft(r.refused).toEqual([]);
   });
 
   it("keeps script-shaped text as text, to be escaped by the page", () => {
@@ -242,6 +310,22 @@ describe("the trim command", () => {
     // Security P-5: whoever runs the command, an agent included, is not handed captured text.
     expect.soft(lines.join("\n")).not.toContain("desk@example.org");
     expect.soft(lines.join("\n")).toContain("outlook near: carries an email address");
+  });
+
+  it("prints no figure of the analysis, and counts a section it does not know rather than name it", () => {
+    capture(`${BODY}${JSON.stringify({ kind: "fact", frame: { section: "zz-new", health: "ok", payload: {} } })}\n`);
+    const lines = [];
+    trimMain(argv(), { stocks: [EXMP], log: (l) => lines.push(l) });
+    expect.soft(lines.join("\n")).not.toMatch(/\$\d|zz-new/);
+    expect.soft(lines.join("\n")).toContain("Left out: disclaimer, macro, macro-calendar, omitted-layers, 1 this code does not know");
+  });
+
+  it("says that a raw capture does not parse, and not what is in it", () => {
+    const at = capture();
+    writeFileSync(join(at, "screen.json"), "zzSECRETzz");
+    const { status, stderr } = spawnSync(process.execPath, [trimScript, "--ticker", "JPM", "--capture", at, "--out", join(dir, "records")], { encoding: "utf8" });
+    expect.soft(status).toBe(1);
+    expect.soft(stderr).toMatch(/^Trim: SyntaxError at trim\.mjs:\d+\n$/);
   });
 
   it("refuses a stock that is not on the list", () => {

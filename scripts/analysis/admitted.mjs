@@ -13,6 +13,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { saidOf } from "../../src/analysis/fault.mjs";
 import { ADMISSION_PATH, CHROME_DEFAULT, evaluateIn, openBrowser, until } from "./browser.mjs";
 
 export const APP = "https://app.twiceover.io";
@@ -72,7 +73,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exitCode = admitted ? 0 : 1;
     },
     (e) => {
-      console.error(`Admitted: ${e.message}`);
+      console.error(`Admitted: ${saidOf(e)}`);
       process.exitCode = 1;
     },
   );
