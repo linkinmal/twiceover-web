@@ -167,11 +167,22 @@ describe("the past-breakevens block script", () => {
     it("asks whether a price over a tenth of the stock's is per share, and keeps the count", () => {
       type("price", "50");
       type("net", "6");
-      expect.soft($("[data-hint]").textContent).toBe("Is that per share? A 1.50 credit is typed 1.50, not 150.");
+      expect.soft($("[data-hint]").textContent).toBe("Is that per share? A price of 1.50 is typed 1.50, not 150.");
       expect.soft($("[data-hint]").hidden).toBe(false);
       expect.soft(lead()).toContain("After none");
       type("net", "0.5");
       expect.soft($("[data-hint]").hidden).toBe(true);
+    });
+
+    it("asks it of a call typed as a contract, and not of the same call typed right", () => {
+      pick("stock", "JPM");
+      pick("kind", "long-call");
+      for (const [name, value] of [["price", "300"], ["expires", "2027-01-15"], ["k1", "305"], ["net", "200"]]) type(name, value);
+      expect.soft($("[data-hint]").hidden).toBe(false);
+      expect.soft(lead()).toContain("After none");
+      type("net", "2.00");
+      expect.soft($("[data-hint]").hidden).toBe(true);
+      expect.soft(lead()).toContain("After 1 of");
     });
 
     it("tells a screen reader the sentence once typing stops, not at every key", () => {

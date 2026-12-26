@@ -171,13 +171,37 @@ describe("whether the trade meets the next report", () => {
     expect.soft(at("2027-01-06")).toEqual(["Delta may have reported again since 9 October. Check that your options expire after its next report."]);
   });
 
+  // The PM's ruling of 26 December: the count stays, and says what to check while the report is not in it.
+  const NOT_IN = "The 14 January report is not in this count yet.";
+  const IF_OUT = "If it is already out, check that your options expire after the next one.";
+  const OUT = "Check that your options expire after the next one.";
   it.each([
     ["before the open", "2027-01-13", []],
-    ["before the open", "2027-01-14", ["The 14 January report is not in this count yet."]],
-    ["after the close", "2027-01-14", ["The 14 January report is not in this count yet."]],
-    ["before the open", "2027-02-01", ["The 14 January report is not in this count yet."]],
+    ["before the open", "2027-01-14", [NOT_IN, IF_OUT]],
+    ["after the close", "2027-01-14", [NOT_IN, IF_OUT]],
+    [null, "2027-01-14", [NOT_IN, IF_OUT]],
+    ["before the open", "2027-01-15", [NOT_IN, OUT]],
+    ["after the close", "2027-01-15", [NOT_IN, OUT]],
+    ["before the open", "2027-02-01", [NOT_IN, OUT]],
   ])("a report %s, asked on %s", (timing, today, notes) => {
-    expect(ask({ stock: { ...JPM, next: jan14(timing) }, today, expiration: "2027-02-19" }).notes).toEqual(notes);
+    const r = ask({ stock: { ...JPM, next: jan14(timing) }, today, expiration: "2027-02-19" });
+    expect.soft(r.state).toBe("count");
+    expect.soft(r.notes).toEqual(notes);
+  });
+
+  it("says it whatever else there is to say: before a trade is typed, and where there is no count", () => {
+    const today = "2027-01-14";
+    expect.soft(countPastMoves({ stock: JPM, today }).notes).toEqual([NOT_IN, IF_OUT]);
+    expect.soft(ask({ today, price: 307, expiration: "2027-02-19" })).toMatchObject({ state: "on-breakeven", notes: [NOT_IN, IF_OUT] });
+  });
+
+  it.each([
+    ["the company has announced the one after it: that date is checked by itself", { announced: true, date: "2027-04-13", timing: "before the open" }, [NOT_IN]],
+    ["the announced date is that report's own", jan14("before the open"), [NOT_IN, OUT]],
+    ["nobody has announced the one after it", { announced: false, checkedOn: "2027-01-14" }, [NOT_IN, OUT]],
+  ])("a report listed and still waiting for its move, where %s", (_name, next, notes) => {
+    const stock = { ...JPM, next, reports: [{ date: "2027-01-14", move: null, pending: true }, ...reportsOf(MOVES.slice(0, 3))] };
+    expect(ask({ stock, today: "2027-01-15", expiration: "2027-05-21" }).notes).toEqual(notes);
   });
 
   it("on the report's own day, options ending that day still miss a report after the close", () => {
@@ -278,6 +302,7 @@ describe("rule 7: today's price outside both breakevens, or on one", () => {
 });
 
 describe("rule 8: a price per share that cannot be right", () => {
+  const PER_SHARE = "Is that per share? A price of 1.50 is typed 1.50, not 150.";
   it.each([
     ["nothing paid", longCall(305, 0)],
     ["as much as the stock", longCall(305, 300)],
@@ -291,14 +316,31 @@ describe("rule 8: a price per share that cannot be right", () => {
   });
 
   it("asks whether it was typed per share when a spread's price is over a tenth of the stock's, and still counts", () => {
-    const hint = "Is that per share? A 1.50 credit is typed 1.50, not 150.";
     const r = ask({ trade: condor(290, 310, 150) });
-    expect.soft(r).toMatchObject({ state: "count", count: 0, hint, bes: [140, 460] });
-    expect.soft(ask({ trade: typed("put-credit", [290], 30.01) }).hint).toBe(hint);
+    expect.soft(r).toMatchObject({ state: "count", count: 0, hint: PER_SHARE, bes: [140, 460] });
+    expect.soft(ask({ trade: typed("put-credit", [290], 30.01) }).hint).toBe(PER_SHARE);
     expect.soft(ask({ trade: typed("put-credit", [290], 30) }).hint).toBeNull();
-    // A single option or a straddle can honestly cost more than a tenth of the stock.
-    expect.soft(ask({ trade: longCall(305, 40) }).hint).toBeNull();
-    expect.soft(ask({ trade: straddle(300, 40) }).hint).toBeNull();
+  });
+
+  // The PM's ruling of 26 December: a quarter of the stock's price, less what the option is in the money by.
+  it.each([
+    ["a 305 call at 2.00", longCall(305, 2), false],
+    ["the same typed as a contract", longCall(305, 200), true],
+    ["a 290 put typed as a contract", typed("long-put", [290], 150), true],
+    ["a call at a quarter of the stock's price", longCall(305, 75), false],
+    ["a cent over it", longCall(305, 75.01), true],
+    ["a call 100 in the money", longCall(200, 102), false],
+    ["a put 100 in the money", typed("long-put", [400], 105), false],
+    ["a call 100 in the money, a cent over the quarter on top", longCall(200, 175.01), true],
+    ["a straddle at 90", straddle(300, 90), false],
+  ])("%s", (_name, trade, asked) => {
+    const r = ask({ trade });
+    expect.soft(r.state).toBe("count");
+    expect.soft(r.hint).toBe(asked ? PER_SHARE : null);
+  });
+
+  it("refuses a straddle typed as a contract, so there is nothing to ask", () => {
+    expect(ask({ trade: straddle(300, 900) })).toMatchObject({ state: "check-price", hint: null });
   });
 });
 
