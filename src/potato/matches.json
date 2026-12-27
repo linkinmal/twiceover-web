@@ -1,0 +1,18 @@
+{
+  "matches": [
+    {
+      "id": "fed",
+      "them": "The Fed",
+      "drawing": "fed",
+      "headline": "A potato beat the Fed.",
+      "about": "At guessing the Fed’s own interest rate for 2026.",
+      "said": { "them": ["3.4%", "its Dec 2025 forecast"], "potato": ["3.6%", "“It won’t change.”"] },
+      "result": ["The rate ended 2026 at", "4.1%"],
+      "rounds": {
+        "2016": "potato", "2017": "them", "2018": "them", "2019": "potato", "2020": "draw", "2021": "draw",
+        "2022": "them", "2023": "them", "2024": "them", "2025": "them", "2026": "potato"
+      },
+      "next": { "when": "end of 2027", "them": "4.6%", "potato": "4.1%" }
+    }
+  ]
+}
