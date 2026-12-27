@@ -48,7 +48,7 @@ export function suggest(value, index) {
   return { entries: [...new Set([...known, ...named, ...found.entries])].slice(0, MAX_SUGGESTIONS), symbolMatchCount: 0 };
 }
 
-/** Wire the box, its line and the way back to it. Returns the control, or null where there is no box. */
+/** Wire the box, its line and the ways to it. Returns the control, or null where there is no box. */
 export function mountPotatoBox(doc = document, { loadIndex } = {}) {
   const form = doc.getElementById("entry-form");
   const input = doc.getElementById("entry-ticker");
@@ -77,8 +77,9 @@ export function mountPotatoBox(doc = document, { loadIndex } = {}) {
     if (event.target.closest?.('[role="option"]')) say("");
   });
 
-  // The way back: the cursor in the box, inside the tap itself, or a phone does not open its keyboard.
-  doc.querySelector(".pt-again")?.addEventListener("click", (event) => {
+  // The ways to the box, from the top and from the foot: the cursor in it, inside the tap itself, or a phone does not
+  // open its keyboard.
+  for (const way of doc.querySelectorAll(".pt-jump, .pt-again")) way.addEventListener("click", (event) => {
     event.preventDefault();
     input.focus({ preventScroll: true });
     doc.querySelector(".pt-sign").scrollIntoView({ block: "start" });

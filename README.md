@@ -90,11 +90,32 @@ fixes the day they run on, so update both in the same pull request.
 
 ## Short addresses
 
-`/potato` is the page a viewer reaches by typing the address a short video ends on (stock-analyst-platform#4776). Its
-approved design, words and drawings are `ai-team/design/assets/potato-page-4776-2026-12-25` there; `src/potato/` holds
-them here, and `view.mjs` decides what is true at the build's hour. The score and the trades are `src/data/book.json`'s,
+`/potato` is the page a viewer reaches by typing the address a short video, or a match's picture on X, ends on
+(stock-analyst-platform#4776). It opens on the match (below). Under it is the AI against the potato: its approved design,
+words and drawings are `ai-team/design/assets/potato-page-4776-2026-12-25` there; `src/potato/` holds them here, and `view.mjs` decides what is true at the build's hour. The score and the trades are `src/data/book.json`'s,
 so nobody edits the page. It is noindex, in no sitemap and linked from no page of ours, or other readers would be counted
-as the videos' viewers (`check:content` holds this). `/gap` leads to the guessing game under the videos' tags.
+as those viewers (`check:content` holds this). `/gap` leads to the guessing game under the videos' tags.
+
+**To add a match** (stock-analyst-platform#3046), edit `src/potato/matches.json` and nothing else. A new opponent goes
+first in the list: it is drawn whole, and the others become rows under it. A new year of an old opponent is one more entry
+in its `rounds`, with its headline, figures and `next` brought up to date, and the match moved first. Then `npm run build`
+and `npm test`.
+
+- `rounds` holds every year from the first, won or lost, as `them`, `potato` or `draw`. The score is counted from it.
+- The headline agrees with the last round: "A potato beat …", "… beat a potato.", or neither for a draw.
+- An opponent (`them`) is in the list once.
+- `said` is each side's figure (at most 8 characters) and the line under it (at most 24). `result` is the orange band;
+  leave it out when there is none.
+- `next` is the next match, left out when there is none. `next.when` is written as it is read: "end of 2027". Leave
+  `next.them` out until the opponent has said: the page then gives the potato's half alone.
+- The last round's winner agrees with the figures printed for it, where the two in `said` and the one in `result` are
+  plain numbers. If rounding makes them disagree, print one more decimal.
+- `drawing` is `fed` or `wallStreet`. Another needs its three faces in `match-drawings.json`, drawn in stock-analyst-platform.
+
+A file that breaks one of these, or holds a key that is not known, fails the build with the reason, and nothing deploys.
+The pull request takes the normal lane: the Architect's review, and merge is release. **The reviewer checks what the build
+cannot:** the winner of a match with no `result`, or with a figure that is a count ("20 of 21"), and of every earlier year,
+against `ai-team/growth/potato-versus.md` in stock-analyst-platform, which holds the facts behind each match.
 
 `/free` is the one link on the Instagram profile, which shows a link's raw address. It leads to `/potato` under
 `utm_source=instagram&utm_medium=profile&utm_campaign=bio`, so it is posted nowhere else and no page of ours links it

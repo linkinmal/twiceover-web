@@ -8,13 +8,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALIASES } from "../blog/search/aliases.mjs";
 import index from "../data/symbol-index.json";
 import PAGE from "../pages/potato.astro?raw";
+import { matchSection } from "./match.mjs";
+import matches from "./matches.json";
 import { SAY, mountPotatoBox, suggest } from "./box.js";
 
 const INDEX = index.symbols;
 const FORM = PAGE.match(/<form class="pt-box[\s\S]*?<\/form>/)[0];
 
 async function mount(rows = INDEX) {
-  document.body.innerHTML = `<div class="pt-sign">${FORM}</div><a class="pt-again" href="#entry-ticker">Type in your stock</a>`;
+  document.body.innerHTML = `${matchSection(matches)}<div class="pt-sign">${FORM}</div><a class="pt-again" href="#entry-ticker">Type in your stock</a>`;
   document.querySelector(".pt-sign").scrollIntoView = vi.fn();
   mountPotatoBox(document, { loadIndex: () => Promise.resolve(rows) });
   const input = document.getElementById("entry-ticker");
@@ -149,9 +151,9 @@ describe("the stock box on /potato", () => {
     expect.soft(box.say()).toBe("");
   });
 
-  it("puts the cursor in the box from the foot of the page", () => {
+  it.each([["the top", ".pt-jump"], ["the foot", ".pt-again"]])("puts the cursor in the box from %s of the page", (_, way) => {
     box.input.blur();
-    document.querySelector(".pt-again").click();
+    document.querySelector(way).click();
     expect.soft(document.activeElement).toBe(box.input);
     expect.soft(document.querySelector(".pt-sign").scrollIntoView).toHaveBeenCalled();
   });
