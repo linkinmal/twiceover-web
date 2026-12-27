@@ -16,7 +16,7 @@ export default {
   look: "exhibit",
   topic: "earnings",
   terms: "earnings move, breakeven calculator, iron condor earnings, straddle earnings, credit spread earnings, past earnings moves, post earnings move, holding through earnings, expected move, options breakeven",
-  updatedAt: "2026-12-25T07:00:00-05:00",
+  updatedAt: "2026-12-26T02:38:00-05:00",
   image: {
     src: "/og-past-breakevens-2026.png",
     alt: "Bank of America after its four earnings reports in 2026, against breakevens 3% away. 14 January, down 3.8%, past the lower one. 15 April, up 1.8%, and 14 July, up 1.9%, inside. 14 October, down 4.8%, past the lower one.",

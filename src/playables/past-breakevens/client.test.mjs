@@ -185,6 +185,18 @@ describe("the past-breakevens block script", () => {
       expect.soft(lead()).toContain("After 1 of");
     });
 
+    it("tells a screen reader the question too, once typing stops, and takes it back when it no longer holds", () => {
+      const asked = $("[data-asked][role=status]");
+      type("price", "50");
+      type("net", "6");
+      expect.soft(asked.textContent, "still typing").toBe("");
+      settle();
+      expect.soft(asked.textContent).toBe("Is that per share? A price of 1.50 is typed 1.50, not 150.");
+      type("net", "0.5");
+      settle();
+      expect.soft(asked.textContent).toBe("");
+    });
+
     it("tells a screen reader the sentence once typing stops, not at every key", () => {
       type("price", "50");
       type("k1", "4");

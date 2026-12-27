@@ -203,6 +203,6 @@ export function toolHtml({ stocks, today, opening: { stock, form, trade, result 
     box("k1", words.strikes[0], form.k1) +
     box("k2", words.strikes[1], form.k2) +
     box("net", words.net, form.net) +
-    `</div><p class="pb-help pb-ours" data-ours hidden></p><p class="pb-help" data-hint hidden></p><p class="pb-help" data-help${words.help ? "" : " hidden"}>${words.help}</p><p class="pb-say vh" data-say aria-live="polite"></p></section></div>`
+    `</div><p class="pb-help pb-ours" data-ours hidden></p><p class="pb-help pb-ours" data-hint hidden></p><p class="pb-help" data-help${words.help ? "" : " hidden"}>${words.help}</p><p class="pb-say vh" data-say aria-live="polite"></p><p class="vh" data-asked role="status"></p></section></div>`
   );
 }
