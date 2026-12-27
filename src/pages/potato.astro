@@ -156,7 +156,8 @@ const TRY = ["NVDA", "TSLA", "AAPL"];
   /* With no script "Try your stock" is a plain link to the box: its sign's words come into view with it. */
   #entry-ticker { scroll-margin-top: 200px; }
 
-  .pt-sign { position: relative; z-index: 2; background: #fff; border: 4px solid var(--pt-ink); border-radius: 12px 17px 11px 16px/15px 11px 17px 12px; padding: 12px 12px 2px; }
+  /* The scroll margin keeps "I’m TwiceOver’s AI" in view above the sign for whoever jumps to the box. */
+  .pt-sign { scroll-margin-top: 56px; position: relative; z-index: 2; background: #fff; border: 4px solid var(--pt-ink); border-radius: 12px 17px 11px 16px/15px 11px 17px 12px; padding: 12px 12px 2px; }
   .pt-sign h2 { margin: 0; text-wrap: balance; font: 900 clamp(20px, 6.4vw, 26px)/1.05 var(--pt-show); }
   .pt-sign p { margin: 4px 0 0; font-size: 16px; line-height: 1.35; }
   .pt-sign p b { white-space: nowrap; }

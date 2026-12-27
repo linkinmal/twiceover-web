@@ -11,7 +11,18 @@ import { z } from "zod";
 import D from "./match-drawings.json" with { type: "json" };
 
 const INK = "#1B1722", PLATE = "#FFF7E4";
-const DRAWINGS = Object.keys(D).filter((k) => k.endsWith("Lost")).map((k) => k.slice(0, -"Lost".length));
+/** The opponents that are drawn: those with all three faces. */
+const DRAWINGS = Object.keys(D).filter((k) => k.endsWith("Lost")).map((k) => k.slice(0, -"Lost".length)).filter((k) => D[`${k}Won`] && D[`${k}Drew`]);
+
+/** A figure as printed ("3.4%", "$7,431") as a number, or null when it is not one ("20 of 21"). */
+const number = (s) => (/^[-−]?\$?\d[\d,]*(?:\.\d+)?%?$/.test(s) ? Number(s.replace("−", "-").replace(/[$,%]/g, "")) : null);
+/** Who the printed figures say was closer to the result, or null when they cannot say. */
+function closer({ said, result }) {
+  const [them, potato, end] = [said.them[0], said.potato[0], result?.[1] ?? ""].map(number);
+  if (them === null || potato === null || end === null) return null;
+  const by = Math.abs(them - end) - Math.abs(potato - end);
+  return Math.abs(by) < 1e-9 ? "draw" : by < 0 ? "them" : "potato";
+}
 
 const words = z.string().trim().min(1);
 /** What stands on a plinth: the figure and the line under it, each no longer than the plinth is wide. */
@@ -28,7 +39,8 @@ const MatchSchema = z
     // The band under the picture. Left out where the figures on the plinths are the result.
     result: z.tuple([words, words]).optional(),
     rounds: z.record(z.string().regex(/^\d{4}$/, "a round is a year"), z.enum(["them", "potato", "draw"])),
-    next: z.object({ when: words, them: words, potato: words }).strict().optional(),
+    // The potato's half is known the day a match ends; `them` waits until the opponent has said.
+    next: z.object({ when: words, them: words.optional(), potato: words }).strict().optional(),
   })
   .strict()
   .superRefine((m, ctx) => {
@@ -41,12 +53,21 @@ const MatchSchema = z
     const says = /\bpotato beat\b/i.test(m.headline) ? "potato" : /\bbeat (?:a|the) potato\b/i.test(m.headline) ? "them" : "draw";
     const last = m.rounds[years.at(-1)];
     if (says !== last) no(`its headline reads as "${says}" and its last round, ${years.at(-1)}, is "${last}" ("A potato beat …", "… beat a potato", or neither for a draw)`);
+    // What a reader gets who does the sum from the picture.
+    const sum = closer(m);
+    if (sum && sum !== last) no(`its figures ${m.said.them[0]} and ${m.said.potato[0]} against ${m.result[1]} make ${years.at(-1)} "${sum}", and its rounds say "${last}"`);
   });
 
 const MatchesSchema = z
   .object({ matches: z.array(MatchSchema).min(1) })
   .strict()
-  .refine(({ matches }) => new Set(matches.map((m) => m.id)).size === matches.length, "two matches have the same id");
+  .superRefine(({ matches }, ctx) => {
+    // A new year goes in the opponent's own `rounds`: a second entry would show it two scores.
+    for (const key of ["id", "them"]) {
+      const all = matches.map((m) => m[key].toLowerCase()), twice = matches.find((m, i) => all.indexOf(all[i]) < i);
+      if (twice) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `two matches have the same ${key}, "${twice[key]}"` });
+    }
+  });
 
 /** The matches of a data file, or an error that says what is wrong with it. */
 export function parseMatches(data) {
@@ -102,15 +123,17 @@ const MARK = {
 };
 const strip = (m) => {
   const went = { them: esc(m.them), potato: "the potato", draw: "a draw" };
-  return `<ol class="pt-rounds">${roundsOf(m).map(([year, who]) =>
+  // Safari stops calling a list with no markers a list, unless it is told.
+  return `<ol class="pt-rounds" role="list">${roundsOf(m).map(([year, who]) =>
     `<li><svg viewBox="0 0 28 28" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">${MARK[who]}</g></svg><span class="visually-hidden">${year}: ${went[who]}</span><span aria-hidden="true">’${year.slice(2)}</span></li>`).join("")}</ol>`;
 };
 
 const RULE = '<p class="pt-rule"><span>The potato says nothing will change.</span> <span>Whoever was closer wins.</span></p>';
 const board = (m, tag, rule = "") => {
   const [them, potato, more] = scoreWords(m), { next } = m;
-  return `<${tag} class="pt-score"><b><span>${esc(them)}</span> <span>${potato}</span></b> <span>${more}</span></${tag}>${roundsOf(m).length > 1 ? strip(m) : ""}${rule}`
-    + (next ? `<p class="pt-next"><b>Next match: ${esc(next.when)}.</b> <span>${esc(`${m.them} says ${next.them}, the potato says ${next.potato}.`)}</span></p>` : "");
+  // The hidden full stop: read aloud, the score and the draws are two sentences.
+  return `<${tag} class="pt-score"><b><span>${esc(them)}</span> <span>${potato}<span class="visually-hidden">.</span></span></b> <span>${more}</span></${tag}>${roundsOf(m).length > 1 ? strip(m) : ""}${rule}`
+    + (next ? `<p class="pt-next"><b>Next match: ${esc(next.when)}.</b> <span>${esc(next.them ? `${m.them} says ${next.them}, the potato says ${next.potato}.` : `The potato says ${next.potato}.`)}</span></p>` : "");
 };
 
 /** The page's first section, from the data file. */

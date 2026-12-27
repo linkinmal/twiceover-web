@@ -41,9 +41,24 @@ describe("a wrong data file is refused, with the reason", () => {
     ["a draw told as a win", { matches: [match({ rounds: { 2026: "draw" } })] }, /headline reads as "potato"/],
     ["a win told as a draw", { matches: [match({ headline: "The Bank and a potato tied." })] }, /headline reads as "draw"/],
     ["a figure wider than its plinth", { matches: [match({ said: { them: ["20 of 21 firms", "were closer"], potato: ["1", "x"] } })] }, /said\.them\.0/],
-    ["one opponent twice", { matches: [match(), match()] }, /same id/],
+    ["one id twice", { matches: [match(), street({ id: "bank" })] }, /same id, "bank"/],
+    ["one opponent under two ids", { matches: [match({ id: "bank-2027" }), match()] }, /same them, "The Bank"/],
+    ["one opponent under two ids, in other letters", { matches: [match(), match({ id: "bank-2027", them: "the bank" })] }, /same them, "the bank"/],
+    ["a potato's win its figures give to the opponent", { matches: [match({ result: ["It ended at", "1.2%"] })] }, /bank: its figures 1\.0% and 2\.0% against 1\.2% make 2026 "them", and its rounds say "potato"/],
+    ["an opponent's win its figures give to the potato", { matches: [match({ headline: "The Bank beat a potato.", rounds: { 2026: "them" } })] }, /make 2026 "potato", and its rounds say "them"/],
+    ["a win its figures call a draw", { matches: [match({ result: ["It ended at", "1.5%"] })] }, /make 2026 "draw"/],
+    ["a winner against figures in dollars and thousands", { matches: [match({ said: { them: ["$8,000", "x"], potato: ["$6,845.50", "y"] }, result: ["It ended at", "$7,431"] })] }, /make 2026 "them"/],
   ])("%s", (_, data, reason) => {
     expect(() => matchSection(data)).toThrow(reason);
+  });
+
+  it.each([
+    ["a tenth's own rounding is no difference", { headline: "The Bank and a potato tied.", said: { them: ["0.1", "x"], potato: ["0.3", "y"] }, result: ["It ended at", "0.2"], rounds: { 2026: "draw" } }],
+    ["a count is not compared", { said: { them: ["20 of 21", "x"], potato: ["1 of 21", "y"] }, result: ["It ended at", "7,431"] }],
+    ["no result, nothing to compare", { result: undefined }],
+    ["below zero", { said: { them: ["1.0%", "x"], potato: ["−0.5%", "y"] }, result: ["It ended at", "−1.0%"] }],
+  ])("and a right one is not: %s", (_, over) => {
+    expect(() => parseMatches({ matches: [match(over)] })).not.toThrow();
   });
 });
 
@@ -69,7 +84,7 @@ describe("the picture", () => {
     ["them", "The Bank beat a potato.", "fedWon", (potato, them) => them < potato],
     ["draw", "The Bank and a potato tied.", "fedDrew", (potato, them) => them === potato],
   ])("after a last round to %s stands them right, with the right face", (last, headline, face, right) => {
-    const html = matchSection({ matches: [match({ headline, rounds: { 2025: "draw", 2026: last } })] });
+    const html = matchSection({ matches: [match({ headline, rounds: { 2025: "draw", 2026: last }, result: undefined })] });
     expect.soft(right(...tops(html))).toBe(true);
     expect.soft(["fedLost", "fedWon", "fedDrew"].filter((k) => html.includes(D[k]))).toEqual([face]);
   });
@@ -87,13 +102,25 @@ describe("the section", () => {
     expect.soft(el.querySelector(".pt-who").textContent).toBe("At guessing the S&P 500.");
     expect.soft(el.querySelectorAll(".pt-match-scene")).toHaveLength(1);
     expect.soft(el.querySelector(".pt-result"), "no result, no band").toBeNull();
-    expect.soft([...el.querySelectorAll(".pt-score")].map(said)).toEqual(["Wall Street 1, the potato 0 in 2026", "The Bank 2, the potato 1 1 draw, since 2023"]);
+    expect.soft([...el.querySelectorAll(".pt-score")].map(said)).toEqual(["Wall Street 1, the potato 0. in 2026", "The Bank 2, the potato 1. 1 draw, since 2023"]);
     expect.soft(el.querySelectorAll(".pt-rounds"), "one round, no strip").toHaveLength(1);
     expect.soft(el.querySelectorAll(".pt-rule"), "the rule is said once").toHaveLength(1);
   });
 
   it("writes the next match as the file has it", () => {
     expect(said(page(match()).querySelector(".pt-next"))).toBe("Next match: December 2027. The Bank says 3.0%, the potato says 2.5%.");
+  });
+
+  it("gives the potato's half alone until the opponent has said", () => {
+    const next = { when: "end of 2027", potato: "7,431" };
+    expect.soft(said(page(street({ next })).querySelector(".pt-next"))).toBe("Next match: end of 2027. The potato says 7,431.");
+    expect.soft(said(page(match(), street({ next })).querySelector(".pt-others .pt-next"))).toBe("Next match: end of 2027. The potato says 7,431.");
+  });
+
+  it("is read aloud with the score and the draws apart, and the years as a list", () => {
+    const el = page(match());
+    expect.soft(el.querySelector(".pt-score b .visually-hidden").textContent, "unseen, so the look is as drawn").toBe(".");
+    expect.soft(el.querySelector(".pt-rounds").getAttribute("role")).toBe("list");
   });
 });
 
