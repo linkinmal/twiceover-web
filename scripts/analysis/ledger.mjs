@@ -8,6 +8,7 @@
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DAYS_BETWEEN_ATTEMPTS, SPEND_CAP_USD, UNMEASURED_CAPTURE_LIMIT, UNMEASURED_USD_PER_CAPTURE } from "../../src/analysis/config.mjs";
+import { Fault } from "../../src/analysis/fault.mjs";
 
 export const LEDGER_FILE = "ledger.jsonl";
 
@@ -21,15 +22,15 @@ export function startLedger(dir, now) {
 /** @returns {object[]} every entry; throws if the file is missing or any line does not parse. */
 export function readLedger(dir) {
   const path = ledgerPath(dir);
-  if (!existsSync(path)) throw new Error(`no spend ledger at ${path}. If this is the first capture ever, run with --start-ledger; if not, find the ledger: the month's spend is in it.`);
+  if (!existsSync(path)) throw new Fault(`no spend ledger at ${path}. If this is the first capture ever, run with --start-ledger; if not, find the ledger: the month's spend is in it.`);
   const entries = readFileSync(path, "utf8").split("\n").filter(Boolean).map((line, i) => {
     try {
       return JSON.parse(line);
     } catch {
-      throw new Error(`${path} line ${i + 1} does not parse; repair it by hand before any capture`);
+      throw new Fault(`${path} line ${i + 1} does not parse; repair it by hand before any capture`);
     }
   });
-  if (entries[0]?.type !== "start") throw new Error(`${path} does not begin with its start line; it was not read whole`);
+  if (entries[0]?.type !== "start") throw new Fault(`${path} does not begin with its start line; it was not read whole`);
   return entries;
 }
 
@@ -82,7 +83,7 @@ export function withLock(dir, fn) {
   try {
     fd = openSync(lock, "wx");
   } catch {
-    throw new Error(`${lock} exists: another capture is running, or one died. Check, then delete the file.`);
+    throw new Fault(`${lock} exists: another capture is running, or one died. Check, then delete the file.`);
   }
   const release = () => {
     closeSync(fd);

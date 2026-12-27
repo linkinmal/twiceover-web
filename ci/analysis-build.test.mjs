@@ -12,7 +12,9 @@ import { analysisFailures } from "./analysis-rules.mjs";
 import { scanPages } from "./check-entry-box.mjs";
 import { scanPage } from "./content-rules.mjs";
 import { oneBuildAtATime, runNode } from "./one-build.mjs";
+import { shareSvg } from "../src/analysis/art.mjs";
 import * as W from "../src/analysis/words.mjs";
+import { trimmed } from "../test-fixtures/analysis/exmp.mjs";
 import { applyClock } from "../worker/analysis.js";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -66,7 +68,7 @@ describe("the built stock page", () => {
       r.technicals.range52w.high,
       r.fundamentals.marketCap,
       r.fundamentals.peRatio,
-      `$${r.fundamentals.eps}`,
+      "$2.50",
       ...r.peers.rows.flatMap((x) => [x.ticker, x.marketCap, x.return3m, x.peRatio]),
       r.peers.returnMedian.median,
       r.peers.peRatioMedian.median,
@@ -74,22 +76,50 @@ describe("the built stock page", () => {
       ...r.sensitivity.rows.flatMap((x) => [x.symbol, x.beta, x.correlation]),
       ...[...r.sectorRegime, ...r.macro].flatMap((u) => [u.text, ...(u.scenarios ?? [])]),
       ...r.filings.rows.map((x) => x.headline),
-      ...r.projection.horizons.flatMap((h) => [h.price, h.thesis, h.condition]),
+      ...panelSaid(r.projection),
     ];
     for (const s of expected) expect.soft(text, s).toContain(String(s));
     for (const s of W.summarySentences(r)) expect.soft(text, s).toContain(s);
   });
 
-  it("says whose figure each price is, above it", () => {
-    const boxes = [...new JSDOM(html).window.document.querySelectorAll(".h[data-until]")];
-    expect(boxes).toHaveLength(2);
-    expect.soft(html).not.toMatch(/6-month projection|FAR ·/);
-    for (const b of boxes) expect.soft(b.querySelector(".marker").textContent).toBe(W.MARKER);
+  // A picture of the word or of the price says whose they are, for how long, of which stock and from which day.
+  it("says whose call it is, and from when, above the word and the price", () => {
+    const panel = new JSDOM(html).window.document.querySelector("#projection[data-until]");
+    const said = [...panel.querySelectorAll("h2, h3, p")].map((el) => el.textContent.replace(/\s+/g, " ").trim());
+    expect(said).toEqual([
+      "Our projection for 3 months",
+      "EXMP · Jan 4, 2027, 14:12 ET",
+      "Bullish",
+      // The first date is the close's, not the analysis's.
+      "$48.20 on Dec 31→ $53 by Apr 6 +10%",
+      "Made by our AI without news headlines, option prices or the date of the next report.",
+      "Why",
+      ...RECORD.projection.reason,
+      "What would prove it wrong before Apr 6",
+      RECORD.projection.condition,
+      "This analysis does not consider your positions, rules, or account.",
+    ]);
+    const [narrow, wide] = panel.querySelectorAll("svg.proj-chart");
+    expect.soft([narrow, wide].map((s) => s.getAttribute("viewBox"))).toEqual(["0 0 320 224", "0 0 560 280"]);
+    for (const s of [narrow, wide]) expect.soft([...s.querySelectorAll("text")].map((x) => x.textContent)).toEqual(["Dec 31", "Aug", "Apr 6", "$56 close, Oct 21", "$53", "Wrong on a close below $42.62"]);
+    expect.soft(panel.hasAttribute("data-nosnippet")).toBe(true);
   });
 
-  it("keeps every projected price out of the title, the description and the share tags", () => {
+  // ADR 1201 Amendment 3, point 3: the word goes where the price goes, and both can be taken off.
+  it("keeps the word, the price, the reason and the condition nowhere but in the panel", () => {
+    const doc = new JSDOM(html).window.document;
+    for (const el of doc.querySelectorAll("#projection")) el.remove();
+    const left = doc.documentElement.outerHTML;
+    const p = RECORD.projection;
+    for (const s of [p.word, p.price, p.percent, ...p.reason, p.condition]) expect.soft(left, s).not.toContain(s);
+    expect.soft(doc.querySelector(".jump").textContent).toBe("Our projection for 3 months ↓");
+    const index = read(preview, "analysis/index.html");
+    const share = shareSvg(RECORD, "");
+    for (const s of [p.word, p.price, p.percent]) expect.soft(index + share + W.shareAlt(RECORD), s).not.toContain(s);
+  });
+
+  it("keeps every price out of the title, the description and the share tags", () => {
     const head = html.slice(0, html.indexOf("</head>"));
-    for (const h of RECORD.projection.horizons) expect.soft(head).not.toContain(h.price);
     expect.soft(head).not.toContain("$");
     expect.soft(head).toContain('content="https://twiceover.io/analysis-share/exmp.png"');
     expect.soft(existsSync(join(preview, "analysis-share/exmp.png"))).toBe(true);
@@ -110,20 +140,24 @@ describe("the built stock page", () => {
 });
 
 // The acceptance line (PM, #4594): a page dated past each rule shows no expired price.
-describe("the built page, served after a price is due off", () => {
-  const prices = RECORD.projection.horizons.map((h) => h.price);
-  const last = RECORD.projection.horizons.map((h) => h.expiresAt).sort().at(-1);
+/** All the panel took from the capture, and the words of ours that repeat any of it. */
+const panelSaid = (p) => [p.word, p.price, p.percent, ...p.reason, p.condition, W.fromPrice(p), W.byDate(p), W.wrongBefore(p), ...(p.wrong ? [W.wrongLine(p.wrong)] : [])];
+const panels = (served) => [...new JSDOM(served).window.document.querySelectorAll("#projection")].map((el) => [...el.querySelectorAll("h2, p")].map((x) => x.textContent.trim()));
 
-  it("carries both a minute before", () => {
-    const served = applyClock(html, new Date(Date.parse(last) - 60_000));
-    for (const p of prices) expect.soft(served).toContain(p);
+describe("the built page, served after the price is due off", () => {
+  const p = RECORD.projection;
+
+  it("carries it a minute before, and one panel", () => {
+    const served = applyClock(html, new Date(Date.parse(p.expiresAt) - 60_000));
+    for (const s of panelSaid(p)) expect.soft(served, s).toContain(s);
+    expect.soft(panels(served)).toHaveLength(1);
   });
 
-  it("carries none of them at the instant, and says why the section is off", () => {
-    const served = applyClock(html, new Date(last));
-    for (const p of prices) expect.soft(served, p).not.toContain(p);
-    for (const h of RECORD.projection.horizons) expect.soft(served).not.toContain(h.thesis);
-    expect.soft(served).toContain("We removed our projection.");
+  it("carries nothing of it anywhere at the instant, and says why it is off", () => {
+    const served = applyClock(html, new Date(p.expiresAt));
+    for (const s of panelSaid(p)) expect.soft(served, s).not.toContain(s);
+    expect.soft(served).not.toMatch(/<svg[^>]*proj-chart|projected price|Our projection for 3 months/);
+    expect.soft(panels(served)).toEqual([["Our projection", "We removed our projection. This analysis is more than 14 days old."]]);
     expect.soft(served).not.toContain('href="#projection"');
   });
 
@@ -137,17 +171,87 @@ describe("the built page, served after a price is due off", () => {
   });
 });
 
-describe("a company that lost money", () => {
-  it("prints the loss per share sign first", async () => {
+// One record a state, in one build: every way the panel can stand, and the figures the page's own record lacks.
+describe("the page in its other states", () => {
+  const CUT = "2027-01-14T05:00:00.000Z";
+  const priced = (more, rest = {}) => ({ ...rest, projection: { ...RECORD.projection, ...more } });
+  const STATES = {
+    SPLIT: trimmed("split").record,
+    NONE: trimmed("none").record,
+    OFF: { projection: undefined },
+    REPORT: priced({ expiresAt: CUT }, { reportNoticeFrom: CUT, report: { ...RECORD.report, date: "2027-01-14" } }),
+    HIDDEN: priced({ expiresAt: CUT }, { reportNoticeFrom: CUT, report: null }),
+    AROUND: priced({ expiresAt: RECORD.asOf }),
+    FALLS: priced({ word: "Slightly bearish", percent: "−7.0%", price: "$1,160", from: "$1,247.31", wrong: null }),
+    FLAT: priced({ word: "Neutral", percent: "No change", price: "$48.20" }),
+    EPS: { fundamentals: { ...RECORD.fundamentals, eps: "18" } },
+    LOSS: { fundamentals: { ...RECORD.fundamentals, eps: "-4.38" } },
+  };
+  const page = {};
+  let out;
+  beforeAll(async () => {
     const data = mkdtempSync(join(tmpdir(), "analysis-data-"));
     outs.push(data);
-    const r = structuredClone(RECORD);
-    r.fundamentals.eps = "-4.38";
-    writeFileSync(join(data, "EXMP.json"), JSON.stringify(r));
-    const page = read(await build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: data }), PAGE);
-    expect.soft(page).toContain("−$4.38");
-    expect.soft(page).not.toContain("$-");
+    for (const [ticker, s] of Object.entries(STATES)) writeFileSync(join(data, `${ticker}.json`), JSON.stringify({ ...structuredClone(RECORD), ...s, ticker }));
+    out = await build({ ANALYSIS_PREVIEW: "1", ANALYSIS_DATA_DIR: data });
+    for (const ticker of Object.keys(STATES)) page[ticker] = read(out, `analysis/${ticker.toLowerCase()}/index.html`);
   }, 150000);
+  const fresh = new Date(Date.parse(RECORD.asOf) + 60_000);
+  const NO_PRICE = (ticker) => [["Our projection", `We have no projection to show for ${ticker} on this page.`]];
+
+  it("a split says so under the analysis's date, until a price would have come off", () => {
+    const { expiresAt } = STATES.SPLIT.projection;
+    expect.soft(panels(applyClock(page.SPLIT, fresh))).toEqual([["Our projection", "SPLIT · Jan 4, 2027, 14:12 ET", "No price for Apr 6: the stock shows no clear direction."]]);
+    const after = applyClock(page.SPLIT, new Date(expiresAt));
+    expect.soft(panels(after)).toEqual(NO_PRICE("SPLIT"));
+    expect.soft(after).not.toMatch(/clear direction|No price for/);
+    expect.soft(page.SPLIT).not.toContain('class="jump"');
+    expect.soft(page.SPLIT).toContain("TwiceOver AI synthesis");
+  });
+
+  it("no price is one line, on any day, with nothing credited to our AI", () => {
+    for (const at of [fresh, new Date("2027-06-01T00:00:00Z")]) expect.soft(panels(applyClock(page.NONE, at))).toEqual(NO_PRICE("NONE"));
+    expect.soft(page.NONE).not.toContain('class="jump"');
+    expect.soft(page.NONE).not.toContain("TwiceOver AI synthesis");
+  });
+
+  it("switched off leaves no panel and no word of one", () => {
+    expect.soft(page.OFF).not.toMatch(/id="projection"|class="jump"/);
+    expect.soft(page.OFF).not.toContain("not our projection");
+  });
+
+  it.each([
+    ["REPORT", "We removed our projection. It was made before Example Machinery Corp.’s Jan 14 report."],
+    ["HIDDEN", "We removed our projection. Example Machinery Corp.’s next report is close or already out."],
+  ])("%s: off at the report cut, for that reason, and nothing of it left", (ticker, why) => {
+    expect.soft(panels(applyClock(page[ticker], fresh))[0]).toContain("Bullish");
+    const served = applyClock(page[ticker], new Date(CUT));
+    expect.soft(panels(served)).toEqual([["Our projection", why]]);
+    for (const s of panelSaid(STATES[ticker].projection)) expect.soft(served, s).not.toContain(s);
+  });
+
+  it("an analysis made around the last report never shows its price", () => {
+    const served = applyClock(page.AROUND, fresh);
+    expect.soft(panels(served)).toEqual([["Our projection", "We show no projection from this analysis. It was made around Example Machinery Corp.’s last report."]]);
+    for (const s of panelSaid(STATES.AROUND.projection)) expect.soft(served, s).not.toContain(s);
+  });
+
+  it("a fall and a flat call read as the app words them, and with no close to prove it wrong the chart has no line for one", () => {
+    expect.soft(panels(applyClock(page.FALLS, fresh))[0]).toEqual(expect.arrayContaining(["Slightly bearish", "$1,247.31 on Dec 31→ $1,160 by Apr 6 −7.0%"]));
+    expect.soft(page.FALLS).not.toContain("Wrong on a close");
+    expect.soft(panels(applyClock(page.FLAT, fresh))[0]).toEqual(expect.arrayContaining(["Neutral", "$48.20 on Dec 31→ $48.20 by Apr 6 No change"]));
+  });
+
+  it("earnings per share print cents, and a loss its sign first", () => {
+    expect.soft(page.EPS).toContain("<dd>$18.00</dd>");
+    expect.soft(page.LOSS).toContain("<dd>−$4.38</dd>");
+  });
+
+  it("passes the gates in every state", () => {
+    const pages = Object.keys(STATES).map((t) => ({ rel: `analysis/${t.toLowerCase()}/index.html`, html: page[t] }));
+    for (const p of pages) expect.soft(scanPage({ ...p, disclaimer: DISCLAIMER }), p.rel).toEqual([]);
+    expect.soft(analysisFailures(pages, { live: [], event: "pull_request" })).toEqual([]);
+  });
 });
 
 describe("after its earnings reports", () => {
@@ -159,7 +263,7 @@ describe("after its earnings reports", () => {
   it("leads the evidence, with each row's date, timing and move", () => {
     const doc = new JSDOM(html).window.document;
     expect(doc.querySelector(".cols > div > section").className).toBe("sec rep");
-    expect(rows(html)).toEqual(["12 Nov 2026after the close +6.8%", "13 Aug 2026before the open −4.1%", "14 May 2026 move not shown", "19 Feb 2026after the close move not shown"]);
+    expect(rows(html)).toEqual(["Nov 12, 2026after the close +6.8%", "Aug 13, 2026before the open −4.1%", "May 14, 2026 move not shown", "Feb 19, 2026after the close move not shown"]);
     expect([...block(html).querySelectorAll(".rrow a")].map((a) => a.getAttribute("href"))).toEqual(["q3", "q2", "q1", "q4"].map((q) => `https://www.sec.gov/Archives/edgar/data/1/exmp-${q}.htm`));
     expect(lines(html)[0]).toBe(what);
     expect(block(html).querySelector(".note").textContent).toBe("Report dates from company filings · Market Data from Tiingo.com");
@@ -174,7 +278,7 @@ describe("after its earnings reports", () => {
   });
 
   it("says the coming report is not in the list, from the report cut and not before", () => {
-    const line = "The 18 Feb report is not in this list.";
+    const line = "The Feb 18 report is not in this list.";
     expect.soft(applyClock(html, new Date(Date.parse(RECORD.reportNoticeFrom) - 60_000))).not.toContain(line);
     const after = applyClock(html, new Date(RECORD.reportNoticeFrom));
     expect.soft(after).toContain(line);
@@ -241,7 +345,7 @@ describe("after its earnings reports", () => {
     });
 
     it("a report just out has its row, its move not in yet", () => {
-      expect(rows(page.PEND)[0]).toBe("3 Jan 2027after the close move not in yet");
+      expect(rows(page.PEND)[0]).toBe("Jan 3, 2027after the close move not in yet");
     });
 
     it("does not call a report absent once its row is in", () => {

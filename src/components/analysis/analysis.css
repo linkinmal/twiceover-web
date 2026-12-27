@@ -93,21 +93,20 @@
 .stock-page .filing a { text-decoration: underline; color: var(--text-link); }
 
 .stock-page .proj { background: var(--accent-surface-container); border: 1px solid var(--accent-surface-border); border-radius: 14px; padding: 16px 14px; margin: 8px 0 20px; scroll-margin-top: 12px; }
-.stock-page .proj .intro { margin-top: 2px; }
-.stock-page .hz { display: grid; gap: 10px; margin-top: 14px; }
-.stock-page .h { background: var(--accent-surface-pill); border: 1px solid var(--accent-surface-border); border-radius: 10px; padding: 10px 12px; }
-.stock-page .h .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.stock-page .h .lbl { font-weight: 600; font-size: 12.5px; letter-spacing: 0.06em; color: var(--accent-surface-border); }
-.stock-page .h .dt { font-size: 14px; color: var(--accent-surface-on-surface-muted); }
-.stock-page .h .val { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; margin: 2px 0 4px; }
-.stock-page .h .val b { font: 600 34px/1.15 var(--font-family-serif); font-variant-numeric: tabular-nums; }
-.stock-page .h p { font-size: 15px; line-height: 1.45; margin-top: 4px; }
-.stock-page .h p.marker { font-size: 13px; color: var(--accent-surface-on-surface-muted); }
-.stock-page .h .wrong { margin-top: 8px; border-top: 1px solid color-mix(in srgb, var(--accent-surface-border) 35%, transparent); padding-top: 8px; }
-.stock-page .h .wrong strong { display: block; font-size: 13px; }
-.stock-page .h.gone p { color: var(--accent-surface-on-surface-muted); }
-.stock-page .proj .after { margin-top: 12px; font-size: 13px; color: var(--accent-surface-on-surface-muted); }
-.stock-page .proj.off p { margin-top: 6px; }
+.stock-page .proj .at { font-size: 14px; color: var(--accent-surface-on-surface-muted); }
+.stock-page .proj .word { font: 600 32px/1.15 var(--font-family-serif); margin-top: 12px; text-wrap: balance; }
+.stock-page .proj .call { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-top: 2px; font-size: 17px; line-height: 1.3; color: var(--color-text-secondary); font-variant-numeric: lining-nums; }
+.stock-page .proj .call span { white-space: nowrap; }
+.stock-page .proj .call b { font-weight: 600; color: var(--color-text-primary); }
+.stock-page .proj .call .to b:first-of-type { font: 600 30px/1.2 var(--font-family-serif); }
+.stock-page .proj .call .to b:last-of-type { margin-left: 4px; }
+.stock-page .proj-chart { display: block; width: 100%; height: auto; margin: 12px 0 4px; overflow: visible; }
+.stock-page .proj .without { font-size: 14px; line-height: 1.4; color: var(--accent-surface-on-surface-muted); }
+.stock-page .proj h3 { font: 600 16px/1.3 var(--font-family-sans); color: var(--accent-surface-border); margin-top: 16px; }
+.stock-page .proj .said { font: 400 16px/1.5 var(--font-family-serif); margin-top: 2px; overflow-wrap: anywhere; text-wrap: pretty; }
+.stock-page .proj .said + .said { margin-top: 8px; }
+.stock-page .proj .after { margin-top: 16px; font-size: 13px; color: var(--accent-surface-on-surface-muted); }
+.stock-page .proj.off .at + p, .stock-page .proj.off h2 + p:not(.at) { margin-top: 6px; }
 
 .stock-page .links { display: flex; flex-wrap: wrap; column-gap: 24px; }
 .stock-page .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
@@ -134,6 +133,7 @@
   /* The 320-wide drawing is for phones only: stretched over a tablet its lettering draws far too large. */
   .stock-page .chart--narrow { display: none; }
   .stock-page .chart--wide { display: block; }
+  .stock-page .proj-chart, .stock-page .proj .said { max-width: 40rem; }
 }
 
 @media (min-width: 960px) {
@@ -145,8 +145,11 @@
   .stock-page .lead .summary { border-top: 0; padding-top: 0; margin-top: 0; }
   .stock-page .run--side { display: grid; grid-template-columns: 1fr; row-gap: 8px; margin-top: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong); border-radius: 12px; padding: 16px; }
   .stock-page .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start; margin-top: 28px; }
-  .stock-page .hz { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .stock-page .proj { padding: 24px; }
-  .stock-page .h .val { grid-template-columns: 1fr; }
+  .stock-page .proj:not(.off) { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 48px; align-items: start; }
+  .stock-page .proj h2 { font-size: 22px; }
+  .stock-page .proj .word { font-size: 38px; }
+  .stock-page .proj .call .to b:first-of-type { font-size: 34px; }
+  .stock-page .proj h3:first-child { margin-top: 0; }
   .stock-page .run--bar { position: static; margin: 0 0 40px; padding: 16px 20px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-bg-raised); box-shadow: none; max-width: 34rem; }
 }

@@ -9,6 +9,7 @@
 import { FOLDINGS, barredReason, contactReason } from "../src/analysis/barred.mjs";
 import { CREDITS } from "../src/analysis/credits.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "../src/analysis/links.mjs";
+import { CALL_WORDS } from "../src/analysis/projection.mjs";
 import { checkRecord } from "../src/analysis/records.mjs";
 import { refuseSurplus, stockMoves } from "../src/analysis/report-moves.mjs";
 import { STOCKS } from "../src/analysis/stocks.mjs";
@@ -132,7 +133,21 @@ const PROSE = text(3000);
 const NAME = text(160);
 const median = orNull(shape({ median: maybe, n: count }));
 const unit = shape({ text: PROSE, "scenarios?": list(PROSE, 6), source: NAME, url: link("a source on the list", isAllowedLink), date: day });
-const HORIZONS = { near: "2 WEEKS", mid: "3 MONTHS" };
+/** With a price, a split, or neither (src/analysis/projection.mjs, which checkRecord() runs over it as well). */
+const price = shape({
+  word: oneOf(...CALL_WORDS),
+  percent: matches("a percentage", /^(?:[+−]\d[\d,]*(?:\.\d+)?%|No change)$/, 20),
+  from: figure,
+  fromDay: day,
+  price: figure,
+  date: day,
+  reason: list(PROSE, 2),
+  condition: PROSE,
+  wrong: orNull(shape({ side: oneOf("above", "below"), price: figure })),
+  expiresAt: instant,
+});
+const split = shape({ split: yes, date: day, expiresAt: instant });
+const projection = (v, at) => (isPlain(v) && !Object.keys(v).length ? [] : (isPlain(v) && Object.hasOwn(v, "split") ? split : price)(v, at));
 const SECTION = matches("a section's name", /^[a-z][a-z-]*$/);
 
 const recordShape = shape({
@@ -162,9 +177,7 @@ const recordShape = shape({
   filings: orNull(shape({ rows: list(shape({ date: day, headline: text(400), url: link("sec.gov", isSecLink) }), 40) })),
   leftOut: list(SECTION, 40),
   credits: list(oneOf(...Object.keys(CREDITS)), Object.keys(CREDITS).length),
-  "projection?": shape({
-    horizons: list(shape({ horizon: oneOf(...Object.keys(HORIZONS)), label: text(40), price: figure, date: day, thesis: PROSE, condition: PROSE, expiresAt: instant }), 2),
-  }),
+  "projection?": projection,
 });
 
 /** Every sentence of a record that somebody else wrote. */
@@ -172,7 +185,7 @@ const proseOf = (r) => [
   ...(r.peers ? [["peers.sector", r.peers.sector]] : []),
   ...["sectorRegime", "macro"].flatMap((k) => r[k].flatMap((u, i) => [u.source, u.text, ...(u.scenarios ?? [])].map((t) => [`${k}[${i}]`, t]))),
   ...(r.filings?.rows ?? []).map((x, i) => [`filings.rows[${i}]`, x.headline]),
-  ...(r.projection?.horizons ?? []).flatMap((h) => [h.thesis, h.condition].map((t) => [`projection ${h.horizon}`, t])),
+  ...[...(r.projection?.reason ?? []), r.projection?.condition].filter(Boolean).map((t) => ["projection", t]),
 ];
 
 /**
@@ -189,7 +202,6 @@ export function recordFailures(file, record, stocks = STOCKS) {
   const out = [];
   if (record.company !== stock.company) out.push(`${file}: the company is not the one in src/analysis/stocks.mjs`);
   if (record.asOfDisplay !== etStamp(record.asOf)) out.push(`${file}: the time it prints is not the time it holds`);
-  for (const h of record.projection?.horizons ?? []) if (h.label !== HORIZONS[h.horizon]) out.push(`${file}: a projection under another one's label`);
   for (const [at, sentence] of proseOf(record)) {
     const banned = FOLDINGS.some((fold) => {
       const read = (s) => normalize(fold(s)).toLowerCase();

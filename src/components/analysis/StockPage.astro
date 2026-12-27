@@ -41,17 +41,9 @@ const moveEnds = moveRows.flatMap((x: any) => [x.low, x.high]).filter(Boolean).m
 const moveScale = { min: Math.min(0, ...moveEnds), max: Math.max(0, ...moveEnds) };
 
 const f = r.fundamentals;
-// A loss per share reads sign first.
-const figures = f ? [f.marketCap ?? "—", f.peRatio ?? "—", f.eps ? f.eps.replace(/^[-−]?/, (sign: string) => `${sign && "−"}$`) : "—"] : [];
+const figures = f ? [f.marketCap ?? "—", f.peRatio ?? "—", f.eps ? W.perShare(f.eps) : "—"] : [];
 
-const projectionOn = Boolean(r.projection);
-const horizons = r.projection?.horizons ?? [];
-/** The horizon that is the last to come off; none when the record holds no price. */
-const last = horizons.reduce((a: any, h: any) => (!a || h.expiresAt > a.expiresAt ? h : a), null);
-const then = W.num(r.price.value);
-const prices = [then, ...horizons.map((h: any) => W.num(h.price))];
-const trackScale = { min: Math.min(...prices), max: Math.max(...prices) };
-const KEYS = ["near", "mid"] as const;
+const projection = r.projection;
 ---
 <div class="stock-page">
   <div class="lead">
@@ -74,7 +66,7 @@ const KEYS = ["near", "mid"] as const;
         {r.report && <p class="next" data-until={cut}><a href={r.report.source} rel="noopener noreferrer">{W.nextReport(r)}</a></p>}
         <p class="cardfoot"><a href={r.credits[0].href} rel="noopener noreferrer">{r.credits[0].text}</a><span>{W.address(r)}</span></p>
       </article>
-      {last && <a class="jump" data-until={last.expiresAt} href="#projection">{W.jump(horizons.length)} ↓</a>}
+      {projection?.price && <a class="jump" data-until={projection.expiresAt} href="#projection">{W.JUMP} ↓</a>}
     </div>
     <div>
       <section class="sec summary">
@@ -115,7 +107,7 @@ const KEYS = ["near", "mid"] as const;
               {moveRows.map((x: any) => (
                 <div class="mrow"><b>{W.span(x.sessions)}</b><span class="draw" set:html={A.movesBar(x, moveScale)} /><p>{W.movesRange(x)}</p><small>{W.movesLine(x)}</small></div>
               ))}
-              <p class="note">{W.movesNote(r, projectionOn)}</p>
+              <p class="note">{W.movesNote(r, Boolean(projection))}</p>
             </Fragment>
           )}
           {r.sensitivity && (
@@ -157,44 +149,38 @@ const KEYS = ["near", "mid"] as const;
     </div>
   </div>
 
-  {projectionOn && !last && (
-    <section class="proj off" id="projection" data-nosnippet>
-      <h2>{W.PROJECTION_HEADING}</h2>
-      <p>{W.allOff(r, "none")}</p>
+  {projection?.price && (
+    <section class="proj" id="projection" data-until={projection.expiresAt} data-nosnippet>
+      <div>
+        <h2>{W.PROJECTION_HEADING}</h2>
+        <p class="at">{W.madeAt(r)}</p>
+        <p class="word">{projection.word}</p>
+        <p class="call"><span>{W.fromPrice(projection)}</span><span class="to"><span aria-label="to">→</span> <b>{projection.price}</b> {W.byDate(projection)} <b>{projection.percent}</b></span></p>
+        <div class="chart chart--narrow"><Fragment set:html={A.projectionChart(r, { w: 320, h: 224 })} /></div>
+        <div class="chart chart--wide"><Fragment set:html={A.projectionChart(r, { w: 560, h: 280 })} /></div>
+        <p class="without">{W.MADE_WITHOUT}</p>
+      </div>
+      <div>
+        <h3>{W.WHY}</h3>
+        {projection.reason.map((s: string) => <p class="said">{s}</p>)}
+        <h3>{W.wrongBefore(projection)}</h3>
+        <p class="said">{projection.condition}</p>
+        <p class="after">{W.NOT_YOURS}</p>
+      </div>
     </section>
   )}
-  {last && (
-    <Fragment>
-      <section class="proj" id="projection" data-until={last.expiresAt} data-nosnippet>
-        <h2>{W.PROJECTION_HEADING}</h2>
-        <p class="intro">{W.projectionIntro(r)}</p>
-        <div class="hz">
-          {KEYS.map((key) => {
-            const h = horizons.find((x: any) => x.horizon === key);
-            if (!h) return <div class="h gone"><div class="top"><span class="lbl">{W.HORIZON_LABELS[key]}</span></div><p>{W.withheld(key)}</p></div>;
-            return (
-              <Fragment>
-                <div class="h" data-until={h.expiresAt}>
-                  <div class="top"><span class="lbl">{h.label}</span><span class="dt">{W.horizonDate(h)}</span></div>
-                  <p class="marker">{W.MARKER}</p>
-                  <div class="val"><b>{h.price}</b><span><span class="draw" set:html={A.track(W.num(h.price), then, trackScale)} /></span></div>
-                  <p>{h.thesis}</p>
-                  <p class="wrong"><strong>{W.WRONG}</strong>{h.condition}</p>
-                </div>
-                {h.expiresAt < last.expiresAt && (
-                  <div class="h gone" data-from={h.expiresAt}><div class="top"><span class="lbl">{h.label}</span></div><p>{W.passed(h)}</p></div>
-                )}
-              </Fragment>
-            );
-          })}
-        </div>
-        <p class="after">{W.NOT_YOURS}</p>
-      </section>
-      <section class="proj off" id="projection" data-from={last.expiresAt} data-nosnippet>
-        <h2>{W.PROJECTION_HEADING}</h2>
-        <p>{W.allOff(r, W.cause(r, last))}</p>
-      </section>
-    </Fragment>
+  {projection?.split && (
+    <section class="proj off" id="projection" data-until={projection.expiresAt} data-nosnippet>
+      <h2>{W.PROJECTION_HEADING_NONE}</h2>
+      <p class="at">{W.madeAt(r)}</p>
+      <p>{W.split(projection)}</p>
+    </section>
+  )}
+  {projection && (
+    <section class="proj off" id="projection" data-from={projection.expiresAt} data-nosnippet>
+      <h2>{W.PROJECTION_HEADING_NONE}</h2>
+      <p>{projection.price ? W.removed(r, W.cause(r)) : W.none(r)}</p>
+    </section>
   )}
 
   <p class="links"><a href="/how-our-analysis-works">{W.HOW} →</a><a href="/analysis">{W.ALL} →</a></p>

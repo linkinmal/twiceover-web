@@ -22,10 +22,17 @@ describe("a stock page", () => {
     expect(check(page())).toEqual([]);
   });
 
+  it("may carry the call's word in the panel, and a source's own use of one in its text", () => {
+    expect(check(page({ main: '<section id="projection"><h2>Bullish</h2></section><p>The Fed called its stance neutral.</p>' }))).toEqual([]);
+  });
+
   it.each([
     ["no recall mark", { robots: "" }, /noarchive/],
     ["a price in the title", { title: "EXMP: $50.00 ahead" }, /price in the title/],
     ["a price in a share card", { head: '<meta property="og:description" content="Points to $ 50">' }, /price in the og:description/],
+    ["the call's word in the title", { title: "EXMP: slightly bullish" }, /the call's word in the title/],
+    ["the call's word in a heading outside the panel", { main: "<h2>Neutral over 3 months</h2>" }, /outside the projection panel/],
+    ["the call's word in a drawing's label outside the panel", { main: '<svg role="img" aria-label="Bearish"></svg>' }, /outside the projection panel/],
     ["a script", { main: '<script src="/js/x.js"></script>' }, /script, form or embed/],
     ["a handler", { main: '<img src="/x.png" onerror="alert(1)">' }, /event handler/],
     ["a date it cannot expire on", { main: '<p data-until="soon">x</p>' }, /is not an instant/],

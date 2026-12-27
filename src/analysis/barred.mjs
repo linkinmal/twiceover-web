@@ -1,6 +1,6 @@
 /**
  * What captured prose may not say on a public page (Security on stock-analyst-platform#4594, 22 December).
- * Prose is never edited: a sentence that fails takes its whole horizon, or its whole unit, off the page.
+ * Prose is never edited: a sentence that fails takes the whole projection, or its whole unit, off the page.
  * A false refusal costs one block and is printed for a person to read.
  */
 

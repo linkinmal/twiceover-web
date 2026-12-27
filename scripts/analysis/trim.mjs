@@ -37,6 +37,13 @@ export function trimCapture({ from, stock, projectionOn = PROJECTION_ON }) {
   return trim({ body, screen: JSON.parse(screenText), stock, projectionOn, hashes: { admission: sha256(body), screen: sha256(screenText) } });
 }
 
+/** What a record holds for the panel, for a log: which of the four it is and until when, never the price. */
+export function saidOfProjection(p) {
+  if (!p) return "switched off";
+  if (!p.date) return "none";
+  return `${p.split ? "a split" : "a price"}, until ${p.expiresAt}`;
+}
+
 export function main(argv, { log = console.log, stocks = DATED_STOCKS } = {}) {
   const { values: a } = parseArgs({
     args: argv,
@@ -52,7 +59,7 @@ export function main(argv, { log = console.log, stocks = DATED_STOCKS } = {}) {
   const file = join(out, `${stock.ticker}.json`);
   writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
   log(`Wrote ${file}`);
-  log(`As of ${record.asOfDisplay}. Projections: ${record.projection ? record.projection.horizons.map((h) => `${h.horizon} until ${h.expiresAt}`).join("; ") || "none" : "switched off"}`);
+  log(`As of ${record.asOfDisplay}. Projection: ${saidOfProjection(record.projection)}`);
   log(`Left out: ${leftOutSaid(record.leftOut)}`);
   const refusedFile = join(from, "refused.txt");
   rmSync(refusedFile, { force: true });
@@ -62,6 +69,7 @@ export function main(argv, { log = console.log, stocks = DATED_STOCKS } = {}) {
     log(`The refused text is in ${refusedFile}`);
   }
   for (const w of warnings) log(`WARNING: ${w}`);
+  return { record, refused, warnings };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

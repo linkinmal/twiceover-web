@@ -90,14 +90,60 @@ export function reportBar(move, max) {
   return `<svg width="100%" height="22" aria-hidden="true">${stub}${rect}<line x1="50%" x2="50%" y1="0" y2="22" stroke="${C.muted}"/></svg>`;
 }
 
-/** One projected price against the price the analysis saw, on a scale all three rows share. */
-export function track(price, then, { min, max }) {
-  const pos = (v) => f(6 + ((v - min) / (max - min)) * 88);
-  const a = pos(then), b = pos(price);
-  return `<svg width="100%" height="20" aria-hidden="true"><line x1="0" x2="100%" y1="10" y2="10" stroke="${C.bronze}" stroke-opacity=".3"/><line x1="${a}%" x2="${b}%" y1="10" y2="10" stroke="${C.bronze}" stroke-width="3"/><line x1="${a}%" x2="${a}%" y1="2" y2="18" stroke="${C.ink}" stroke-width="2"/><circle cx="${b}%" cy="10" r="6" fill="${C.bronze}"/></svg>`;
+/** The panel's own colours: its ground, which every word on the chart wears as a halo, and its quiet text. */
+const P = { ground: "#F3E5C3", muted: "#60594F" };
+
+/**
+ * The projection: closes, the price it started from, and the one projected price, on a true time scale that ends at
+ * its date. The app's own chart (twiceover-app outlook-page-chart.ts) without its 2-week and 6-month points. The
+ * dotted line stands on the day of the starting price, not of the analysis.
+ */
+export function projectionChart(r, { w, h }) {
+  const p = r.projection;
+  const from = W.num(p.from), to = W.num(p.price);
+  const wrong = p.wrong ? { ...p.wrong, v: W.num(p.wrong.price) } : null;
+  const closes = (r.chart ?? []).filter(([d]) => d <= p.fromDay);
+  const first = closes[0]?.[0] ?? p.fromDay;
+  const left = 4, right = 30, rises = to >= from;
+  const x = (d) => left + (days(first, d) / days(first, p.date)) * (w - left - right);
+  const all = [...closes.map((c) => c[1]), from, to, ...(wrong ? [wrong.v] : [])];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  // Room for the price over or under its point, and for the two rows of dates.
+  const top = 40, bottom = h - 34 - (rises ? (Math.min(from, to) > lo ? 16 : 0) : 22);
+  const y = (v) => (hi === lo ? (top + bottom) / 2 : bottom - ((v - lo) / (hi - lo)) * (bottom - top));
+  const s = { x: x(p.fromDay), y: y(from) }, e = { x: x(p.date), y: y(to) };
+  const text = (at, words, { size = 12, bold = false, fill = P.muted, anchor = "middle" } = {}) =>
+    `<text x="${f(at.x)}" y="${f(at.y)}" text-anchor="${anchor}" font-size="${size}"${bold ? ' font-weight="600"' : ""} fill="${fill}" stroke="${P.ground}" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(words)}</text>`;
+
+  const words = wrong && W.wrongLine(wrong);
+  const label = wrong && { x: Math.min(s.x + 5, w - 5.9 * words.length), y: y(wrong.v) + (wrong.side === "below" ? 15 : -6) };
+  // The highest and lowest close, unless the words would stand beside the starting point and be taken for it, or run
+  // into the words of the line that proves the call wrong. That line stays.
+  const ends = !closes.length ? [] : [
+    [closes.reduce((m, c) => (c[1] > m[1] ? c : m)), -6],
+    [closes.reduce((m, c) => (c[1] < m[1] ? c : m)), 15],
+  ].flatMap(([[d, v], shift]) => {
+    const at = { x: Math.min(Math.max(x(d), 54), s.x - 57), y: y(v) + shift };
+    if (label && at.x + 54 > label.x && Math.abs(at.y - label.y) < 14) return [];
+    return at.x + 57 > s.x - 20 && Math.abs(at.y - s.y) < 45 ? [] : [text(at, W.closeLabel(d, v))];
+  });
+  const line = (pts) => pts.map((q) => `${f(q.x)},${f(q.y)}`).join(" ");
+  return `<svg class="proj-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(W.projectionAlt(r))}" xmlns="http://www.w3.org/2000/svg" font-family="'Source Sans 3',sans-serif">
+<line x1="${f(s.x)}" x2="${f(s.x)}" y1="16" y2="${h - 24}" stroke="${P.muted}" stroke-dasharray="2 3" opacity=".7"/>
+${wrong ? `<line x1="${f(s.x)}" x2="${f(e.x)}" y1="${f(y(wrong.v))}" y2="${f(y(wrong.v))}" stroke="${C.ink}" stroke-width="1.25" stroke-dasharray="5 4"/>` : ""}
+${closes.length ? `<polyline points="${line([...closes.map(([d, v]) => ({ x: x(d), y: y(v) })), s])}" fill="none" stroke="${C.ink}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}
+<polyline points="${line([s, e])}" fill="none" stroke="${C.bronze}" stroke-width="2.25"/>
+<circle cx="${f(s.x)}" cy="${f(s.y)}" r="4" fill="${C.ink}"/><circle cx="${f(e.x)}" cy="${f(e.y)}" r="5" fill="${C.bronze}"/>
+${text({ x: Math.max(s.x, 20), y: 11 }, W.dayShort(p.fromDay))}
+${closes.length ? text({ x: left, y: h - 8 }, W.monthYear(first).slice(0, 3), { anchor: "start" }) : ""}
+${text({ x: e.x, y: h - 8 }, W.dayShort(p.date), { bold: true, fill: C.ink })}
+${ends.join("")}
+${text({ x: e.x, y: e.y + (rises ? -10 : 21) }, p.price, { size: 17, bold: true, fill: C.ink })}
+${wrong ? text(label, words, { size: 13, fill: C.ink, anchor: "start" }) : ""}
+</svg>`;
 }
 
-export const mark = (size, x = 0, y = 0) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 32 32"><rect x="5" y="11" width="22" height="3.4" rx="1.7" fill="${C.accent}"/><rect x="10" y="18" width="17" height="3.4" rx="1.7" fill="${C.accent}" opacity=".55"/></svg>`;
+export const mark =(size, x = 0, y = 0) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 32 32"><rect x="5" y="11" width="22" height="3.4" rx="1.7" fill="${C.accent}"/><rect x="10" y="18" width="17" height="3.4" rx="1.7" fill="${C.accent}" opacity=".55"/></svg>`;
 
 /**
  * 1200 × 630, one per stock. Dated, evidence only: whoever shows it caches it, so it carries no projection and

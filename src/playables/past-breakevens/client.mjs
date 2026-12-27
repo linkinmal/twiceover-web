@@ -69,6 +69,10 @@ export function init(root, { now = () => new Date() } = {}) {
     const said = [...out.querySelectorAll(".pb-trade b, .pb-lead-line, .pb-then, .pb-note")].map((n) => n.textContent).join(" ");
     const say = q("[data-say]");
     if (say.textContent !== said) say.textContent = said;
+    // The question under the boxes is on screen at every key. It is said once, with the answer it is asked of.
+    const asked = q("[data-asked]");
+    const question = result?.hint ?? "";
+    if (asked.textContent !== question) asked.textContent = question;
     // On a phone the figure is above the boxes and out of sight while the reader types, so the answer is said here too.
     // Only for the trade the boxes hold now: the figure names the trade it counts, and this line does not.
     say.classList.toggle("vh", !result);

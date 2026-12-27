@@ -3,15 +3,14 @@
  * stock-analyst-platform#4767). Every case is one change to data that passes.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { afterAll, describe, expect, it } from "vitest";
-import { EXMP } from "../scripts/analysis/rehearse.mjs";
+import { trimmed } from "../test-fixtures/analysis/exmp.mjs";
 import { STOCKS } from "../src/analysis/stocks.mjs";
-import { trim } from "../src/analysis/trim.mjs";
 import { wholeData } from "../test-fixtures/report-count/whole.mjs";
 import { judge } from "./check-site-data.mjs";
 import { recordFailures, reportFailures } from "./site-data-rules.mjs";
@@ -22,11 +21,10 @@ const NOW = new Date("2026-12-24T17:00:00Z");
 const tmp = mkdtempSync(join(tmpdir(), "judge-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-const fixture = (name) => readFileSync(join(root, "test-fixtures/analysis", name), "utf8");
 const JPM = STOCKS.find((s) => s.ticker === "JPM");
 /** The made-up capture through the real trim, under a stock that has a page. */
 const RECORD = {
-  ...trim({ body: fixture("EXMP.admission.ndjson"), screen: JSON.parse(fixture("EXMP.screen.json")), stock: EXMP, projectionOn: true, hashes: { admission: "sha256:a1", screen: "sha256:b2" } }).record,
+  ...trimmed("call").record,
   ticker: "JPM",
   company: JPM.company,
 };
@@ -113,6 +111,13 @@ describe("a stock page's record", () => {
     expect(failures()).toEqual([]);
   });
 
+  it("passes with a split, with no price, and with the projection switched off", () => {
+    expect.soft(failures((r) => (r.projection = trimmed("split").record.projection))).toEqual([]);
+    expect.soft(failures((r) => (r.projection = {}))).toEqual([]);
+    expect.soft(failures((r) => delete r.projection)).toEqual([]);
+    expect.soft(failures((r) => Object.assign(r.projection, { percent: "No change", wrong: null }))).toEqual([]);
+  });
+
   it("passes accented names, dashes, curly quotes and signs, however the accents are stored", () => {
     const say = "Nestlé, Türkiye’s Erdoğan and Škoda — “higher for longer” at ≈4.25% ± 5 µg, €1 → $1.08™.";
     expect.soft(failures((r) => (r.macro[0].text = say))).toEqual([]);
@@ -122,12 +127,12 @@ describe("a stock page's record", () => {
   // Security ran this on the gate as it was: three failures without the list, none with it.
   it("cannot clear its own sentences: \"Buy now\" is refused with its own list of cleared sentences and without", () => {
     const say = "Buy now and sell your calls today.";
-    expect.soft(failures((r) => (r.projection.horizons[0].thesis = say)).join()).toMatch(/projection near holds a banned term/);
+    expect.soft(failures((r) => (r.projection.reason = [say])).join()).toMatch(/projection holds a banned term/);
     expect.soft(failures((r) => Object.assign(r, { cleared: [say] })).join()).toMatch(/a field that is not known/);
     expect.soft(failures((r) => { r.macro[0].text = say; r.cleared = [say]; })).not.toEqual([]);
     // The reviewed list still can, for that sentence and that stock.
     const sellOff = "The sell-off in May took it to 46.10.";
-    const thesis = (r) => (r.projection.horizons[0].thesis = sellOff);
+    const thesis = (r) => (r.projection.reason = [sellOff]);
     expect.soft(failures(thesis).join()).toMatch(/banned term/);
     expect.soft(failures(thesis, [{ ...JPM, cleared: [sellOff] }])).toEqual([]);
   });
@@ -160,7 +165,13 @@ describe("a stock page's record", () => {
     ["one in boxed letters", (r) => (r.macro[0].text = "\u{1F171}\u{1F184}\u{1F188} now."), /not text/],
     ["words in place of a figure", (r) => (r.price.value = "buy now"), /not a figure/],
     ["words in place of a time", (r) => (r.asOfDisplay = "Buy now"), /not the time it holds/],
-    ["words in place of a label", (r) => (r.projection.horizons[0].label = "BUY NOW"), /another one's label/],
+    ["words in place of the percentage", (r) => (r.projection.percent = "buy now"), /not a percentage/],
+    ["words in place of the side that would prove it wrong", (r) => (r.projection.wrong.side = "buy now"), /side is not one of/],
+    ["three paragraphs of reason", (r) => (r.projection.reason = ["a", "b", "c"]), /holds 3, more than 2/],
+    ["the cards the app drew until 26 December", (r) => (r.projection = { horizons: [] }), /a field that is not known/],
+    ["one side of a split", (r) => (r.projection = { split: true, date: "2027-04-06", expiresAt: r.projection.expiresAt, rise: "Buy now" }), /a field that is not known/],
+    ["a split with no day to come off", (r) => (r.projection = { split: true, date: "2027-04-06" }), /expiresAt is missing/],
+    ["words in place of the call", (r) => (r.projection.word = "Buy now"), /projection.word is not one of/],
     ["words in place of a digest", (r) => (r.raw.screen = "buy now"), /not a digest/],
     ["words in a section's place", (r) => (r.leftOut = ["Buy now"]), /not a section/],
     ["a credit in its own words", (r) => (r.credits = [{ text: "x", href: "javascript:alert(1)" }]), /not one of/],
