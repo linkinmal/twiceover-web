@@ -51,7 +51,7 @@ Traders give more weight to some levels than to others. We counted those apart.
 | Turned back, times in 100 | Real level | Line drawn anywhere | Times met |
 |---|---|---|---|
 | Tested before | 50 | 49 | 1,563 |
-| Several levels stacked | 48 | 49 | 1,738 |
+| Several levels stacked | 47 | 49 | 1,493 |
 | 50-day average | 49 | 50 | 855 |
 | 200-day average | 55 | 48 | 315 |
 | 52-week high | 47 | 46 | 690 |
