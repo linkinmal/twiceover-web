@@ -110,45 +110,44 @@ function connect(url) {
   });
 }
 
-/** Read what a reader sees. Runs in the page; returns plain strings. */
+/**
+ * Read what a reader sees. Runs in the page; returns plain strings. `build` is the app build that drew it. `outlook` is
+ * the app's one-page Outlook, part by part, or null when the app drew something else there. A part it did not print is
+ * null.
+ */
 const READ_PAGE = `(() => {
   const sections = {};
   for (const el of document.querySelectorAll('[data-engagement-section]')) {
     const k = el.getAttribute('data-engagement-section');
     sections[k] = ((sections[k] ?? '') + '\\n' + el.innerText).trim();
   }
-  return { page: (document.querySelector('main') ?? document.body).innerText, sections };
+  const one = document.querySelector('[data-engagement-section="outlook"] .outlook-page');
+  const text = (selector) => one.querySelector(selector)?.innerText ?? null;
+  const outlook = one && {
+    at: text('.outlook-page__at'),
+    word: text('.outlook-page__word'),
+    from: text('.outlook-page__price > span'),
+    price: text('.outlook-page__projected'),
+    by: text('.outlook-page__by'),
+    percent: text('.outlook-page__percent'),
+    reason: text('.outlook-page__reason'),
+    missing: text('.outlook-page__missing'),
+    parts: [...one.querySelectorAll('.outlook-page__part')].map((el) => ({
+      heading: el.querySelector('h3')?.innerText ?? null,
+      paragraphs: [...el.querySelectorAll('p')].map((p) => p.innerText),
+    })),
+  };
+  const build = document.querySelector('meta[name="build-stamp"]')?.getAttribute('content') ?? null;
+  return { build, page: (document.querySelector('main') ?? document.body).innerText, sections, outlook };
 })()`;
 
+/**
+ * The Outlook has settled: the one page, or what stands in its place, which is the trim's to judge (the cards the app
+ * drew until 26 December 2026, or its notice that there is no price at any date).
+ */
 const READY = `(() => {
   const box = document.querySelector('[data-engagement-section="outlook"]');
-  return Boolean(box) && !box.hasAttribute('aria-busy') && box.querySelectorAll('[data-hz-card]').length > 0;
-})()`;
-
-/** Open one horizon's "Why?" panel, read the pane that is on, close it. */
-const openCard = (horizon) => `(async () => {
-  const card = document.querySelector('[data-hz-card="${horizon}"]');
-  if (!card) return null;
-  const out = { card: card.innerText, dialog: null };
-  const button = card.querySelector('button.horizon-projection__open--why');
-  if (!button) return out;
-  button.click();
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 100));
-    const pane = document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__pane--on');
-    const head = document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__head');
-    if (pane && head) {
-      out.dialog = {
-        head: head.innerText,
-        thesis: pane.querySelector('.horizon-why-dialog__thesis')?.innerText ?? null,
-        note: pane.querySelector('.horizon-why-dialog__note')?.innerText ?? null,
-      };
-      break;
-    }
-  }
-  document.querySelector('dialog.horizon-why-dialog[open] .horizon-why-dialog__close')?.click();
-  await new Promise((r) => setTimeout(r, 200));
-  return out;
+  return Boolean(box) && !box.hasAttribute('aria-busy') && Boolean(box.querySelector('.outlook-page, [data-hz-card], .health-notice'));
 })()`;
 
 /**
@@ -228,7 +227,7 @@ export async function evaluateIn(cdp, expression) {
  * every `/api/` request inside the browser, so against the real app nothing reaches its server.
  *
  * @param {{ appOrigin: string, ticker: string, chromePath?: string, headed?: boolean, timeoutMs?: number, chromeArgs?: string[], stub?: (method: string, pathname: string) => { status: number, type: string, body: string } }} o
- * @returns {Promise<{ url: string, body: string, page: string, sections: object, horizons: object, pageError: Error | null }>}
+ * @returns {Promise<{ url: string, body: string, build: string | null, page: string, sections: object, outlook: object | null, pageError: Error | null }>}
  *   `pageError` is the error itself: saidOf() makes it fit to print
  */
 export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFAULT, headed = false, timeoutMs = 300_000, chromeArgs = [], stub = null }) {
@@ -292,21 +291,18 @@ export async function readAnalysis({ appOrigin, ticker, chromePath = CHROME_DEFA
     if (status !== 200) throw refusedAnswer({ status, challenged, body });
 
     // The response is kept even if the page never settles: it is what was paid for.
-    let page = "";
-    let sections = {};
-    const horizons = {};
+    let seen = null;
     let pageError = null;
     try {
       await until("the page to finish drawing", () => evaluate(READY), { timeoutMs: 30_000 });
       await sleep(1500);
-      ({ page, sections } = await evaluate(READ_PAGE));
-      for (const h of ["near", "mid"]) horizons[h] = await evaluate(openCard(h));
+      seen = await evaluate(READ_PAGE);
     } catch (e) {
       pageError = e;
-      ({ page, sections } = await evaluate(READ_PAGE).catch(() => ({ page: "", sections: {} })));
+      seen = await evaluate(READ_PAGE).catch(() => null);
     }
     if (reached) throw new Fault(`${reached} request(s) reached the app's server in a run that must reach none`);
-    return { url: url.href, body, page, sections, horizons, pageError };
+    return { url: url.href, body, ...(seen ?? { build: null, page: "", sections: {}, outlook: null }), pageError };
   } finally {
     await close();
   }

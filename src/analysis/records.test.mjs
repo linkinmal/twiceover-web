@@ -1,23 +1,14 @@
 // The one door to the committed records (stock-analyst-platform#4594): the release switch, the per-stock off switch,
 // the projection switch and the second check of what goes onto a public page. EXMP is a made-up stock.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { EXMP } from "../../scripts/analysis/rehearse.mjs";
+import { EXMP, trimmed } from "../../test-fixtures/analysis/exmp.mjs";
 import { OFF } from "./config.mjs";
 import { checkRecord, loadRecords } from "./records.mjs";
-import { trim } from "./trim.mjs";
 
-const fixtures = fileURLToPath(new URL("../../test-fixtures/analysis/", import.meta.url));
-const RECORD = trim({
-  body: readFileSync(join(fixtures, "EXMP.admission.ndjson"), "utf8"),
-  screen: JSON.parse(readFileSync(join(fixtures, "EXMP.screen.json"), "utf8")),
-  stock: EXMP,
-  projectionOn: true,
-  hashes: { admission: "sha256:a", screen: "sha256:s" },
-}).record;
+const RECORD = trimmed("call").record;
 
 const dir = mkdtempSync(join(tmpdir(), "analysis-records-"));
 writeFileSync(join(dir, "EXMP.json"), JSON.stringify(RECORD));
@@ -38,7 +29,7 @@ describe("loadRecords", () => {
 
   it("reads every committed record in a preview, released or not", () => {
     expect(load().map((r) => r.ticker)).toEqual(["EXMP"]);
-    expect(load()[0].projection.horizons).toHaveLength(2);
+    expect(load()[0].projection.price).toBe("$53");
   });
 
   it("removes a stock that is switched off, whatever its record holds", () => {
@@ -46,10 +37,10 @@ describe("loadRecords", () => {
     expect.soft(OFF).toEqual([]);
   });
 
-  it("drops every projection when the projection switch is off", () => {
+  it("drops the projection when the projection switch is off", () => {
     const [r] = load({ projectionOn: false });
     expect.soft(r.projection).toBeUndefined();
-    expect.soft(JSON.stringify(r)).not.toContain(RECORD.projection.horizons[0].thesis);
+    expect.soft(JSON.stringify(r)).not.toContain(RECORD.projection.reason[0]);
   });
 });
 
@@ -77,7 +68,17 @@ describe("a record edited by hand is checked again", () => {
     ["a filing elsewhere", (r) => (r.filings.rows[0].url = "https://evil.example/x"), /does not link sec\.gov/],
     ["a credit in words of its own", (r) => (r.credits[0] = { text: "Buy now", href: "javascript:alert(1)" }), /a credit/],
     ["a report date from nowhere", (r) => (r.report = { date: "2027-02-18", source: "https://evil.example/" }), /has no source/],
-    ["a projection with no ending condition", (r) => (r.projection.horizons[0].condition = ""), /incomplete/],
+    ["earnings per share that are not a figure", (r) => (r.fundamentals.eps = "n/a"), /fundamentals hold a figure that is not one/],
+    ["a word that is not the app's", (r) => (r.projection.word = "Buy"), /not one of the app's five/],
+    ["a projected price with markup in it", (r) => (r.projection.price = "$53</text><script>"), /a price that is not one/],
+    ["a percentage in words", (r) => (r.projection.percent = "a lot"), /a percentage that is not one/],
+    ["a starting day after the projected one", (r) => (r.projection.fromDay = "2027-04-07"), /a date that is not one/],
+    ["a projection that never comes off", (r) => delete r.projection.expiresAt, /when it comes off/],
+    ["markup where the Worker reads when it comes off", (r) => (r.projection.expiresAt = '2027-01-18T19:12:00Z" onload="x'), /when it comes off/],
+    ["a close that would prove it wrong with no side", (r) => (r.projection.wrong = { price: "42.62" }), /would prove it wrong/],
+    ["a split that also holds a price", (r) => (r.projection.split = true), /more or less than its date/],
+    ["the three cards", (r) => (r.projection = { horizons: [] }), /when it comes off/],
+    ["a projection with no ending condition", (r) => (r.projection.condition = ""), /no reason or no condition/],
   ])("refuses %s", (_name, change, why) => {
     expect(broken(change)).toThrow(why);
   });

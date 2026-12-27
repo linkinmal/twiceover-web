@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { ANALYSIS_LIVE, OFF, PROJECTION_ON, analysisDataDir, isPreview } from "./config.mjs";
 import { CREDITS, withCredits } from "./credits.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
+import { projectionFault } from "./projection.mjs";
 import { STOCKS } from "./stocks.mjs";
 import { isDay } from "./time.mjs";
 
@@ -41,12 +42,12 @@ export function checkRecord(file, r, stocks) {
     "price fields": [r.price.value],
     technicals: [r.technicals?.rsi, r.technicals?.ma50, r.technicals?.ma200, r.technicals?.range52w?.low, r.technicals?.range52w?.high],
     peers: [r.peers?.subjectReturn3m, r.peers?.returnMedian?.median, ...(r.peers?.rows ?? []).map((x) => x.return3m)],
+    fundamentals: [r.fundamentals?.eps],
     moves: (r.moves?.rows ?? []).flatMap((x) => [x.low, x.high, x.median, x.endedHigher]),
   };
   for (const [place, values] of Object.entries(figures)) if (!values.every(figure)) bad(file, `its ${place} hold a figure that is not one`);
-  for (const h of r.projection?.horizons ?? []) {
-    if (!instant(h.expiresAt) || !isDay(h.date) || !figure(h.price) || !h.price || !h.thesis || !h.condition) bad(file, `the ${h.horizon} projection is incomplete`);
-  }
+  const fault = r.projection && projectionFault(r.projection);
+  if (fault) bad(file, `its projection ${fault}`);
   return r;
 }
 

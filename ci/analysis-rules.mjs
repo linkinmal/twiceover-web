@@ -18,6 +18,8 @@ export const isAnalysisRel = (rel) => rel === "analysis.html" || rel.startsWith(
 
 /** A sum of money as a page would print one. */
 const PRICE = /\$\s?\d/;
+/** The app's word for a stock. It goes where the projected price goes: in the panel, which comes off (ADR 1201 Amendment 3). */
+const CALL = /\b(?:bullish|bearish|neutral)\b/i;
 
 export function analysisPageFailures({ rel, html }) {
   const out = [];
@@ -35,6 +37,11 @@ export function analysisPageFailures({ rel, html }) {
     ["og:description", meta('meta[property="og:description"]')],
   ]) {
     if (PRICE.test(value)) fail(`a price in the ${name}: a search result would keep quoting it`);
+    if (CALL.test(value)) fail(`the call's word in the ${name}: a search result would keep quoting it`);
+  }
+  // Our own words in the page: what a source wrote may use one of these for something else.
+  for (const el of doc.querySelectorAll("main :is(h1, h2, h3, .jump, [aria-label], [alt])")) {
+    if (!el.closest("#projection") && CALL.test(`${el.textContent} ${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("alt") ?? ""}`)) fail("the call's word outside the projection panel");
   }
   if (doc.querySelector("script, form, iframe, object, embed")) fail("a script, form or embed");
   if ([...doc.querySelectorAll("*")].some((el) => el.getAttributeNames().some((a) => a.startsWith("on")))) fail("an inline event handler");

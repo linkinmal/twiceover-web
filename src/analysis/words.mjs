@@ -2,13 +2,15 @@
 // The Engineer ports these as they are. Figures come from the record; no word here states one.
 //
 // Rules the strings keep: past tense for anything the capture saw, because the page is read days later;
-// no verdict word; never "target", "forecast", "prediction", "will" or "accurate".
+// never "target", "forecast", "prediction", "will" or "accurate". No verdict word outside the projection panel; inside
+// it stands the app's own word and nothing else (ADR 1201 Amendment 3). Dates are month first, as in that panel's
+// captured words and on the rest of the site.
 
 export const num = (s) => (s === null || s === undefined ? null : Number(String(s).replace(/[$,%+]/g, "").replace("−", "-")));
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const dayShort = (iso) => { const [, m, d] = iso.slice(0, 10).split("-").map(Number); return `${d} ${MONTHS[m - 1]}`; };
-export const dayLong = (iso) => `${dayShort(iso)} ${iso.slice(0, 4)}`;
+export const dayShort = (iso) => { const [, m, d] = iso.slice(0, 10).split("-").map(Number); return `${MONTHS[m - 1]} ${d}`; };
+export const dayLong = (iso) => `${dayShort(iso)}, ${iso.slice(0, 4)}`;
 /** The New York date of an instant. `asOf` is UTC: an evening capture is already tomorrow there. */
 export const etDay = (instant) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(instant));
 export const monthYear = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
@@ -42,7 +44,7 @@ export const chartAlt = (r) =>
 /** The price's own time. The stamp above it already has the date, so a same-day quote shows the time alone. */
 export function priceTime(r) {
   const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d\d:\d\d ET)$/.exec(r.price.time);
-  return m && `${Number(m[2])} ${m[1]}` === dayShort(etDay(r.asOf)) ? `at ${m[3]}` : r.price.time;
+  return m && `${m[1]} ${Number(m[2])}` === dayShort(etDay(r.asOf)) ? `at ${m[3]}` : r.price.time;
 }
 
 export const RANGE_LABEL = "52-week";
@@ -57,8 +59,8 @@ export const fromBefore = (r) =>
     ? `These figures are from before ${r.company}’s ${dayShort(r.report.date)} report.`
     : `${r.company}’s next report is close or already out.`;
 
-/** Names the two spans only while the page holds both. */
-export const jump = (held) => (held === 2 ? "Our projection: 2 weeks and 3 months" : "Our projection");
+/** The link down to the panel, only while the panel holds a price. It carries neither the price nor the word. */
+export const JUMP = "Our projection for 3 months";
 
 // ── The fixed summary ───────────────────────────────────────────────────────
 export const SUMMARY_HEADING = "What the figures showed";
@@ -132,7 +134,10 @@ export const sensitivityLine = (row) => [row.symbol ? `${row.against} (${row.sym
 export const FUNDAMENTALS_HEADING = "Fundamentals";
 export const fundamentalLabels = (f) => ["Market cap", `P/E${f.fiscalYear ? ` (FY${f.fiscalYear})` : ""}`, `EPS${f.fiscalYear ? ` (FY${f.fiscalYear})` : ""}`];
 
-export const SECTOR_HEADING = "Sector regime";
+/** Cents always, up to four decimals where the figure has them, as the app prints it. A loss reads sign first. */
+export const perShare = (v) => `${/^[-−]/.test(v) ? "−" : ""}$${Math.abs(num(v)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+
+export const SECTOR_HEADING ="Sector regime";
 export const MACRO_HEADING = "Macro & regime";
 export const more = (n) => `${n} more`;
 
@@ -142,44 +147,52 @@ export const filingsKind = (r) => `Share issuance, 30 days to ${dayShort(etDay(r
 export const noFilings = (r) => `No share-issuance filings in the 30 days to ${dayShort(etDay(r.asOf))}.`;
 
 // ── Our projection ──────────────────────────────────────────────────────────
-export const PROJECTION_HEADING = "Our projection";
+// One projection, about three months out, from the app's own `page` block. The word, the prices, the percentage, the
+// reason and the condition are the app's, character for character. Nothing here works one out.
+/** Over a price. Our name stands above the word and the price, so a picture of either still says whose they are (ADR 0231). */
+export const PROJECTION_HEADING = "Our projection for 3 months";
+/** Over a panel with no price. */
+export const PROJECTION_HEADING_NONE = "Our projection";
+/** Under the heading, above the word: which stock, and when. The word never stands without it. */
+export const madeAt = (r) => `${r.ticker} · ${r.asOfDisplay}`;
 /**
- * A Free analysis weighs no news headlines, option prices or report date, and a reader here before earnings
- * would assume the last. The second sentence is the key to the two small graphics.
+ * "$466.63 on Dec 24", then "by Mar 30". The first date is the day of that price, not of the analysis: one made on a
+ * Saturday starts from Thursday's close.
  */
-export const projectionIntro = (r) =>
-  `Made by our AI on ${dayLong(etDay(r.asOf))} without news headlines, option prices or the date of the next report. The upright mark is the price then, ${r.price.value}.`;
-/** The app's marker, above every price: a picture of one card alone still says whose figure it is (ADR 0231). */
-export const MARKER = "Our projection points to";
-export const horizonDate = (h) => `≈ ${dayShort(h.date)}`;
-export const WRONG = "What would prove this projection wrong";
+export const fromPrice = (p) => `${p.from} on ${dayShort(p.fromDay)}`;
+export const byDate = (p) => `by ${dayShort(p.date)}`;
+/** A Free analysis weighs none of the three, and a reader here before earnings would assume the last. */
+export const MADE_WITHOUT = "Made by our AI without news headlines, option prices or the date of the next report.";
+export const WHY = "Why";
+export const wrongBefore = (p) => `What would prove it wrong before ${dayShort(p.date)}`;
 export const NOT_YOURS = "This analysis does not consider your positions, rules, or account.";
 export const HOW = "How our analysis works";
 
-const HORIZON_WORDS = { near: "2-week", mid: "3-month" };
-export const HORIZON_LABELS = { near: "2 WEEKS", mid: "3 MONTHS" };
-/** The record holds no price for this horizon. No cause is claimed: the record does not say which it was. */
-export const withheld = (horizon) => `No ${HORIZON_WORDS[horizon]} projection on this page.`;
-export const passed = (h) => `Its date, ${dayShort(h.date)}, has passed. We removed the price.`;
+/** On the chart. The two labels name a close, because a reason may name a high or a low from inside a day. */
+export const closeLabel = (day, close) => `$${close >= 50 ? Math.round(close).toLocaleString("en-US") : close.toFixed(2)} close, ${dayShort(day)}`;
+export const wrongLine = (w) => `Wrong on a close ${w.side} $${w.price}`;
+export const projectionAlt = (r) =>
+  `${r.chart ? `Daily closes from ${dayLong(r.chart[0][0])} to ${dayLong(r.chart.at(-1)[0])}, and our` : "Our"} projected price: ${r.projection.price} by ${dayShort(r.projection.date)}.`;
 
-/** Why a price came off, derived at build from the record. */
-export function cause(r, h) {
-  if (h.expiresAt === r.asOf) return "around-last";
-  if (h.expiresAt === r.reportNoticeFrom) return "report";
-  if (Date.parse(h.expiresAt) === Date.parse(r.asOf) + 14 * 86_400_000) return "age";
-  return "date";
+/** The two answers split at 3 months: the app's line, word for word. It stands under the stamp, and comes off when a price would. */
+export const split = (p) => `No price for ${dayShort(p.date)}: the stock shows no clear direction.`;
+/** No price for any other cause, and what stands in place of the split line once that is old. True on any day. */
+export const none = (r) => `We have no projection to show for ${r.ticker} on this page.`;
+
+/** Why a price came off, derived at build from the record. Its own date is months behind the 14 days, so it is never the cause. */
+export function cause(r) {
+  if (r.projection.expiresAt === r.asOf) return "around-last";
+  return r.projection.expiresAt === r.reportNoticeFrom ? "report" : "age";
 }
 
-/** Takes the whole projection section's place once every price is off. */
-export function allOff(r, why) {
+/** Takes the panel's place once the price is off. */
+export function removed(r, why) {
   if (why === "report")
     return r.report
       ? `We removed our projection. It was made before ${r.company}’s ${dayShort(r.report.date)} report.`
       : `We removed our projection. ${r.company}’s next report is close or already out.`;
-  if (why === "age") return "We removed our projection. This analysis is more than 14 days old.";
   if (why === "around-last") return `We show no projection from this analysis. It was made around ${r.company}’s last report.`;
-  if (why === "date") return "We removed our projection. Its dates have passed.";
-  return `We have no projection to show for ${r.ticker} on this page.`;
+  return "We removed our projection. This analysis is more than 14 days old.";
 }
 
 // ── The one action ──────────────────────────────────────────────────────────

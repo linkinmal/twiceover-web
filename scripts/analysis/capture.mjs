@@ -57,7 +57,7 @@ export function keepCapture(out, { ticker, at, got }) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "admission.ndjson"), got.body);
   const pageError = got.pageError && saidOf(got.pageError);
-  const screen = { ticker, capturedAt: at, url: got.url, page: got.page, sections: got.sections, horizons: got.horizons, pageError, ...(pageError ? { pageErrorDetail: detailOf(got.pageError) } : {}) };
+  const screen = { ticker, capturedAt: at, url: got.url, build: got.build, page: got.page, sections: got.sections, outlook: got.outlook, pageError, ...(pageError ? { pageErrorDetail: detailOf(got.pageError) } : {}) };
   writeFileSync(join(out, "screen.json"), JSON.stringify(screen, null, 1) + "\n");
   return pageError;
 }
@@ -92,9 +92,9 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
     },
   });
   const refused = refusedEnvironment(env);
-  if (refused) throw new Error(refused);
+  if (refused) throw new Fault(refused);
   const dir = resolve(a.captures);
-  if (insideGit(dir)) throw new Error(`${dir} is inside a git repository. Raw captures never enter git; choose a folder outside every repository.`);
+  if (insideGit(dir)) throw new Fault(`${dir} is inside a git repository. Raw captures never enter git; choose a folder outside every repository.`);
   mkdirSync(dir, { recursive: true });
   if (a["start-ledger"]) {
     startLedger(dir, now());
@@ -103,7 +103,7 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
 
   if (a["record-price"] !== undefined) {
     const usd = Number(a["record-price"]);
-    if (!Number.isFinite(usd) || usd <= 0 || usd > SPEND_CAP_USD) throw new Error(`--record-price takes dollars per capture, above 0: got "${a["record-price"]}"`);
+    if (!Number.isFinite(usd) || usd <= 0 || usd > SPEND_CAP_USD) throw new Fault(`--record-price takes dollars per capture, above 0: got "${a["record-price"]}"`);
     await withLock(dir, () => {
       readLedger(dir);
       append(dir, { type: "price", at: now().toISOString(), usd });
@@ -115,16 +115,16 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
 
   if (!a.ticker) return;
   const stock = stockFor(a.ticker, stocks);
-  if (!stock) throw new Error(`${a.ticker} is not one of the stocks in src/analysis/stocks.mjs`);
-  if (OFF.includes(stock.ticker)) throw new Error(`${stock.ticker} is switched off (src/analysis/config.mjs); a refresh does not override that`);
+  if (!stock) throw new Fault(`${a.ticker} is not one of the stocks in src/analysis/stocks.mjs`);
+  if (OFF.includes(stock.ticker)) throw new Fault(`${stock.ticker} is switched off (src/analysis/config.mjs); a refresh does not override that`);
   // Refused before anything is counted: the trim could not use an analysis made now.
   const today = nyDate(now());
-  if (stock.next.announced && today >= stock.next.date) throw new Error(`${stock.ticker}'s report date, ${stock.next.date}, has come and that report is not in src/data/report-moves yet: capture once it is`);
-  if (today <= stock.last.date) throw new Error(`${stock.ticker} reported on ${stock.last.date}: an analysis made that day shows no projection, so capture from the next day`);
+  if (stock.next.announced && today >= stock.next.date) throw new Fault(`${stock.ticker}'s report date, ${stock.next.date}, has come and that report is not in src/data/report-moves yet: capture once it is`);
+  if (today <= stock.last.date) throw new Fault(`${stock.ticker} reported on ${stock.last.date}: an analysis made that day shows no projection, so capture from the next day`);
 
   await withLock(dir, async () => {
     const may = mayCapture(readLedger(dir), stock.ticker, now(), { retake: a.retake });
-    if (!may.ok) throw new Error(may.reason);
+    if (!may.ok) throw new Fault(may.reason);
     if (!a["confirm-paid"]) {
       log(`Dry run. ${stock.ticker}: $${may.spend.usd} spent this month; this capture would make it $${may.after} of $${SPEND_CAP_USD}. Add --confirm-paid to run it.`);
       return;
@@ -153,7 +153,7 @@ export async function main(argv, { env = process.env, now = () => new Date(), re
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch((e) => {
-    console.error(`Capture: ${e.message}`);
+    console.error(`Capture: ${saidOf(e)}`);
     process.exit(1);
   });
 }

@@ -16,7 +16,7 @@ beforeEach(() => (dir = mkdtempSync(join(tmpdir(), "capture-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const NOW = new Date("2026-12-28T15:00:00.000Z");
-const read = () => vi.fn(async () => ({ url: "u", body: '{"kind":"done"}\n', page: "p", sections: {}, horizons: {}, pageError: null }));
+const read = () => vi.fn(async () => ({ url: "u", body: '{"kind":"done"}\n', page: "p", sections: {}, outlook: null, build: "b", pageError: null }));
 // A stock with made-up dates, so the tests do not move when src/analysis/stocks.mjs does.
 const SRC = "https://www.sec.gov/Archives/edgar/data/1/x.htm";
 const stock = (more) => ({ ticker: "JPM", company: "JPMorgan Chase & Co.", next: { announced: true, date: "2027-01-14", source: SRC }, last: { date: "2026-10-13", source: SRC }, ...more });

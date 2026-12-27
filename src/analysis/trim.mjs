@@ -4,7 +4,7 @@
  *
  * An allow-list. A section or field it does not know is left out and listed. It refuses the whole capture when
  * the analysis is not provably Free (Security P-1), when the response and the page disagree on a figure, or
- * when a report date is missing. It refuses one horizon or one prose unit for a barred figure or a contact
+ * when a report date is missing. It refuses the projection or one prose unit for a barred figure or a contact
  * detail. Refused text is reported to the person running it and never written into the record, which is public.
  *
  * Every reason it gives, for a refusal, a drop or a warning, is in its own words and names a place, never what was
@@ -17,7 +17,8 @@ import { barredReason, barredValues, contactReason } from "./barred.mjs";
 import { Fault } from "./fault.mjs";
 import { isAllowedLink, isReportSource, isSecLink } from "./links.mjs";
 import { PROJECTION_MAX_AGE_DAYS } from "./config.mjs";
-import { addDays, etMidnight, etStamp, isDay, nyDate } from "./time.mjs";
+import { projectionOf } from "./projection.mjs";
+import { addDays, etMidnight, etStamp, isDay, nyDate, sourceDay } from "./time.mjs";
 
 export const FREE_PROFILE_LABEL = "reduced profile";
 
@@ -25,8 +26,8 @@ export const FREE_PROFILE_LABEL = "reduced profile";
 const PAID_SECTIONS = ["news", "voices", "world-news", "insiders", "earnings-dividends", "earnings-history", "options-short-interest", "large-options-trades", "snapshot-iv"];
 /** Sections of a fund. Any one of them refuses the capture: the pages carry operating companies only. */
 const FUND_SECTIONS = ["fund-facts", "fund-holdings"];
-/** Known, and never published: the macro board and its calendar dates; the rest carry nothing to show. */
-const NEVER_PUBLISHED = ["macro", "macro-calendar", "omitted-layers", "disclaimer", "outlook-progress", "flow"];
+/** Known, and never published: the macro board, its calendar dates and the five years; the rest carry nothing to show. */
+const NEVER_PUBLISHED = ["macro", "macro-calendar", "five-years", "omitted-layers", "disclaimer", "outlook-progress", "flow"];
 const PUBLISHED = ["snapshot", "technicals", "fundamentals", "sector", "market-sensitivity", "sector-narrative", "macro-narrative", "news-filings", "outlook"];
 
 /** Every section this code knows by name. */
@@ -251,7 +252,7 @@ function unitOf(u, section, check, values, refused) {
     return null;
   }
   if (!texts.every((t) => check.says(section, t))) refuse(`a ${section} paragraph is in the response and not in the page's text`);
-  const date = nyDate(u.publishedAt);
+  const date = sourceDay(u.publishedAt);
   return { text: u.text, ...(u.scenarios ? { scenarios: [...u.scenarios] } : {}), source: u.sourceName, url: u.attributionUrl, date };
 }
 
@@ -264,61 +265,14 @@ function filingsOf(frame, check, refused) {
     if (why) refused.push({ section: "news-filings", why, text: r.headline });
     else {
       if (!check.says("news-filings", r.headline)) refuse("a filing is in the response and not in the page's text");
-      rows.push({ date: nyDate(r.publishedAt), headline: r.headline, url: r.url });
+      rows.push({ date: sourceDay(r.publishedAt), headline: r.headline, url: r.url });
     }
   }
   return { rows };
 }
 
-const HORIZONS = [
-  // [horizon, label, fewest and most calendar days to its date: 10 and 63 trading days]
-  ["near", "2 WEEKS", 12, 22],
-  ["mid", "3 MONTHS", 85, 100],
-];
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
-/** The card prints "≈ JAN 19" with no year: the first such date after the analysis. */
-function horizonDate(cardText, asOf) {
-  const m = /≈\s*([A-Z]{3})\s+(\d{1,2})\b/i.exec(cardText);
-  const month = m ? MONTHS.indexOf(m[1].toUpperCase()) : -1;
-  if (month < 0) return null;
-  const made = nyDate(asOf);
-  for (const year of [Number(made.slice(0, 4)), Number(made.slice(0, 4)) + 1]) {
-    const day = `${year}-${String(month + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-    if (isDay(day) && day > made) return day;
-  }
-  return null;
-}
-
-function horizonsOf(frame, screen, asOf, values, refused) {
-  const out = [];
-  for (const [horizon, label, fewest, most] of HORIZONS) {
-    const read = (frame?.payload?.outlook ?? []).find((h) => h.horizon === horizon);
-    if (!read?.projection) continue;
-    const drop = (why) => refused.push({ section: `outlook ${horizon}`, why, text: `${read.thesis ?? ""} | ${read.note ?? ""}` });
-    const shown = screen.horizons?.[horizon];
-    const thesis = read.thesis ?? "";
-    const condition = read.note ?? "";
-    const citations = [...(read.citations ?? []), ...(read.thesisCitations ?? [])];
-    if (frame.health !== "ok") drop(healthSaid(frame.health));
-    else if (!thesis.trim() || !condition.trim()) drop("it has no thesis or no condition to show beside its price");
-    else if (contactReason(thesis) ?? contactReason(condition)) drop(contactReason(thesis) ?? contactReason(condition));
-    else if (barredReason(`${thesis} ${condition}`, values, citations)) drop(barredReason(`${thesis} ${condition}`, values, citations));
-    else {
-      const price = /\$[\d,]+\.\d{2}/.exec(shown?.card ?? "")?.[0];
-      const date = horizonDate(shown?.card ?? "", asOf);
-      const days = date ? (Date.parse(date) - Date.parse(nyDate(asOf))) / 86_400_000 : 0;
-      if (!price || Math.abs(Number(price.replace(/[$,]/g, "")) - Number(read.projection.price)) > 0.005) drop("its price on the card is not the price in the response");
-      else if (!date || days < fewest || days > most) drop(`its date on the card could not be read as a ${horizon} date`);
-      else if (squash(shown.dialog?.thesis) !== squash(thesis) || squash(shown.dialog?.note) !== squash(condition)) drop("its thesis or condition on the page differs from the response");
-      else out.push({ horizon, label, price, date, thesis, condition });
-    }
-  }
-  return out;
-}
-
 /**
- * When each projection comes off (ADR 1201 decision 3): 00:00 ET after its own date; 00:00 ET on the report day
+ * When the projection comes off (ADR 1201 decision 3): 00:00 ET after its own date; 00:00 ET on the report day
  * the company has next; 14 days after the analysis. An analysis made on or before the last report day may
  * predate that report, so it is off from the start.
  */
@@ -420,11 +374,14 @@ export function trim({ body, screen, stock, projectionOn, hashes }) {
   if (!record.chart) warnings.push("no price line: the response's closes are missing or not the shape expected");
 
   if (projectionOn) {
-    const horizons = horizonsOf(outlook, screen, asOf, values, refused);
-    record.projection = { horizons: horizons.map((h) => ({ ...h, expiresAt: expiryOf({ asOf, date: h.date, cutAt: report.cutAt, afterLastReport }) })) };
+    const leave = (why, text) => refused.push({ section: "outlook", why, text });
+    const p = outlook ? projectionOf({ frame: outlook, shown: screen.outlook ?? null, asOf, values, leave }) : {};
+    // A split says how the stock looks, so it goes stale as a price does.
+    record.projection = p.date ? { ...p, expiresAt: expiryOf({ asOf, date: p.date, cutAt: report.cutAt, afterLastReport }) } : p;
   }
 
-  const used = [...usable.keys()].filter((s) => s !== "outlook" || (record.projection?.horizons.length ?? 0) > 0);
+  // "Our AI" is credited where it said something: a price, or that there is none in two answers.
+  const used = [...usable.keys()].filter((s) => s !== "outlook" || record.projection?.date);
   record.credits = publishedCredits(used, frames);
 
   return { record, refused, warnings };
