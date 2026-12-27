@@ -18,7 +18,7 @@
 import Base from "../layouts/Base.astro";
 import BookLive from "../components/book/BookLive.astro";
 import data from "../data/book.json";
-import { DESCRIPTION, TITLE } from "../book/words.mjs";
+import { DESCRIPTION, ENGINE_DAY, TITLE, methodLine } from "../book/words.mjs";
 import {
   analysisHref,
   carriedCloseText,
@@ -98,6 +98,7 @@ const ANY_STOCK = "/go/try?utm_source=site&utm_medium=book&utm_campaign=record&a
       <section class="book__record" aria-labelledby="record-heading">
         <h2 class="type-heading-2" id="record-heading">The record</h2>
         <p class="book__count">{count}, newest first. Figures are for one unit.</p>
+        <p class="book__count" data-book-method>{methodLine(shortDate(ENGINE_DAY))}</p>
         <ol class="book__rows">
           {rows.map((row) => (
             <li class="book-row" data-book-row={`${row.date}-${row.t}-${row.event}${row.n ? `-${row.n}` : ""}`}>

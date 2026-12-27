@@ -28,7 +28,7 @@ describe("the public pages make no 'licensed' sourcing claim (#3649, ADR 0927)",
 
 describe("the projected-prices FAQ lines (#3693)", () => {
   it("adds the history and sector sentence to the homepage's 'same projected prices' answer", () => {
-    expect(index).toContain("Every plan's analysis also sees how the stock has moved before, and how it moves with its sector and the market.");
+    expect(index).toContain("On every plan, the price also uses the stock's trend and how it moves with its sector and the market.");
   });
 
   // Site-prelaunch v2.54 ruling 1 (founder, 2026-10-24, #4498): on public surfaces the word is analysis,
@@ -62,9 +62,11 @@ describe("the projected-prices FAQ lines (#3693)", () => {
 // The falsifier step left the page on 2026-10-24 (#4498).
 describe("'How the projected prices are made' names the AI, not the build (ADR 1131 Amendment 2), and sells instead of disclaiming (#4498)", () => {
   it("says it in the intro and steps 2 and 3, with no falsifier, stale-horizon or record copy", () => {
-    expect.soft(explainer).toContain("Our AI works through the sections and reaches a call for each horizon.");
-    expect.soft(explainer).toContain("On every plan it also sees how the stock has actually moved over each horizon across the past five years.");
-    expect.soft(explainer).toContain("Our AI thinks it through and reaches a call for each horizon.");
+    expect.soft(explainer).toContain("Our AI judges the evidence. Our code turns it into a price.");
+    // The readers never see the five-year record (stock-analyst-platform#4788).
+    expect.soft(explainer).not.toContain("across the past five years");
+    expect.soft(explainer).toContain("Our own code works out the projected prices from those grades, the stock's trend and how much the stock moves.");
+    expect.soft(explainer).toContain("Our code adds it up.");
     for (const page of [explainer, index]) {
       for (const gone of ["what would break", "break the call", "shows no price", "Labelled as ours", "The same analysis for everyone", "What TwiceOver is"]) {
         expect.soft(page, gone).not.toContain(gone);

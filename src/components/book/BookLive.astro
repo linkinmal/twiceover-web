@@ -8,7 +8,7 @@ import BookTrade from "./BookTrade.astro";
 import { isDue, sameDayOn } from "../../book/record.mjs";
 import { closedKey, daysBetween, dmd, entryShort, latestDay, md, outsideScore, per, positions, scoreSvg, scoreWords, signed, closeWords, structure, tileFigure, tone } from "../../book/art.mjs";
 import { analysisHref } from "../../book/record.mjs";
-import { HEADLINE, SCORED, SUB, how } from "../../book/words.mjs";
+import { ENGINE_DAY, HEADLINE, SCORED, SUB, how, methodLine } from "../../book/words.mjs";
 
 interface Props {
   book: any;
@@ -95,6 +95,7 @@ const FREE_ROOM = "https://discord.gg/kyRMee9wJh";
       <div>
         <h2>Open now</h2>
         <p class="bk-lead">Opened since {md(book.opened)}. Tap one to see it against the analysis.</p>
+        <p class="bk-small" data-book-method>{methodLine(md(ENGINE_DAY))}</p>
         {held.open.length === 0 && <p class="bk-small">Nothing is open.</p>}
         {openGroups.map((group, i) => {
           if (group.length === 0) return null;

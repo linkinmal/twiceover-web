@@ -53,7 +53,7 @@ const PINNED = [
     // ai-team/design/assets/home-4746-2026-12-22/, Growth's words and answers on that issue.
     ["hero", [
       "A price and a date for where we think a stock goes next.",
-      "One analysis weighs the chart, fundamentals, sector and macro. Open any part to see why.",
+      "One analysis weighs the price trend, fundamentals, sector and macro. Open any part to see why.",
       "Analyze",
       "No account needed.",
       "{READ_CAPTION}",
@@ -63,7 +63,7 @@ const PINNED = [
     ]],
     ["synthesis", [
       "How the sections become a price and a date.",
-      "Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price about three months out, with its date and the reason behind it.",
+      "Our AI judges the evidence in the sections your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Our code combines that with the stock's own trend into a price about three months out, with its date and the reason behind it.",
       "{READ_CAPTION}",
     ]],
     // The reader's own positions and the broker connection, one block (ADR 1200).
@@ -97,7 +97,7 @@ const PINNED = [
       "See it on your own book.",
       "Connect your broker to see your own positions, or analyze a stock.",
       "Your Portfolio comes with every plan.",
-      "Core and Premium give the analysis more to weigh. Core adds the news, market voices, earnings and the options market. Premium adds the largest options trades, earnings history and insider activity.",
+      "Core and Premium give the analysis more to weigh. Core adds the news with earnings results, market voices and the options market. Premium adds the largest options trades, earnings history and insider activity.",
     ]],
 ];
 
