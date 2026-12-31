@@ -4,7 +4,7 @@ description: "We counted 8,071 times a US-listed stock reached a support or resi
 publishAt: "2027-01-01T07:00:00-05:00"
 topic: "levels-patterns"
 lens: "concept"
-build: "chart-led"
+build: "text-led"
 look: "house"
 hit: "about half the time"
 image:
