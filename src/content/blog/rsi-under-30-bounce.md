@@ -6,7 +6,7 @@ topic: "levels-patterns"
 lens: "concept"
 build: "chart-led"
 look: "night-desk"
-hit: "the whole market"
+hit: "whole market"
 image:
   src: "/blog-images/rsi-under-30-bounce.png"
   alt: "Oversold stocks rose more often but beat the others’ average half the time"
@@ -14,7 +14,7 @@ image:
   licence: "Own chart"
 sources: "Market Data from Tiingo.com | https://www.tiingo.com; Dow components, Wikipedia | https://en.wikipedia.org/wiki/Historical_components_of_the_Dow_Jones_Industrial_Average"
 stocks: ""
-terms: "does RSI work, RSI oversold, RSI under 30, RSI over 70, overbought, relative strength index, buy the dip, mean reversion, technical analysis backtest"
+terms: "does RSI work, RSI strategy, RSI oversold, RSI under 30, RSI over 70, overbought, relative strength index, buy the dip, mean reversion, technical analysis backtest"
 ---
 
 The bounce that follows an oversold reading is mostly the whole market going up. We counted the times RSI closed under 30, the level traders call oversold, in 28 big US stocks. Three months later the stock was higher in 69 cases of 100.
@@ -48,7 +48,7 @@ A reading over 70 is called overbought, and many traders expect a fall. We count
 | A month | 55 | 57 | 51 |
 | Three months | 58 | 61 | 51 |
 
-Three months later the overbought stock was up 2.9% on average, a little under the 3.6% from any day. The others were up 2.3% over the same days. The stock was 0.6 points ahead of them, which is small enough to be luck. The reading did not mark a top.
+Three months later the overbought stock was up 2.9% on average, a little under the 3.6% from any day. The others were up 2.3% over the same days. The stock was 0.6% ahead of them, which is small enough to be luck. The reading did not mark a top.
 
 ## 3. Why the list matters
 
