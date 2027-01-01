@@ -4,11 +4,11 @@
       "id": "wall-street",
       "them": "Wall Street",
       "drawing": "wallStreet",
-      "headline": "Half of Wall Street lost to a potato.",
-      "about": "20 targets for where the S&P 500 would end 2026.",
-      "said": { "them": ["10 of 20", "were closer"], "potato": ["6,845.5", "“It won’t move.”"] },
+      "headline": "Wall Street barely beat a potato.",
+      "about": "22 targets for where the S&P 500 would end 2026.",
+      "said": { "them": ["12 of 22", "were closer"], "potato": ["6,845.5", "“It won’t move.”"] },
       "result": ["The S&P 500 ended 2026 at", "7,265.61"],
-      "rounds": { "2026": "draw" },
+      "rounds": { "2026": "them" },
       "next": { "when": "end of 2027", "potato": "7,265.61" }
     },
     {
