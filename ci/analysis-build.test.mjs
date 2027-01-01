@@ -92,7 +92,7 @@ describe("the built stock page", () => {
       "Bullish",
       // The first date is the close's, not the analysis's.
       "$48.20 on Dec 31→ $53 by Apr 6 +10%",
-      "Made by our AI without news headlines, option prices or the date of the next report.",
+      "Made without news headlines, option prices or the date of the next report.",
       "Why",
       ...RECORD.projection.reason,
       "What would prove it wrong before Apr 6",

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { BANNED } from "../../ci/content-rules.mjs";
 import { addTradingDays } from "./trading-days.mjs";
 import { COLORS, closeWords, closedKey, entryShort, latestDay, math, outsideScore, per, positions, priceWords, scoreSvg, scoreWords, shareSvg, stats, structure, tileFigure, tradeSvg } from "./art.mjs";
-import { HEADLINE, SCORED, TITLE, how } from "./words.mjs";
+import { ENGINE_DAY, HEADLINE, SCORED, TITLE, how, methodLine } from "./words.mjs";
 
 // Invented rows and figures. This repository is public and a row is public only once it is due, so no ticker or
 // figure here is copied from the ledger.
@@ -228,5 +228,17 @@ describe("the drawings", () => {
     const tokens = readFileSync(new URL("../../tokens/twiceover.tokens.json", import.meta.url), "utf8").toUpperCase();
     for (const re of BANNED) expect(all()).not.toMatch(re);
     for (const [name, hex] of Object.entries(COLORS)) expect.soft(tokens, name).toContain(hex.toUpperCase());
+  });
+});
+
+describe("the one line about how a stock's price is made (stock-analyst-platform#4794)", () => {
+  it("names a real day, and says that earlier trades keep their price", () => {
+    expect(new Date(`${ENGINE_DAY}T00:00:00Z`).toISOString().slice(0, 10)).toBe(ENGINE_DAY);
+    expect(methodLine("Jan 2")).toBe("Since Jan 2, our code works out a stock’s projected price from the evidence our AI judges. Earlier trades keep the price they were made on.");
+  });
+  it("stands once on each layout of the page", () => {
+    for (const file of ["../pages/book.astro", "../components/book/BookLive.astro"]) {
+      expect.soft(readFileSync(new URL(file, import.meta.url), "utf8").match(/data-book-method/g), file).toHaveLength(1);
+    }
   });
 });

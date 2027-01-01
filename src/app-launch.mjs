@@ -125,7 +125,7 @@ export const APP_COPY = Object.freeze({
     {
       id: "app-block-analysis",
       heading: "Any US-listed stock's analysis opens with a price and a date",
-      body: "It projects where the price goes about three months out, with the date and the reason behind it. Below that, the analysis weighs the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
+      body: "It projects where the price goes about three months out, with the date and the reason behind it. Below that you can open the detail: the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
       screen: "analysis",
     },
     {

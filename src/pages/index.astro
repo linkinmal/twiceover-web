@@ -67,7 +67,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
   <section class="hero">
     <div class="hero__copy">
       <h1 class="type-display">A price and a date for where we think a stock goes next.</h1>
-      <p class="sub">One analysis weighs the chart, fundamentals, sector and macro. Open any part to see why.</p>
+      <p class="sub">One analysis weighs the price trend, fundamentals, sector and macro. Open any part to see why.</p>
       {/* The live ticker handoff (#2520, ADR 0383 Amendment 1, consult 0739) — replaces the
           v2.6 fixture-only demo. A plain HTML GET submit: the browser serializes `ticker` and
           navigates same-origin to /go/try, whose Worker bounds the value to /^[A-Z]{1,6}$/ and
@@ -147,7 +147,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
     <div class="container synth__inner">
       <div class="synth__copy">
         <h2 id="synth-h" class="type-heading-1 section-heading">How the sections become a price and a date.</h2>
-        <p class="synth__p">Our AI weighs every section your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Then it projects a price about three months out, with its date and the reason behind it.</p>
+        <p class="synth__p">Our AI judges the evidence in the sections your plan shows, from the options market and the news to what traders on X are saying and the macro backdrop. Our code combines that with the stock's own trend into a price about three months out, with its date and the reason behind it.</p>
         <p class="synth__more"><a class="synth__link" href="/how-our-analysis-works">How our analysis works →</a></p>
       </div>
       <div class="synth__viz">
@@ -190,7 +190,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
         <p class="pricing-stat__label">Free</p>
         <p class="pricing-stat__figure type-display">$0</p>
         <p class="pricing-stat__caption">10 analyses a month</p>
-        <p class="pricing-stat__more">Your Portfolio in full. A projected price with the reason behind it, built on fundamentals, technicals, peers, the sector and macro.</p>      </div>
+        <p class="pricing-stat__more">Your Portfolio in full. A projected price with the reason behind it, built on fundamentals, the price trend, peers, the sector and macro.</p>      </div>
       <div class="pricing-stat">
         <p class="pricing-stat__label">Core</p>
         <p class="pricing-stat__figure type-display">$39<span class="per">/mo</span></p>
@@ -268,11 +268,11 @@ const blogStrip = (await getPublished()).slice(0, 3);
       </details>
       <details>
         <summary class="type-heading-2">How are the projected prices different from a price target?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
-        <p>An analyst's price target is usually one number, a year out. Our analysis projects a price about three months out, with its date and the reason behind it, and shows where it sees the stock in about two weeks. You can open every section it weighed.</p>
+        <p>An analyst's price target is usually one number, a year out. Our analysis projects a price about three months out, with its date and the reason behind it, and a nearer one about two weeks out. You can open every section it weighed.</p>
       </details>
       <details>
         <summary class="type-heading-2">Does every plan get the same projected prices?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
-        <p>Each plan's analysis weighs only the sections that plan shows, so every price rests on evidence you can read. Core and Premium give the analysis more to weigh, so their projections for the same stock can differ from Free's. Every plan's analysis also sees how the stock has moved before, and how it moves with its sector and the market.</p>
+        <p>Each plan's analysis weighs only the sections that plan shows, so every price rests on evidence you can read. Core and Premium give the analysis more to weigh, so their projections for the same stock can differ from Free's. On every plan, the price also uses the stock's trend and how it moves with its sector and the market.</p>
       </details>
       <details>
         <summary class="type-heading-2">Can TwiceOver trade on my behalf?<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
@@ -330,7 +330,7 @@ const blogStrip = (await getPublished()).slice(0, 3);
       <p class="type-heading-1 closing-band__heading">See it on your own book.</p>
       <p class="closing-band__sub">Connect your broker to see your own positions, or analyze a stock.</p>
       <p class="closing-band__body type-body">Your Portfolio comes with every plan.</p>
-      <p class="closing-band__body type-body">Core and Premium give the analysis more to weigh. Core adds the news, market voices, earnings and the options market. Premium adds the largest options trades, earnings history and insider activity.</p>      <div class="closing-band__actions">
+      <p class="closing-band__body type-body">Core and Premium give the analysis more to weigh. Core adds the news with earnings results, market voices and the options market. Premium adds the largest options trades, earnings history and insider activity.</p>      <div class="closing-band__actions">
         <a class="btn-filled" href="/go/connect?at=band">Connect your broker →</a>
         <a class="btn-quiet" href="/pricing">Pricing</a>
       </div>

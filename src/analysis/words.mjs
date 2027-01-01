@@ -162,7 +162,7 @@ export const madeAt = (r) => `${r.ticker} · ${r.asOfDisplay}`;
 export const fromPrice = (p) => `${p.from} on ${dayShort(p.fromDay)}`;
 export const byDate = (p) => `by ${dayShort(p.date)}`;
 /** A Free analysis weighs none of the three, and a reader here before earnings would assume the last. */
-export const MADE_WITHOUT = "Made by our AI without news headlines, option prices or the date of the next report.";
+export const MADE_WITHOUT = "Made without news headlines, option prices or the date of the next report.";
 export const WHY = "Why";
 export const wrongBefore = (p) => `What would prove it wrong before ${dayShort(p.date)}`;
 export const NOT_YOURS = "This analysis does not consider your positions, rules, or account.";

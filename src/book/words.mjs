@@ -8,6 +8,11 @@ export const QUESTION = "Can an AI beat the S&P 500 with options?";
 /** Under the score: what it counts. */
 export const SCORED = "Options trades only. Shares are listed, not scored.";
 
+/** The day the way a stock's price is made changed (stock-analyst-platform#4794). Set on that day, to that day. */
+export const ENGINE_DAY = "2027-01-02";
+/** Under the heading of the trades that stand beside their analyses. `day` as the page prints it: "Jan 2". */
+export const methodLine = (day) => `Since ${day}, our code works out a stock’s projected price from the evidence our AI judges. Earlier trades keep the price they were made on.`;
+
 /** "How it works". `sameDay` is false only if the record has gone back to ten days (`sameDayUntil`). */
 export const how = (sameDay) => [
   ["The AI reads the analysis", "One TwiceOver analysis of a stock, ending in a price and a date for where it goes."],
