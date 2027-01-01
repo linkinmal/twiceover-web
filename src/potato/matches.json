@@ -1,6 +1,17 @@
 {
   "matches": [
     {
+      "id": "wall-street",
+      "them": "Wall Street",
+      "drawing": "wallStreet",
+      "headline": "Wall Street tied with a potato.",
+      "about": "20 firms’ targets for the S&P 500 at the end of 2026.",
+      "said": { "them": ["10 of 20", "were closer"], "potato": ["6,845.5", "“It won’t move.”"] },
+      "result": ["The S&P 500 ended 2026 at", "7,265.61"],
+      "rounds": { "2026": "draw" },
+      "next": { "when": "end of 2027", "potato": "7,265.61" }
+    },
+    {
       "id": "fed",
       "them": "The Fed",
       "drawing": "fed",
