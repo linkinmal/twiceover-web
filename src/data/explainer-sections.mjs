@@ -51,7 +51,7 @@ export const EXPLAINER_ENTRIES = {
   },
   "news": {
     shows: "Recent SEC filings and the material news from major financial newsrooms: earnings, guidance, deals, share offerings, trial outcomes and leadership changes. Each item carries its source, its time and a one-line summary. The next monthly options expiry sits below.",
-    feeds: "What is new about the company, and how much of it the price may already reflect: the recent SEC filings and, on Core and Premium, the headlines.",
+    feeds: "On Core and Premium: what is new about the company in the headlines and recent SEC filings, and how much of it the price may already reflect.",
   },
   "voices": {
     shows: "What prominent traders on X are saying about the stock right now. Each post is linked, dated and summed up in one line.",
