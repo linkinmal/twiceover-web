@@ -92,7 +92,7 @@ describe.each(DAYS)("the build of %s", (day) => {
     expect.soft(notes.length).toBeGreaterThan(0);
     expect.soft(new Set(notes)).toEqual(new Set([`Example, ${READ_DAY_WORDS}`]));
     expect.soft(new Set(all(home, ".opic .proof__band-ttl"))).toEqual(new Set([ANALYSIS_TITLE]));
-    expect.soft(all(home, "figcaption").at(-1)).toBe("Any US-listed stock's analysis, opening with its projected prices");
+    expect.soft(all(home, "figcaption").at(-1)).toBe("A stock's analysis, opening with its projected prices");
     expect.soft(all(page(built[day], "app/index.html"), ".app-block__example")).toEqual([expect.stringContaining(example.caption.replace("\u00a0", " "))]);
   });
 

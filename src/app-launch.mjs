@@ -110,7 +110,7 @@ export const APP_COPY = Object.freeze({
   phoneCaptions: Object.freeze({
     portfolio: "Your Portfolio, with reached rules first",
     position: "One position and the rule it is nearest",
-    analysis: "Any US-listed stock's analysis, opening with its projected prices",
+    analysis: "A stock's analysis, opening with its projected prices",
   }),
   homeQr: "Scan to get the app on your phone.",
   homeQrHint: "Opens twiceover.io/app",
@@ -124,8 +124,8 @@ export const APP_COPY = Object.freeze({
     },
     {
       id: "app-block-analysis",
-      heading: "Any US-listed stock's analysis opens with a price and a date",
-      body: "It projects where the price goes about three months out, with the date and the reason behind it. Below that you can open the detail: the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
+      heading: "Analyze any US-listed stock",
+      body: "The analysis projects where the price goes about three months out, with the date and the reason behind it. When the company's news, next report and valuation strongly disagree, it says so and gives no three-month price. Below that you can open the detail: the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
       screen: "analysis",
     },
     {

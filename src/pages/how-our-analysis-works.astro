@@ -38,6 +38,7 @@ const LOCK = '<svg class="xp-lock" viewBox="0 0 12 14" aria-hidden="true"><rect 
 const CHEVRON = '<svg class="faq__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 const FAQ = [
   ["How are the projected prices different from a price target?", "An analyst's price target is usually one number, a year out. Our analysis projects a price about three months out, with its date and the reason behind it, and a nearer one about two weeks out. You can open every section it weighed."],
+  ["Does every analysis give a three-month price?", "No. When a company's news, next report and valuation strongly disagree, the analysis says Mixed and shows you both cases instead. When we have no valuation for the stock, it makes no call. A neutral call does have a price: we expect only a small move."],
   ["What are Voices?", "What prominent traders on X are saying about the stock right now. Each post is linked, dated and summed up in one line, and on Core and Premium our analysis weighs them with everything else."],
   ["Do Core and Premium change the projected prices?", "Yes. Core and Premium give our analysis more to weigh: the news with earnings results, Voices and the options market on Core, then the largest options trades, earnings history, insiders and a view on the next report on Premium."],
   ["Why did the projected price change?", "A new analysis starts from the latest price and the latest evidence, so the projected price can change."],
@@ -188,7 +189,11 @@ const FAQ = [
         </li>
         <li>
           <h3 class="type-heading-2">Our code adds it up.</h3>
-          <p>It starts from the latest price plus what cash would earn by the date. Those grades and the stock's own trend then move it. Strong evidence moves the price more, and evidence too weak to stand out does not move it. The more closely a stock has moved with the market, its industry, oil, the dollar or rates, the more each one counts. The result is a price about two weeks out and one about three months out: 10 and 63 trading days. When the call is bullish or bearish, the first reason you read is the strongest one on that side. A neutral call can show both sides.</p>
+          <p>It starts from the latest price plus what cash would earn by the date. Those grades and the stock's own trend then move it. Strong evidence moves the price more, and evidence too weak to stand out does not move it. The more closely a stock has moved with the market, its industry, oil, the dollar or rates, the more each one counts. The result is a price about two weeks out and one about three months out: 10 and 63 trading days.</p>
+        </li>
+        <li>
+          <h3 class="type-heading-2">The stock's own evidence makes the call.</h3>
+          <p>It decides between bullish and bearish. The market, its industry and the economy can make a call weaker or a little stronger, but they never turn it. The first reason you read is on the call's side. It comes from the company's news, results or valuation when one of them carries enough weight. On Free it is often the stock's own trend. A neutral call can show both sides. When the company's news, next report and valuation strongly disagree, the analysis says Mixed, shows both cases and gives no three-month price. When we have no valuation for a stock, it makes no call.</p>
         </li>
       </ol>
     </section>
