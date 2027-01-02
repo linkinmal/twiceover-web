@@ -125,7 +125,7 @@ export const APP_COPY = Object.freeze({
     {
       id: "app-block-analysis",
       heading: "Analyze any US-listed stock",
-      body: "The analysis projects where the price goes about three months out, with the date and the reason behind it. When strong facts point both ways, it says so and gives no three-month price. Below that you can open the detail: the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
+      body: "The analysis projects where the price goes about three months out, with the date and the reason behind it. When the company's news, next report and valuation strongly disagree, it says so and gives no three-month price. Below that you can open the detail: the largest options trades, insiders, what named traders on X are saying, macro, key levels and earnings against the implied move.",
       screen: "analysis",
     },
     {
